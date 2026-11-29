@@ -41,6 +41,7 @@ export async function login(
  * (`expect(await axeViolations(page)).toEqual([])`).
  */
 export async function axeViolations(page: Page): Promise<string[]> {
+  await settledAnimations(page);
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .analyze();
@@ -48,6 +49,22 @@ export async function axeViolations(page: Page): Promise<string[]> {
     violation.nodes.map(
       (node) =>
         `${violation.id}: ${node.target.join(' ')} ${node.html.slice(0, 160)} — ${node.failureSummary ?? ''}`,
+    ),
+  );
+}
+
+/**
+ * Waits until the finite CSS animations and transitions of the page have finished (dialog and
+ * sheet open animations): axe measures colours, and a half-faded element has a lower contrast
+ * than the settled one. Endless animations (spinners, pulses) are not waited for.
+ */
+export async function settledAnimations(page: Page): Promise<void> {
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity)
+        .map((animation) => animation.finished.catch(() => undefined)),
     ),
   );
 }

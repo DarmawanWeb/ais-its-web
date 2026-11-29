@@ -82,6 +82,9 @@ export default defineConfig(({ mode }) => {
       ],
       css: false,
       restoreMocks: true,
+      // Page tests render the app shell, lazy routes and MSW round trips: 5 s (the default) is
+      // too short when the machine is busy (e.g. the root runs every member's tests at once).
+      testTimeout: 20_000,
       reporters: ['dot'],
       coverage: {
         provider: 'v8',

@@ -178,12 +178,14 @@ test.describe('alerts inbox (operations)', () => {
     // Every unread alert is shown, so they are marked read (POST /alerts/read): badge gone.
     await expect(page.getByTestId('alerts-bell')).toHaveAttribute('aria-label', 'Alert');
     await expect(page.getByTestId('alerts-bell-count')).toHaveCount(0);
-    await latest.getByRole('link', { name: /Kapal gelap: Ocean Bulk Star/ }).click();
+    // Raised with surveillance's English text and key: shown in the UI language.
+    await expect(latest.getByRole('link', { name: /AIS gap of/ })).toHaveCount(0);
+    await latest.getByRole('link', { name: /AIS terputus: Ocean Bulk Star/ }).click();
     await expect(page).toHaveURL(/\/alerts\?alert=.+&status=all/);
     await expect(
       page
         .getByTestId('alert-detail')
-        .getByRole('heading', { name: 'Kapal gelap: Ocean Bulk Star' }),
+        .getByRole('heading', { name: 'AIS terputus: Ocean Bulk Star' }),
     ).toBeVisible();
   });
 

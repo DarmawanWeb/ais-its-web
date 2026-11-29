@@ -1,4 +1,4 @@
-import * as React from 'react';
+import type * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useScrollRegion } from '@/shared/hooks/use-scroll-region';

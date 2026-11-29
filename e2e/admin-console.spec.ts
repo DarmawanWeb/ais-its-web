@@ -234,8 +234,10 @@ test.describe('admin console', () => {
     await expect(page.getByText('Peran Budi Santoso diubah')).toBeVisible();
 
     await page.goto(`/admin/audit-log?org=${FLEET_ORG}`);
-    await page.getByRole('combobox', { name: 'Aksi' }).fill('membership.update');
     const table = page.getByRole('table', { name: 'Catatan audit' });
+    // The list (and the action suggestions) first: the filter is typed into a settled page.
+    await expect(table.getByRole('row').nth(1)).toBeVisible();
+    await page.getByRole('combobox', { name: 'Aksi' }).fill('membership.update');
     await expect(table.getByRole('row')).toHaveCount(3); // header + new record + seeded record
     await table
       .getByRole('row', { name: /Peran anggota diubah/ })

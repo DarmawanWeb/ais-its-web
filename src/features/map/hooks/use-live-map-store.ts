@@ -136,7 +136,7 @@ export const useLiveMapStore = create<LiveMapState>()((set, get) => ({
       hover: null,
       stats: EMPTY_STATS,
       inView: 0,
-      track: defaultTrack(),
+      track: { ...defaultTrack(), enabled: state.track && state.vessel !== null },
       flyTo: null,
       zonesTruncated: false,
     }),

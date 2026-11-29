@@ -14,7 +14,7 @@
 # CSP_IMG_ORIGINS).
 
 # --- build: dependencies and the static bundle ----------------------------------
-FROM node:24-alpine AS build
+FROM node:24-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5 AS build
 ENV PNPM_HOME=/pnpm \
     PATH=/pnpm:$PATH \
     COREPACK_ENABLE_DOWNLOAD_PROMPT=0 \
@@ -41,7 +41,7 @@ ENV VITE_APP_VERSION=$APP_VERSION \
 RUN pnpm exec vite build && find dist -name '*.map' -delete
 
 # --- runtime: nginx, non-root -----------------------------------------------------
-FROM nginx:1.29-alpine AS runtime
+FROM nginx:1.29-alpine@sha256:5616878291a2eed594aee8db4dade5878cf7edcb475e59193904b198d9b830de AS runtime
 ENV NGINX_ENTRYPOINT_QUIET_LOGS=1
 COPY docker/nginx.conf /etc/nginx/nginx.conf
 COPY docker/default.conf /etc/nginx/conf.d/default.conf

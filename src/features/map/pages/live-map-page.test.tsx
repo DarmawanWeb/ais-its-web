@@ -200,6 +200,7 @@ describe('MapControls', () => {
       vessel: null,
       layers: ['vessels'],
       sources: ['primary', 'batam', 'pusher'],
+      track: false,
     });
     renderWithProviders(<MapControls />);
     // Folded on narrow screens (jsdom has no media queries): open it first.

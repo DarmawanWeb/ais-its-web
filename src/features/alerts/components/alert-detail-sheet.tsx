@@ -39,6 +39,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '
 import { Skeleton } from '@/shared/ui/skeleton';
 
 import { findCachedAlert } from '../lib/alert-cache';
+import { useAlertTextOf } from '@/shared/domain-ui/alert-text';
 import { alertResolution } from '../lib/resolution';
 import { shortId } from '../lib/format';
 import { dataEntries, type DataEntry } from '../lib/alert-data';
@@ -353,6 +354,7 @@ function SectionTitle({ children, action }: { children: ReactNode; action?: Reac
 }
 
 function AlertDetailBody({ alert }: { alert: AlertDto }) {
+  const textOf = useAlertTextOf();
   const { t } = useTranslation('alerts');
   const entries = dataEntries(alert.data);
   const hasLocation = alert.lat !== null && alert.lon !== null;
@@ -439,7 +441,7 @@ function AlertDetailBody({ alert }: { alert: AlertDto }) {
               lat={alert.lat as number}
               lon={alert.lon as number}
               severity={alert.severity}
-              label={t('detail.locationMap', { title: alert.title })}
+              label={t('detail.locationMap', { title: textOf(alert).title })}
             />
           </Suspense>
         </section>
@@ -509,6 +511,8 @@ export function AlertDetailSheet({
     },
   });
   const alert = query.data;
+  const textOf = useAlertTextOf();
+  const text = alert ? textOf(alert) : null;
 
   return (
     <Sheet open={!!alertId} onOpenChange={onOpenChange}>
@@ -527,8 +531,8 @@ export function AlertDetailSheet({
                   <AlertTypeLabel type={alert.type} domain={alert.domain} />
                 </span>
               </div>
-              <SheetTitle className="text-lg leading-snug break-words">{alert.title}</SheetTitle>
-              <SheetDescription className="break-words">{alert.message}</SheetDescription>
+              <SheetTitle className="text-lg leading-snug break-words">{text?.title}</SheetTitle>
+              <SheetDescription className="break-words">{text?.message}</SheetDescription>
             </>
           ) : (
             <>

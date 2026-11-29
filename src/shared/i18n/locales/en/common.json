@@ -260,5 +260,65 @@
   },
   "time": {
     "justNow": "just now"
+  },
+  "alertText": {
+    "values": {
+      "status": {
+        "warning": "warning",
+        "danger": "danger"
+      },
+      "risk": {
+        "none": "no",
+        "low": "low",
+        "medium": "medium",
+        "high": "high"
+      }
+    },
+    "safety": {
+      "ews": {
+        "anchored_near_pipeline": {
+          "title": "Pipeline {{status}}: {{vessel}}",
+          "message": "{{vessel}} is predicted at anchor {{distanceM}} m from pipeline {{zoneName}} ({{status}} below {{thresholdM}} m)"
+        }
+      },
+      "collision": {
+        "risk": {
+          "title": "Collision risk ({{risk}}): {{vesselA}} and {{vesselB}}",
+          "message": "CPA {{cpaNm}} nm in {{tcpaMin}} min (range {{rangeNm}} nm)"
+        }
+      }
+    },
+    "surveillance": {
+      "transhipment": {
+        "suspected": {
+          "title": "Suspected transhipment: {{vesselName}} and {{relatedVesselName}}",
+          "message": "Vessels {{vesselName}} and {{relatedVesselName}} stayed together from {{startTime}} to {{endTime}} (score {{accuracy}} %, average priority {{averagePriority}})"
+        }
+      },
+      "anomaly": {
+        "navstatus_mismatch": {
+          "title": "Navigational status anomaly: {{vesselName}}",
+          "message": "Vessel {{vesselName}} reports \"{{navstatusLabel}}\" ({{navstatus}}) while its motion predicts {{predictedLabel}}, {{streak}} positions in a row"
+        }
+      },
+      "dark": {
+        "ais_gap": {
+          "title": "AIS gap: {{vesselName}}",
+          "message": "Vessel {{vesselName}} stopped reporting at {{lastSeenAt}} while under way at {{lastSogKn}} kn (silent for {{gapMin}} min)"
+        }
+      },
+      "geofence": {
+        "entered": {
+          "title": "Entered {{zoneName}}",
+          "message": "Vessel {{vesselName}} entered {{zoneName}} ({{zoneKind}})"
+        }
+      },
+      "fishing": {
+        "loitering": {
+          "title": "Suspected fishing in {{zoneName}}",
+          "message": "Vessel {{vesselName}} loitered at {{meanSogKn}} kn with frequent course changes for {{durationMin}} min in {{zoneName}} ({{zoneKind}})"
+        }
+      }
+    }
   }
 }

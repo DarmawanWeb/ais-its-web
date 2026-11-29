@@ -170,6 +170,8 @@ describe('detector data', () => {
     const entries = dataEntries({
       zz: 'x',
       methodId: 'hidden',
+      messageKey: 'safety.ews.anchored_near_pipeline',
+      messageParams: { distanceM: 103 },
       thresholds: { dangerM: 500 },
       pipelineDistanceM: 102.6,
       ewsStatus: 0,
@@ -271,5 +273,42 @@ describe('syncAlertPush', () => {
       false,
     );
     expect(fetched).toBe(1);
+  });
+
+  it('takes the resolution from a push that carries it (contracts 0.4.2) without a fetch', async () => {
+    const { http, HttpResponse } = await import('msw');
+    const { server } = await import('@/test/msw/server');
+    const { syncAlertPush } = await import('./alert-cache');
+    const { getAlertsControllerGetQueryKey } =
+      await import('@/shared/api/generated/notification/alerts/alerts');
+    const { ALERT, RESOLVED_BY_DETECTOR, realtimeWithResolutionOf } =
+      await import('../test/fixtures');
+    let fetched = 0;
+    server.use(
+      http.get('*/api/v2/alerts/:id', () => {
+        fetched += 1;
+        return HttpResponse.json(RESOLVED_BY_DETECTOR);
+      }),
+    );
+    const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000 } } });
+    queryClient.setQueryData(getAlertsControllerGetQueryKey(ALERT.id), ALERT);
+
+    const result = syncAlertPush(
+      queryClient,
+      realtimeWithResolutionOf(RESOLVED_BY_DETECTOR),
+      'updated',
+    );
+    expect(result.resolved).toBe(true);
+    const cached = queryClient.getQueryData<AlertDto>(getAlertsControllerGetQueryKey(ALERT.id));
+    expect(cached).toMatchObject({
+      status: 'resolved',
+      resolvedAt: RESOLVED_BY_DETECTOR.resolvedAt,
+      resolvedBy: null,
+      resolutionEventId: RESOLVED_BY_DETECTOR.resolutionEventId,
+      resolutionReason: RESOLVED_BY_DETECTOR.resolutionReason,
+      resolutionMessageKey: RESOLVED_BY_DETECTOR.resolutionMessageKey,
+    });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(fetched).toBe(0);
   });
 });

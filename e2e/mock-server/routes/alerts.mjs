@@ -10,6 +10,8 @@ import { cursorPageOf, MockHttpError, nowIso } from '../lib.mjs';
 const MINUTE = 60_000;
 
 const ago = (minutes) => new Date(Date.now() - minutes * MINUTE).toISOString();
+/** Grammar of a message key (notification `MESSAGE_KEY_PATTERN`); used while seeding. */
+const MESSAGE_KEY = /^[a-z0-9_]+(\.[a-z0-9_]+)+$/;
 
 /** [id suffix, type, domain, severity, status, mmsi, relatedMmsi, title, message, lat, lon, minutes ago, occurrences, data]. */
 const SEED = [
@@ -72,13 +74,27 @@ const SEED = [
     'open',
     538007788,
     null,
-    'Kapal gelap: Ocean Bulk Star',
-    'Sinyal AIS hilang 42 menit saat berlayar 10,9 kn, 18 km dari pelabuhan terdekat.',
+    // As surveillance raises it (README "Localizable texts"): English text plus the key the web
+    // translates (Indonesian UI: "AIS terputus: Ocean Bulk Star").
+    'AIS gap of 538007788',
+    'Vessel 538007788 stopped reporting at 2026-11-20T03:12:00.000Z while under way at 10.9 kn (silent for 42 min)',
     1.07,
     103.71,
     48,
     1,
-    { methodId: 'dark.ais_gap', gapMinutes: 42, sogKn: 10.9 },
+    {
+      methodId: 'dark.ais_gap',
+      gapMinutes: 42,
+      sogKn: 10.9,
+      messageKey: 'surveillance.dark.ais_gap',
+      messageParams: {
+        mmsi: 538007788,
+        vesselName: 'Ocean Bulk Star',
+        lastSeenAt: ago(90),
+        lastSogKn: 10.9,
+        gapMin: 42,
+      },
+    },
   ],
   [
     'a1e04',
@@ -302,10 +318,10 @@ function build() {
         resolvedBy: status === 'resolved' && !detector ? USER_ID : null,
         resolvedAt:
           status === 'resolved' ? ago(minutesAgo - (detector ? detector.afterMin : 5)) : null,
-        // notification 0.2: localizable texts (`data.messageKey`, absent in these seeds) and the
+        // notification 0.2: localizable texts (`data.messageKey`, a1e03 only) and the
         // detector's resolution (`alert.resolved.v1`).
-        messageKey: null,
-        messageParams: null,
+        messageKey: localizable(data).key,
+        messageParams: localizable(data).params,
         resolutionReason: detector?.reason ?? null,
         resolutionMessageKey: detector?.messageKey ?? null,
         resolutionMessageParams: detector?.messageKey ? detector.messageParams : null,
@@ -355,24 +371,9 @@ function findAlert(id) {
 }
 
 /** Fields of an `AlertDto` that the realtime push (`RealtimeAlert`, spec §9) does not carry. */
-const NOT_PUSHED = [
-  'orgId',
-  'dedupKey',
-  'source',
-  'acknowledgedBy',
-  'acknowledgedAt',
-  'resolvedBy',
-  'resolvedAt',
-  'updatedAt',
-  'messageKey',
-  'messageParams',
-  'resolutionReason',
-  'resolutionMessageKey',
-  'resolutionMessageParams',
-  'resolutionEventId',
-];
-
-const MESSAGE_KEY = /^[a-z0-9_]+(\.[a-z0-9_]+)+$/;
+const NOT_PUSHED = ['orgId', 'dedupKey', 'source', 'acknowledgedBy', 'acknowledgedAt', 'updatedAt'];
+// Since contracts 0.4.2 `RealtimeAlert` also carries messageKey / messageParams, resolvedAt,
+// resolvedBy and the resolution* members (notification fills them), so they are pushed.
 
 /** `messageKey` / `messageParams` of event data as notification exposes them (else nulls). */
 function localizable(data) {

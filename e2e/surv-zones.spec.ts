@@ -71,8 +71,11 @@ test.describe('zones', () => {
     await page.getByRole('button', { name: 'Buat zona' }).click();
     await expect(page.getByText('Zona Titik pantau Belakang Padang dibuat')).toBeVisible();
     await expect(page).toHaveURL(/\/zones\/[0-9a-f-]{36}$/);
+    // The editor of the created zone (its save button) replaces the locked one of /zones/new.
+    await expect(page.getByRole('button', { name: 'Simpan perubahan' })).toBeVisible();
 
     await page.getByLabel('Buffer').fill('750');
+    await expect(page.getByLabel('Buffer')).toHaveValue('750');
     await page.getByRole('button', { name: 'Simpan perubahan' }).click();
     await expect(
       page.getByText('Perubahan zona Titik pantau Belakang Padang disimpan'),

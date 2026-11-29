@@ -10,6 +10,7 @@ import type {
   AlertsControllerListParams,
 } from '@/shared/api/generated/notification/model';
 import { useAlertStream } from '@/shared/realtime/hooks';
+import { useAlertTextOf } from '@/shared/domain-ui/alert-text';
 
 import { prependToPage, syncAlertPush } from '../lib/alert-cache';
 import { type AlertFilters, matchesFilters } from '../lib/alert-filters';
@@ -64,6 +65,7 @@ export function useLiveAlerts({
   firstPage: boolean;
 }) {
   const queryClient = useQueryClient();
+  const textOf = useAlertTextOf();
   const [freshIds, markFresh] = useHighlights();
   const [resolvedIds, markResolved] = useHighlights();
   const [missed, setMissed] = useState(0);
@@ -82,7 +84,7 @@ export function useLiveAlerts({
     ) {
       seenResolutions.current.add(alert.id);
       markResolved(alert.id);
-      setAnnouncement({ id: alert.id, title: alert.title });
+      setAnnouncement({ id: alert.id, title: textOf(alert).title });
     }
     if (kind === 'updated') return;
     if (!matchesFilters(alert, filters)) return;

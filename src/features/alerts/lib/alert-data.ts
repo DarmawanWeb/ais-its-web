@@ -43,8 +43,11 @@ export const KNOWN_DATA_KEYS: Readonly<Record<string, DataEntryKind>> = {
   thresholds: 'json',
 };
 
-/** Keys shown elsewhere in the detail (method, zone): not repeated in the data list. */
-const HIDDEN_KEYS = new Set(['methodId', 'zoneId', 'encounterId']);
+/**
+ * Keys shown elsewhere in the detail (method, zone; the localizable text is the heading): not
+ * repeated in the data list.
+ */
+const HIDDEN_KEYS = new Set(['methodId', 'zoneId', 'encounterId', 'messageKey', 'messageParams']);
 
 const MAX_JSON_LENGTH = 4_000;
 const ISO_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;

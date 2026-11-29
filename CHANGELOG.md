@@ -6,6 +6,60 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Fixed (integration review, contracts 0.4.2)
+
+- **Raised alerts in the UI language.** The inbox row, the detail drawer heading, the bell list,
+  the critical and resolved toasts, the live announcement, the resolve confirmation, the map
+  vessel panel, the vessel alert tab and the dashboard showed the detector's English `title` /
+  `message` in the Indonesian UI. `alertText()` (`src/shared/domain-ui/alert-text.ts`) renders the
+  raise from its `messageKey` / `messageParams` (`AlertDto`, `RealtimeAlert` ≥ 0.4.2, or `data`
+  of older pushes) with texts in `common:alertText.*` for the seven raise keys of safety
+  (`safety.ews.anchored_near_pipeline`, `safety.collision.risk`) and surveillance
+  (`surveillance.{transhipment.suspected, anomaly.navstatus_mismatch, dark.ais_gap,
+geofence.entered, fishing.loitering}`): values translated (EWS status, risk band, navigational
+  statuses and zone kinds from contracts), numbers and times in the UI locale. Older events, keys
+  of newer detectors and incomplete values keep the English text. `messageKey` / `messageParams`
+  are no longer listed among the detector data of the drawer. Tests: `alert-text.test.ts` (all
+  seven keys in both languages, fallbacks), `alerts-page.test.tsx`, mock seed `a1e03` (English
+  text plus key) and `ops-alerts.spec.ts`.
+- **Resolution from the push.** `alert:updated` of notification on contracts 0.4.2 carries the
+  resolution (`resolvedAt`, `resolvedBy`, `resolutionEventId`, `resolutionReason`,
+  `resolutionMessageKey`, `resolutionMessageParams`): the caches take it from the push and the
+  extra `GET /alerts/:id` is made only for pushes without it (older notification). Test:
+  `alert-lib.test.ts`.
+- **Short detector names in badges** (`alertTypeShortLabel` of contracts 0.4.2): the alert type
+  badge, the dashboard's recent alerts, the vessel alert tab and the critical toast use the names
+  of the analytics pages ("Kapal Gelap", "Penangkapan Ikan Ilegal", …).
+- **IMO DCS reports need `report:read`** (spec §8.4): the "Laporan DCS" tab of the CII vessel
+  page is hidden from viewers (who read CII but not reports) and `?tab=dcs` falls back to the
+  summary. Test: `cii-pages.test.tsx`.
+- **Live map: the track is framed in the visible part of the map.** When the selected vessel's
+  track is shown it is fitted once (per vessel and range) into the area that the "Lapisan &
+  filter" panel and the legend leave free (`overlayFitPadding`, `trackBounds`), zooming in no
+  further than the current zoom (at least 12). "Lintasan di peta" on the vessel page opens the
+  map with the track shown (`track=1`, kept in the URL). Tests: `map-lib.test.ts`.
+- **Zone editor: input right after "Buat zona" was lost.** The editor of `/zones/new` stayed on
+  screen while the navigation to the created zone committed, accepted input, and was then
+  replaced by the editor of the created zone (the buffer typed meanwhile reverted to 500, "Simpan
+  perubahan" stayed disabled). The form is now locked once the zone is created, so input goes to
+  the editor of the created zone. `surv-zones.spec.ts` waits for that editor.
+- **Container: runtime configuration on a read-only root filesystem.** `config.js` was written
+  into the web root, which a read-only root (Helm `readOnlyRootFilesystem`) does not allow: the
+  script failed silently and the Pod ignored its `VITE_*` configuration. `config.js` now lives in
+  `/etc/nginx/runtime` next to `csp.conf` (served by an `alias`), the one directory to mount
+  writable. Base images (`node:24-alpine`, `nginx:1.29-alpine`) are pinned by digest; Dependabot
+  `docker` updates them.
+- e2e: `axeViolations` waits for finite CSS animations (dialog open) before measuring contrast;
+  the audit-log test waits for the list before typing the action filter.
+- Unit tests: `testTimeout` 20 s (page tests timed out at 5 s on a busy machine, e.g. when the
+  root runs every member's tests at once).
+
+### Changed
+
+- `@darmawanweb/ais-its-contracts` `^0.4.2`; typescript-eslint `^8.74.0` (type-only imports
+  fixed by `eslint --fix`: `import type * as React` in the UI primitives).
+- `LICENSE` (Private License) added.
+
 ### Fixed (found by the browser tests against the real stack, central repository `e2e/ui`)
 
 - Data tables could freeze the page while their list was loading. `DataTable` passed a new

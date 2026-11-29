@@ -101,3 +101,18 @@ export function realtimeOf(alert: AlertDto): RealtimeAlert {
     data: alert.data,
   };
 }
+
+/** A push of notification on contracts ≥ 0.4.2: text key and resolution included. */
+export function realtimeWithResolutionOf(alert: AlertDto): RealtimeAlert {
+  return {
+    ...realtimeOf(alert),
+    messageKey: alert.messageKey,
+    messageParams: alert.messageParams,
+    resolvedAt: alert.resolvedAt,
+    resolvedBy: alert.resolvedBy,
+    resolutionEventId: alert.resolutionEventId,
+    resolutionReason: alert.resolutionReason,
+    resolutionMessageKey: alert.resolutionMessageKey,
+    resolutionMessageParams: alert.resolutionMessageParams,
+  };
+}

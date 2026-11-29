@@ -52,6 +52,7 @@ import { AlertStatusBadge, AlertTypeLabel } from '../components/alert-badges';
 import { ResolutionChip } from '../components/alert-resolution';
 import { AlertDetailSheet } from '../components/alert-detail-sheet';
 import { useAlertFilters } from '../hooks/use-alert-filters';
+import { useAlertTextOf } from '@/shared/domain-ui/alert-text';
 import { useAppLanguage } from '@/shared/i18n';
 import { useLiveAlerts } from '../hooks/use-live-alerts';
 import { csvDataRows, exportFileName } from '../lib/alert-csv';
@@ -73,6 +74,7 @@ function useAlertColumns(
   resolvedIds: ReadonlySet<string>,
 ): ColumnDef<AlertDto>[] {
   const { t, i18n } = useTranslation('alerts');
+  const textOf = useAlertTextOf();
   return useMemo<ColumnDef<AlertDto>[]>(
     () => [
       {
@@ -93,21 +95,24 @@ function useAlertColumns(
       {
         id: 'alert',
         header: t('table.alert'),
-        cell: ({ row }) => (
-          <div className="max-w-[34rem] min-w-[14rem] space-y-1 whitespace-normal">
-            <p className="line-clamp-1 font-medium" title={row.original.title}>
-              {row.original.title}
-            </p>
-            <p className="line-clamp-1 text-xs text-muted-foreground" title={row.original.message}>
-              {row.original.message}
-            </p>
-            <AlertTypeLabel
-              type={row.original.type}
-              domain={row.original.domain}
-              className="text-xs text-muted-foreground"
-            />
-          </div>
-        ),
+        cell: ({ row }) => {
+          const text = textOf(row.original);
+          return (
+            <div className="max-w-[34rem] min-w-[14rem] space-y-1 whitespace-normal">
+              <p className="line-clamp-1 font-medium" title={text.title}>
+                {text.title}
+              </p>
+              <p className="line-clamp-1 text-xs text-muted-foreground" title={text.message}>
+                {text.message}
+              </p>
+              <AlertTypeLabel
+                type={row.original.type}
+                domain={row.original.domain}
+                className="text-xs text-muted-foreground"
+              />
+            </div>
+          );
+        },
       },
       {
         id: 'vessel',
@@ -170,6 +175,7 @@ function useAlertColumns(
         meta: { className: 'w-[1%] text-right', alwaysVisible: true },
       },
     ],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- textOf follows i18n.language
     [t, i18n.language, freshIds, resolvedIds],
   );
 }

@@ -3,7 +3,7 @@
  * Do not edit manually.
  * AIS Maritime Intelligence — AIS ITS Fleet Service
  * Vessel master data and reference data (vessel types, fuels, engines, fuel formulas, ports, registry); publishes VesselSnapshotV1 to the FLEET stream
- * OpenAPI spec version: 0.2.0
+ * OpenAPI spec version: 0.2.1
  */
 import { useMutation, useQuery } from '@tanstack/react-query';
 import type {
@@ -1183,9 +1183,9 @@ export const useVesselsControllerRemovePhoto = <
   return useMutation(getVesselsControllerRemovePhotoMutationOptions(options), queryClient);
 };
 /**
- * Enqueues one fleet.vessel.upserted.v1 with the current data; the relay publishes it asynchronously. Access tokens only: no fleet route accepts API keys, so a request with X-API-Key gets 401 INVALID_API_KEY before the administrator check (the note below applies to API keys only on routes that accept them).
+ * Enqueues one fleet.vessel.upserted.v1 with the current data; the relay publishes it asynchronously.
  *
- * Requires a platform administrator (super_admin); other users and API keys get 403 PLATFORM_ADMIN_REQUIRED.
+ * Requires a platform administrator (super_admin); other users get 403 PLATFORM_ADMIN_REQUIRED, and API keys are not accepted on this route (401 INVALID_API_KEY).
  * @summary Re-enqueue the snapshot of a vessel (super_admin)
  */
 export const vesselsControllerRepublish = (
@@ -1246,9 +1246,9 @@ export type VesselsControllerRepublishMutationError = ErrorType<ProblemDetails>;
 export type VesselsControllerRepublishMutationVariables = { id: string };
 
 /**
- * Enqueues one fleet.vessel.upserted.v1 with the current data; the relay publishes it asynchronously. Access tokens only: no fleet route accepts API keys, so a request with X-API-Key gets 401 INVALID_API_KEY before the administrator check (the note below applies to API keys only on routes that accept them).
+ * Enqueues one fleet.vessel.upserted.v1 with the current data; the relay publishes it asynchronously.
  *
- * Requires a platform administrator (super_admin); other users and API keys get 403 PLATFORM_ADMIN_REQUIRED.
+ * Requires a platform administrator (super_admin); other users get 403 PLATFORM_ADMIN_REQUIRED, and API keys are not accepted on this route (401 INVALID_API_KEY).
  * @summary Re-enqueue the snapshot of a vessel (super_admin)
  */
 export const useVesselsControllerRepublish = <

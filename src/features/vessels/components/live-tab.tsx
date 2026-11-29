@@ -195,7 +195,7 @@ export function LiveTab({
         contentClassName="flex flex-1 flex-col"
         actions={
           <Button asChild variant="outline" size="sm">
-            <Link to={mapLinkOf(mmsi, live)}>
+            <Link to={mapLinkOf(mmsi, live, { track: true })}>
               <Navigation /> {t('live.track')}
             </Link>
           </Button>

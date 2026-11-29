@@ -226,9 +226,18 @@ function buildEncounter([suffix, mmsiA, mmsiB, endAgo, duration, minCpa, endTcpa
 }
 
 const encounters = () => ENCOUNTERS.map(buildEncounter);
+/**
+ * safety 0.2 `active`: the latest sample (whole encounter, not the range) has a band above none
+ * and is at most 180 s old (the mock's event clock is the wall clock; one per pair).
+ */
+function isActiveEncounter(encounter) {
+  const last = encounter.history.at(-1);
+  return !!last && last.risk !== 'none' && Date.now() - Date.parse(last.time) <= 180_000;
+}
+
 /** The encounter as the API returns it (without the mock's motion model). */
 function publicEncounter(encounter) {
-  const copy = { ...encounter };
+  const copy = { ...encounter, active: encounter.active ?? isActiveEncounter(encounter) };
   delete copy.motion;
   return copy;
 }
@@ -504,15 +513,9 @@ export const routes = [
       const risks = q.get('risk')?.split(',') ?? null;
       const mmsi = q.get('mmsi') ? Number(q.get('mmsi')) : null;
       const id = q.get('encounterId');
-      // safety 0.2 `active`: the latest sample (whole encounter, not the range) has a band above
-      // none and is at most 180 s old (the mock's event clock is the wall clock; one per pair).
       const active = q.get('active') === null ? null : q.get('active') === 'true';
-      const isActive = (encounter) => {
-        const last = encounter.history.at(-1);
-        return !!last && last.risk !== 'none' && Date.now() - Date.parse(last.time) <= 180_000;
-      };
       const items = encounters()
-        .filter((encounter) => active === null || isActive(encounter) === active)
+        .filter((encounter) => active === null || isActiveEncounter(encounter) === active)
         .map((encounter) => {
           const history = encounter.history.filter(
             (s) => Date.parse(s.time) >= from && Date.parse(s.time) <= to,
@@ -521,6 +524,8 @@ export const routes = [
           const order = ['none', 'low', 'medium', 'high'];
           return {
             ...encounter,
+            // By the whole encounter, before the range trims its history.
+            active: isActiveEncounter(encounter),
             history,
             startedAt: history[0].time,
             lastSampleAt: history.at(-1).time,

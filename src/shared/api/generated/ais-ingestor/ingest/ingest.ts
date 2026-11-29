@@ -3,7 +3,7 @@
  * Do not edit manually.
  * AIS Maritime Intelligence — AIS ITS Pipeline: ingestor
  * AIS ingestion (spec §13.2): REST and socket.io (`/api/v2/ingest/socket`, event `ais:data`, handshake `auth: { apiKey }` with scope `ais:ingest`) pushers and the upstream feeds, normalized into `ais.raw.received.v1` (stream AIS_RAW).
- * OpenAPI spec version: 0.2.0
+ * OpenAPI spec version: 0.2.1
  */
 import { useMutation, useQuery } from '@tanstack/react-query';
 import type {
@@ -155,6 +155,7 @@ export const useIngestControllerIngestReports = <
   return useMutation(getIngestControllerIngestReportsMutationOptions(options), queryClient);
 };
 /**
+ * Requires a platform administrator (super_admin); other users get 403 PLATFORM_ADMIN_REQUIRED, and API keys are not accepted on this route (401 INVALID_API_KEY).
  * @summary Upstream connection states, pusher connections and rates (platform administrators)
  */
 export const statusControllerDescribe = (
@@ -200,7 +201,10 @@ export type StatusControllerDescribeQueryResult = NonNullable<
 >;
 export type StatusControllerDescribeQueryError = ErrorType<void | ProblemDetails>;
 
-/** @summary Upstream connection states, pusher connections and rates (platform administrators) */
+/**
+ * Requires a platform administrator (super_admin); other users get 403 PLATFORM_ADMIN_REQUIRED, and API keys are not accepted on this route (401 INVALID_API_KEY).
+ * @summary Upstream connection states, pusher connections and rates (platform administrators)
+ */
 export function useStatusControllerDescribe<
   TData = Awaited<ReturnType<typeof statusControllerDescribe>>,
   TError = ErrorType<void | ProblemDetails>,
@@ -221,7 +225,10 @@ export function useStatusControllerDescribe<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/** @summary Upstream connection states, pusher connections and rates (platform administrators) */
+/**
+ * Requires a platform administrator (super_admin); other users get 403 PLATFORM_ADMIN_REQUIRED, and API keys are not accepted on this route (401 INVALID_API_KEY).
+ * @summary Upstream connection states, pusher connections and rates (platform administrators)
+ */
 export function useStatusControllerDescribe<
   TData = Awaited<ReturnType<typeof statusControllerDescribe>>,
   TError = ErrorType<void | ProblemDetails>,
@@ -242,7 +249,10 @@ export function useStatusControllerDescribe<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/** @summary Upstream connection states, pusher connections and rates (platform administrators) */
+/**
+ * Requires a platform administrator (super_admin); other users get 403 PLATFORM_ADMIN_REQUIRED, and API keys are not accepted on this route (401 INVALID_API_KEY).
+ * @summary Upstream connection states, pusher connections and rates (platform administrators)
+ */
 export function useStatusControllerDescribe<
   TData = Awaited<ReturnType<typeof statusControllerDescribe>>,
   TError = ErrorType<void | ProblemDetails>,
@@ -255,7 +265,10 @@ export function useStatusControllerDescribe<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/** @summary Upstream connection states, pusher connections and rates (platform administrators) */
+/**
+ * Requires a platform administrator (super_admin); other users get 403 PLATFORM_ADMIN_REQUIRED, and API keys are not accepted on this route (401 INVALID_API_KEY).
+ * @summary Upstream connection states, pusher connections and rates (platform administrators)
+ */
 export function useStatusControllerDescribe<
   TData = Awaited<ReturnType<typeof statusControllerDescribe>>,
   TError = ErrorType<void | ProblemDetails>,

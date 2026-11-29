@@ -3,12 +3,12 @@
  * Do not edit manually.
  * AIS Maritime Intelligence — AIS ITS Notification Service
  * Alert inbox, alert rules and deliveries (e-mail, Telegram, webhook), transactional e-mail and the realtime WebSocket gateway. Realtime: socket.io at path /ws on the same origin (handshake auth { token }, events of @darmawanweb/ais-its-contracts/realtime).
- * OpenAPI spec version: 0.2.0
+ * OpenAPI spec version: 0.2.1
  */
 
 export interface UnreadCountDto {
   /**
-   * Open alerts visible to the user stored or changed after `readUpTo` (all open alerts without a mark)
+   * Open alerts visible to the user stored or changed after `readUpTo` (all open alerts without a mark) and after the user marked them read by id
    * @minimum 0
    */
   unread: number;

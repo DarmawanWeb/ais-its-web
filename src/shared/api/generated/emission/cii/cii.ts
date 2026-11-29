@@ -3,7 +3,7 @@
  * Do not edit manually.
  * AIS Maritime Intelligence — AIS ITS Emission Service
  * Fuel and CO2 per voyage segment, IMO CII (daily/annual, rating A-E), reduction factors, SEEMP recommendations and what-if simulation, IMO DCS summary
- * OpenAPI spec version: 0.2.0
+ * OpenAPI spec version: 0.2.1
  */
 import { useMutation, useQuery } from '@tanstack/react-query';
 import type {
@@ -1228,7 +1228,7 @@ export const useCiiControllerDeleteManual = <
   return useMutation(getCiiControllerDeleteManualMutationOptions(options), queryClient);
 };
 /**
- * Requires a platform administrator (super_admin); other users and API keys get 403 PLATFORM_ADMIN_REQUIRED.
+ * Requires a platform administrator (super_admin); other users get 403 PLATFORM_ADMIN_REQUIRED, and API keys are not accepted on this route (401 INVALID_API_KEY).
  * @summary Recompute the segments of a range by replaying AIS_POSITION (≤ 7 days)
  */
 export const ciiControllerStartRecompute = (
@@ -1293,7 +1293,7 @@ export type CiiControllerStartRecomputeMutationVariables = {
 };
 
 /**
- * Requires a platform administrator (super_admin); other users and API keys get 403 PLATFORM_ADMIN_REQUIRED.
+ * Requires a platform administrator (super_admin); other users get 403 PLATFORM_ADMIN_REQUIRED, and API keys are not accepted on this route (401 INVALID_API_KEY).
  * @summary Recompute the segments of a range by replaying AIS_POSITION (≤ 7 days)
  */
 export const useCiiControllerStartRecompute = <
@@ -1321,7 +1321,7 @@ export const useCiiControllerStartRecompute = <
 /**
  * Shows the jobs started by any administrator or instance (e.g. the running job behind 409 RECOMPUTE_IN_PROGRESS); running jobs of a stopped instance are failed first.
  *
- * Requires a platform administrator (super_admin); other users and API keys get 403 PLATFORM_ADMIN_REQUIRED.
+ * Requires a platform administrator (super_admin); other users get 403 PLATFORM_ADMIN_REQUIRED, and API keys are not accepted on this route (401 INVALID_API_KEY).
  * @summary Recomputation jobs, newest first, optionally of one vessel and status
  */
 export const ciiControllerRecomputeJobs = (
@@ -1376,7 +1376,7 @@ export type CiiControllerRecomputeJobsQueryError = ErrorType<ProblemDetails>;
 /**
  * Shows the jobs started by any administrator or instance (e.g. the running job behind 409 RECOMPUTE_IN_PROGRESS); running jobs of a stopped instance are failed first.
  *
- * Requires a platform administrator (super_admin); other users and API keys get 403 PLATFORM_ADMIN_REQUIRED.
+ * Requires a platform administrator (super_admin); other users get 403 PLATFORM_ADMIN_REQUIRED, and API keys are not accepted on this route (401 INVALID_API_KEY).
  * @summary Recomputation jobs, newest first, optionally of one vessel and status
  */
 export function useCiiControllerRecomputeJobs<
@@ -1403,7 +1403,7 @@ export function useCiiControllerRecomputeJobs<
 /**
  * Shows the jobs started by any administrator or instance (e.g. the running job behind 409 RECOMPUTE_IN_PROGRESS); running jobs of a stopped instance are failed first.
  *
- * Requires a platform administrator (super_admin); other users and API keys get 403 PLATFORM_ADMIN_REQUIRED.
+ * Requires a platform administrator (super_admin); other users get 403 PLATFORM_ADMIN_REQUIRED, and API keys are not accepted on this route (401 INVALID_API_KEY).
  * @summary Recomputation jobs, newest first, optionally of one vessel and status
  */
 export function useCiiControllerRecomputeJobs<
@@ -1430,7 +1430,7 @@ export function useCiiControllerRecomputeJobs<
 /**
  * Shows the jobs started by any administrator or instance (e.g. the running job behind 409 RECOMPUTE_IN_PROGRESS); running jobs of a stopped instance are failed first.
  *
- * Requires a platform administrator (super_admin); other users and API keys get 403 PLATFORM_ADMIN_REQUIRED.
+ * Requires a platform administrator (super_admin); other users get 403 PLATFORM_ADMIN_REQUIRED, and API keys are not accepted on this route (401 INVALID_API_KEY).
  * @summary Recomputation jobs, newest first, optionally of one vessel and status
  */
 export function useCiiControllerRecomputeJobs<
@@ -1449,7 +1449,7 @@ export function useCiiControllerRecomputeJobs<
 /**
  * Shows the jobs started by any administrator or instance (e.g. the running job behind 409 RECOMPUTE_IN_PROGRESS); running jobs of a stopped instance are failed first.
  *
- * Requires a platform administrator (super_admin); other users and API keys get 403 PLATFORM_ADMIN_REQUIRED.
+ * Requires a platform administrator (super_admin); other users get 403 PLATFORM_ADMIN_REQUIRED, and API keys are not accepted on this route (401 INVALID_API_KEY).
  * @summary Recomputation jobs, newest first, optionally of one vessel and status
  */
 export function useCiiControllerRecomputeJobs<
@@ -1475,7 +1475,7 @@ export function useCiiControllerRecomputeJobs<
 }
 
 /**
- * Requires a platform administrator (super_admin); other users and API keys get 403 PLATFORM_ADMIN_REQUIRED.
+ * Requires a platform administrator (super_admin); other users get 403 PLATFORM_ADMIN_REQUIRED, and API keys are not accepted on this route (401 INVALID_API_KEY).
  * @summary Status of a recomputation
  */
 export const ciiControllerRecomputeJob = (
@@ -1529,7 +1529,7 @@ export type CiiControllerRecomputeJobQueryResult = NonNullable<
 export type CiiControllerRecomputeJobQueryError = ErrorType<ProblemDetails>;
 
 /**
- * Requires a platform administrator (super_admin); other users and API keys get 403 PLATFORM_ADMIN_REQUIRED.
+ * Requires a platform administrator (super_admin); other users get 403 PLATFORM_ADMIN_REQUIRED, and API keys are not accepted on this route (401 INVALID_API_KEY).
  * @summary Status of a recomputation
  */
 export function useCiiControllerRecomputeJob<
@@ -1554,7 +1554,7 @@ export function useCiiControllerRecomputeJob<
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * Requires a platform administrator (super_admin); other users and API keys get 403 PLATFORM_ADMIN_REQUIRED.
+ * Requires a platform administrator (super_admin); other users get 403 PLATFORM_ADMIN_REQUIRED, and API keys are not accepted on this route (401 INVALID_API_KEY).
  * @summary Status of a recomputation
  */
 export function useCiiControllerRecomputeJob<
@@ -1579,7 +1579,7 @@ export function useCiiControllerRecomputeJob<
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * Requires a platform administrator (super_admin); other users and API keys get 403 PLATFORM_ADMIN_REQUIRED.
+ * Requires a platform administrator (super_admin); other users get 403 PLATFORM_ADMIN_REQUIRED, and API keys are not accepted on this route (401 INVALID_API_KEY).
  * @summary Status of a recomputation
  */
 export function useCiiControllerRecomputeJob<
@@ -1596,7 +1596,7 @@ export function useCiiControllerRecomputeJob<
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * Requires a platform administrator (super_admin); other users and API keys get 403 PLATFORM_ADMIN_REQUIRED.
+ * Requires a platform administrator (super_admin); other users get 403 PLATFORM_ADMIN_REQUIRED, and API keys are not accepted on this route (401 INVALID_API_KEY).
  * @summary Status of a recomputation
  */
 export function useCiiControllerRecomputeJob<
