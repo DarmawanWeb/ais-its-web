@@ -506,7 +506,7 @@ packages:
     engines: {node: '>=20.19.0'}
 
   '@darmawanweb/ais-its-contracts@0.4.2':
-    resolution: {integrity: sha512-MMdsT1pxkqxSv2lEZnMjnrKZew+WLA9rrrQWSXZzaI5Fo/+Q+kBJHon3qdWJvNbOn9jLk8+iRkHx8omw6NZxfA==}
+    resolution: {integrity: sha512-MMdsT1pxkqxSv2lEZnMjnrKZew+WLA9rrrQWSXZzaI5Fo/+Q+kBJHon3qdWJvNbOn9jLk8+iRkHx8omw6NZxfA==, tarball: https://npm.pkg.github.com/download/@darmawanweb/ais-its-contracts/0.4.2/ff7d4ab9648450a9d890542b6889389d2ca23cf5}
     engines: {node: '>=22.12'}
 
   '@date-fns/tz@1.5.0':
