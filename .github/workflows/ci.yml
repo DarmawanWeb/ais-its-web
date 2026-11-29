@@ -68,7 +68,9 @@ jobs:
     name: E2E (Playwright, headless)
     needs: verify
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # The suite runs serially against one stateful mock gateway (about 19 min on a fast machine,
+    # more on a hosted runner, plus one retry per flaky test), so 20 min was too tight.
+    timeout-minutes: 45
     env:
       HUSKY: '0'
     steps:
