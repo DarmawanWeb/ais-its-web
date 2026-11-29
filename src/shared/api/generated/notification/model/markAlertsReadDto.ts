@@ -3,10 +3,16 @@
  * Do not edit manually.
  * AIS Maritime Intelligence — AIS ITS Notification Service
  * Alert inbox, alert rules and deliveries (e-mail, Telegram, webhook), transactional e-mail and the realtime WebSocket gateway. Realtime: socket.io at path /ws on the same origin (handshake auth { token }, events of @darmawanweb/ais-its-contracts/realtime).
- * OpenAPI spec version: 0.2.0
+ * OpenAPI spec version: 0.2.1
  */
 
 export interface MarkAlertsReadDto {
-  /** Alerts stored or changed up to this time (their `updatedAt`) count as read; default and maximum: now. The mark never moves backwards. */
+  /** Alerts stored or changed up to this time (their `updatedAt`) count as read; default and maximum: now. The mark never moves backwards. Not with `ids`. */
   upTo?: string;
+  /**
+   * Exactly these alerts count as read (until a later merge or reopen changes them), without moving the read mark; ids the user cannot see are skipped. Not with `upTo`.
+   * @minItems 1
+   * @maxItems 100
+   */
+  ids?: string[];
 }

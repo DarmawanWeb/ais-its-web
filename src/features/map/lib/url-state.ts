@@ -30,6 +30,8 @@ export interface MapUrlState {
   layers: MapLayerKey[];
   /** AIS feeds shown (all when the parameter is absent). */
   sources: AisSource[];
+  /** Track of the selected vessel shown (`track=1`, e.g. from the vessel page's map link). */
+  track: boolean;
 }
 
 function finiteIn(value: string | null, min: number, max: number): number | null {
@@ -61,6 +63,7 @@ export function parseMapUrl(params: URLSearchParams): MapUrlState {
     vessel: vessel && /^\d{9}$/.test(vessel) ? Number(vessel) : null,
     layers: listOf(params.get('layers'), MAP_LAYER_KEYS, DEFAULT_LAYERS),
     sources: listOf(params.get('src'), AIS_SOURCES, AIS_SOURCES),
+    track: params.get('track') === '1' && vessel !== null && /^\d{9}$/.test(vessel),
   };
 }
 
@@ -95,6 +98,10 @@ export function writeMapUrl(state: Partial<MapUrlState>, base: URLSearchParams):
   if (state.sources) {
     if (sameSet(state.sources, AIS_SOURCES)) next.delete('src');
     else next.set('src', AIS_SOURCES.filter((source) => state.sources?.includes(source)).join(','));
+  }
+  if ('track' in state) {
+    if (state.track) next.set('track', '1');
+    else next.delete('track');
   }
   return next;
 }

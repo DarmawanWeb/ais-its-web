@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto';
 
 import { assignCiiGrade } from '@darmawanweb/ais-its-contracts/domain';
 
+import { vesselIdentityOf } from '../base/fleet.mjs';
 import { FLEET_ORG_ID, MockHttpError, nowIso, pageOf, USERS, vesselId, VESSELS } from '../lib.mjs';
 
 const MEASURES = [
@@ -356,6 +357,8 @@ function seed() {
       result,
       createdBy: USERS[1].id,
       createdAt: item.createdAt,
+      vesselName: vesselIdentityOf(item.mmsi)?.name ?? null,
+      updatedAt: item.createdAt,
     };
   });
 }
@@ -589,7 +592,7 @@ function simulate(mmsi, codes, years) {
   };
 }
 
-function recommendations(mmsi, years) {
+function recommendations(mmsi, years, includeAll = false) {
   const ctx = context(mmsi, years);
   const items = MEASURES.map((measure) => {
     const result = simulate(mmsi, [measure.code], years);
@@ -605,14 +608,18 @@ function recommendations(mmsi, years) {
       costRangeUsdPerYear: result.costRangeUsdPerYear,
       ciiAttainedAfter: result.after.attained,
       yearsUntilInferior: result.yearsUntilInferior,
+      recommended: ['A', 'B', 'C'].includes(result.after.grade),
       methodIds: [measure.methodId, 'seemp.filter_sort_output', 'seemp.cost_amortization'],
     };
   })
-    .filter((item) => ['A', 'B', 'C'].includes(item.ciiGradeAfter))
+    .filter((item) => includeAll || item.recommended)
     .sort((a, b) => a.costUsdPerYear - b.costUsdPerYear);
   return {
     mmsi,
     vesselId: vesselId(mmsi),
+    vessel: vesselIdentityOf(mmsi),
+    baselineCo2Ton: round(ctx.fuelTon * CF_MIX, 1),
+    includeAll,
     baselineYear: ctx.baselineYear,
     baselineSource: ctx.baselineSource,
     targetYear: ctx.targetYear,
@@ -675,7 +682,16 @@ export const routes = [
     permission: 'seemp:read',
     handler: ({ params, url, claims, send }) => {
       const [mmsi] = resolveVessel(params, claims);
-      send(200, recommendations(mmsi, yearsOf(Object.fromEntries(url.searchParams))));
+      const includeAll = url.searchParams.get('includeAll');
+      if (includeAll !== null && !['true', 'false'].includes(includeAll)) {
+        throw new MockHttpError(400, 'VALIDATION_FAILED', 'Validation failed', {
+          errors: [{ field: 'includeAll', message: 'includeAll must be a boolean value' }],
+        });
+      }
+      send(
+        200,
+        recommendations(mmsi, yearsOf(Object.fromEntries(url.searchParams)), includeAll === 'true'),
+      );
     },
   },
   {
@@ -694,10 +710,31 @@ export const routes = [
     permission: 'seemp:read',
     handler: ({ url, claims, send }) => {
       const mmsi = url.searchParams.get('mmsi');
+      const search = (url.searchParams.get('search') ?? '').trim().toLowerCase();
+      const sort = url.searchParams.get('sort') ?? '-createdAt';
+      const key = sort.replace(/^-/, '');
+      if (!['createdAt', 'name', 'vesselName', 'mmsi'].includes(key)) {
+        throw new MockHttpError(400, 'VALIDATION_FAILED', 'Validation failed', {
+          errors: [{ field: 'sort', message: 'sort must be one of the following values' }],
+        });
+      }
+      const direction = sort.startsWith('-') ? -1 : 1;
       const items = visibleTo(claims)
         ? scenarios
             .filter((scenario) => !mmsi || String(scenario.mmsi) === mmsi)
-            .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+            .filter(
+              (scenario) =>
+                !search ||
+                scenario.name.toLowerCase().includes(search) ||
+                (scenario.vesselName ?? '').toLowerCase().includes(search),
+            )
+            .sort(
+              (a, b) =>
+                direction *
+                (key === 'mmsi'
+                  ? a.mmsi - b.mmsi
+                  : String(a[key] ?? '').localeCompare(String(b[key] ?? ''))),
+            )
         : [];
       send(200, pageOf(items, url));
     },
@@ -727,6 +764,8 @@ export const routes = [
         result,
         createdBy: claims?.sub ?? USERS[1].id,
         createdAt: nowIso(),
+        vesselName: vesselIdentityOf(mmsi)?.name ?? null,
+        updatedAt: nowIso(),
       };
       scenarios = [scenario, ...scenarios];
       send(201, scenario);
@@ -741,6 +780,26 @@ export const routes = [
       if (!scenario || !visibleTo(claims)) {
         throw new MockHttpError(404, 'SEEMP_SCENARIO_NOT_FOUND', 'Scenario not found');
       }
+      send(200, scenario);
+    },
+  },
+  {
+    method: 'PATCH',
+    path: '/api/v2/seemp/scenarios/:id',
+    permission: 'seemp:simulate',
+    handler: async ({ params, claims, body, send }) => {
+      const scenario = scenarios.find((item) => item.id === params.id);
+      if (!scenario || !visibleTo(claims)) {
+        throw new MockHttpError(404, 'SEEMP_SCENARIO_NOT_FOUND', 'Scenario not found');
+      }
+      const input = await body();
+      const name = typeof input.name === 'string' ? input.name.trim() : '';
+      if (!name || name.length > 120) {
+        throw new MockHttpError(400, 'VALIDATION_FAILED', 'Validation failed', {
+          errors: [{ field: 'name', message: 'name must have 1 to 120 characters' }],
+        });
+      }
+      Object.assign(scenario, { name, updatedAt: nowIso() });
       send(200, scenario);
     },
   },

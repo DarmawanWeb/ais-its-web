@@ -39,6 +39,16 @@ updates:
       # Pinned to the Playwright version of the build VM / CI browsers.
       - dependency-name: '@playwright/test'
 
+  # Base images of the Dockerfile (pinned by digest).
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    commit-message:
+      prefix: chore
+      include: scope
+
   - package-ecosystem: github-actions
     directory: /
     schedule:

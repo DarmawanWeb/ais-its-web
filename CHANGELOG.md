@@ -6,6 +6,121 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Fixed (integration review, contracts 0.4.2)
+
+- **Raised alerts in the UI language.** The inbox row, the detail drawer heading, the bell list,
+  the critical and resolved toasts, the live announcement, the resolve confirmation, the map
+  vessel panel, the vessel alert tab and the dashboard showed the detector's English `title` /
+  `message` in the Indonesian UI. `alertText()` (`src/shared/domain-ui/alert-text.ts`) renders the
+  raise from its `messageKey` / `messageParams` (`AlertDto`, `RealtimeAlert` ≥ 0.4.2, or `data`
+  of older pushes) with texts in `common:alertText.*` for the seven raise keys of safety
+  (`safety.ews.anchored_near_pipeline`, `safety.collision.risk`) and surveillance
+  (`surveillance.{transhipment.suspected, anomaly.navstatus_mismatch, dark.ais_gap,
+geofence.entered, fishing.loitering}`): values translated (EWS status, risk band, navigational
+  statuses and zone kinds from contracts), numbers and times in the UI locale. Older events, keys
+  of newer detectors and incomplete values keep the English text. `messageKey` / `messageParams`
+  are no longer listed among the detector data of the drawer. Tests: `alert-text.test.ts` (all
+  seven keys in both languages, fallbacks), `alerts-page.test.tsx`, mock seed `a1e03` (English
+  text plus key) and `ops-alerts.spec.ts`.
+- **Resolution from the push.** `alert:updated` of notification on contracts 0.4.2 carries the
+  resolution (`resolvedAt`, `resolvedBy`, `resolutionEventId`, `resolutionReason`,
+  `resolutionMessageKey`, `resolutionMessageParams`): the caches take it from the push and the
+  extra `GET /alerts/:id` is made only for pushes without it (older notification). Test:
+  `alert-lib.test.ts`.
+- **Short detector names in badges** (`alertTypeShortLabel` of contracts 0.4.2): the alert type
+  badge, the dashboard's recent alerts, the vessel alert tab and the critical toast use the names
+  of the analytics pages ("Kapal Gelap", "Penangkapan Ikan Ilegal", …).
+- **IMO DCS reports need `report:read`** (spec §8.4): the "Laporan DCS" tab of the CII vessel
+  page is hidden from viewers (who read CII but not reports) and `?tab=dcs` falls back to the
+  summary. Test: `cii-pages.test.tsx`.
+- **Live map: the track is framed in the visible part of the map.** When the selected vessel's
+  track is shown it is fitted once (per vessel and range) into the area that the "Lapisan &
+  filter" panel and the legend leave free (`overlayFitPadding`, `trackBounds`), zooming in no
+  further than the current zoom (at least 12). "Lintasan di peta" on the vessel page opens the
+  map with the track shown (`track=1`, kept in the URL). Tests: `map-lib.test.ts`.
+- **Zone editor: input right after "Buat zona" was lost.** The editor of `/zones/new` stayed on
+  screen while the navigation to the created zone committed, accepted input, and was then
+  replaced by the editor of the created zone (the buffer typed meanwhile reverted to 500, "Simpan
+  perubahan" stayed disabled). The form is now locked once the zone is created, so input goes to
+  the editor of the created zone. `surv-zones.spec.ts` waits for that editor.
+- **Container: runtime configuration on a read-only root filesystem.** `config.js` was written
+  into the web root, which a read-only root (Helm `readOnlyRootFilesystem`) does not allow: the
+  script failed silently and the Pod ignored its `VITE_*` configuration. `config.js` now lives in
+  `/etc/nginx/runtime` next to `csp.conf` (served by an `alias`), the one directory to mount
+  writable. Base images (`node:24-alpine`, `nginx:1.29-alpine`) are pinned by digest; Dependabot
+  `docker` updates them.
+- e2e: `axeViolations` waits for finite CSS animations (dialog open) before measuring contrast;
+  the audit-log test waits for the list before typing the action filter.
+- Unit tests: `testTimeout` 20 s (page tests timed out at 5 s on a busy machine, e.g. when the
+  root runs every member's tests at once).
+
+### Changed
+
+- `@darmawanweb/ais-its-contracts` `^0.4.2`; typescript-eslint `^8.74.0` (type-only imports
+  fixed by `eslint --fix`: `import type * as React` in the UI primitives).
+- `LICENSE` (Private License) added.
+
+### Fixed (found by the browser tests against the real stack, central repository `e2e/ui`)
+
+- Data tables could freeze the page while their list was loading. `DataTable` passed a new
+  empty array to TanStack Table on every render while `data` was undefined. When anything
+  re-rendered the table in that phase (another query resolving, a realtime push), TanStack Table
+  saw new data, reset the page index, updated its state and rendered again, endlessly, in a
+  microtask loop. The fetch never completed and the tab stopped responding. This was seen on
+  Organizations (platform admin, 69 organizations), API keys and Vessels in about two of three
+  loads. The table now keeps one empty array, and only client-paginated tables reset their page
+  automatically (server pages live in the caller's state). Regression test:
+  `data-table.test.tsx`.
+- CII rating scale: the boundary values d1–d4 under the bar no longer run into one another when
+  a vessel lies far into band E (or A) and the B–D bands shrink to a few per cent of the bar
+  (e.g. attained 151,62 against required 29,80 printed "25,88,031,585,16"). d1 is always
+  printed, d4 when it keeps 7 % of the bar to d1, d2 and d3 only when they keep that gap to
+  both printed neighbours (`edgeLabelsShown`, unit-tested).
+
+### Backend upgrade (contracts 0.4.1, the services' 0.2.0 releases)
+
+- `@darmawanweb/ais-its-contracts` `^0.4.1` (the release the upgraded services and kit 0.3.1
+  use). `pnpm api:generate` over the services' current `openapi.json` produces no change to the
+  committed clients.
+- **Alert resolution** (notification resolves an inbox alert when its detector publishes
+  `alert.resolved.v1` and pushes `alert:updated`): the detail drawer shows who resolved the alert
+  (its detector or a user), when (for a detector the end of the condition) and why — the
+  producer's `resolutionMessageKey` translated (safety EWS and collision keys with their values,
+  e.g. "risiko rendah (CPA 1,02 nm, TCPA 11,8 menit)"), surveillance reasons translated from
+  their resolution codes, other reasons in the detector's English words; the timeline names the
+  detector and the reason. The inbox keeps a resolved row in place, marked "Baru selesai" and
+  "Otomatis" (detector) with the reason as its accessible name, and announces it politely; the
+  top bar keeps every cached copy of the alert in step (inbox, map vessel panel, vessel alert
+  tab, detail), fetches the detail once per resolution (the push carries no resolver or reason),
+  and replaces the toast of a critical alert by "Alert selesai: …".
+- Illegal fishing, historical violations: the map's heat layer and the year filter use
+  `GET /surveillance/fishing-violations/heatmap` (every record counted per grid cell by the
+  service) and `/fishing-violations/years` instead of collecting up to 2 000 records twice in
+  the browser; the note under the map counts every record.
+- Methodology: the JSON fallback labels the `notification` and `security` domains and the
+  `not_implemented` status like the contracts vocabulary (a test compares every value).
+- Mock gateway faithful to the 0.2.0 documents: `e2e/mock-server/conformance.test.mjs` (in
+  `pnpm test`) calls every documented GET the mock serves and checks the body against the
+  service's `openapi.json`. Fixed with it: alert `messageKey` / `messageParams` and the
+  resolution fields, reference data `referenceIds`, the live map's vessel type, safety
+  `nearestPipeline`, vessel identities (`typeCode`, `vessel`, `relatedVessel`, `vesselA/B`),
+  encounter `messageKey` / `messageParams` and `cpaPositions`, real resolution reasons, CII and
+  SEEMP `vessel` identities, `baselineCo2Ton`, `includeAll` / `recommended`, scenario
+  `vesselName` / `updatedAt`, `search` / `sort` and the rename route (`PATCH
+/seemp/scenarios/:id`), surveillance detector `thresholds`, event `messageKey` /
+  `messageParams` and resolution `code`, and the fishing-violation `years` / `heatmap` routes.
+- Mock gateway platform events: modules may export `events` (consumers of contracts event types,
+  e.g. `alert.resolved.v1`), fed by `POST /__mock/events` (`publishMockEvent` in
+  `e2e/fixtures.ts`; payload validated with the contracts schema). The alerts module resolves the
+  unresolved alert of the `dedupKey` like notification (later occurrence wins, idempotent by
+  event id) and pushes `alert:updated`; seeded alerts include detector resolutions.
+- Tests: resolution helpers, the pushed resolution in the inbox and the open drawer, a user
+  resolution, the bell's resolution toast, fishing-violation years and heatmap, the mock's
+  `events` validation, and the e2e flow "a detector resolution shows live in the detail, inbox
+  and bell" (plus redelivery ignored). `@/test/realtime` `pushAlert()` delivers a push to the
+  stream handlers in component tests.
+- Screenshots: `alerts-resolved-{dark,light}`, `surveillance-fishing-history-*`.
+
 ### Added
 
 - Every feature module of the first release (see the README feature table): live map, alerts

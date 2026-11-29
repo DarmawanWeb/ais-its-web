@@ -135,6 +135,31 @@ export function markerLayout(positions: readonly number[], minGap = 0.2): Marker
   return layout;
 }
 
+/**
+ * Which boundary values (d1–d4, positions in [0, 1] from left to right) are printed under the
+ * scale bar so that no two overlap: d1 always, d4 when it is `minGap` away from d1, then d2 and
+ * d3 when they keep `minGap` to the shown values on both sides. A vessel far into band E (or A)
+ * squeezes the B–D bands into a few per cent of the bar, where all four printed values would
+ * otherwise run into one another.
+ */
+export function edgeLabelsShown(positions: readonly number[], minGap = 0.07): boolean[] {
+  const shown = positions.map(() => false);
+  if (positions.length === 0) return shown;
+  shown[0] = true;
+  const last = positions.length - 1;
+  const at = (index: number) => positions[index] ?? 0;
+  if (last > 0 && at(last) - at(0) >= minGap) shown[last] = true;
+  for (let index = 1; index < last; index += 1) {
+    let left = index - 1;
+    while (left > 0 && !shown[left]) left -= 1;
+    const right = shown[last] ? last : null;
+    if (at(index) - at(left) < minGap) continue;
+    if (right !== null && at(right) - at(index) < minGap) continue;
+    shown[index] = true;
+  }
+  return shown;
+}
+
 /** A "nice" axis around a domain: round step (1, 2 or 5 × 10^n) and ticks from min to max. */
 export function niceAxis(
   domain: ScaleDomain,

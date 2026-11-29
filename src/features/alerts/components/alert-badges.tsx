@@ -1,7 +1,7 @@
 import {
   ALERT_STATUS_LABELS,
   alertDomainLabel,
-  alertTypeLabel,
+  alertTypeShortLabel,
   isAlertDomain,
   type AlertStatus,
 } from '@darmawanweb/ais-its-contracts/domain';
@@ -51,7 +51,7 @@ export function AlertTypeLabel({
   return (
     <span className={cn('inline-flex min-w-0 items-center gap-1.5', className)}>
       <Icon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
-      <span className="truncate">{alertTypeLabel(type, locale)}</span>
+      <span className="truncate">{alertTypeShortLabel(type, locale)}</span>
       {showDomain && domain && isAlertDomain(domain) && (
         <span className="shrink-0 text-muted-foreground">· {alertDomainLabel(domain, locale)}</span>
       )}

@@ -3,7 +3,7 @@
  * Do not edit manually.
  * AIS Maritime Intelligence — AIS ITS Pipeline: processor
  * AIS processing and query API (spec §13.2): latest positions, tracks (raw / 1-minute), pair tracks and live statistics. AIS data is shared across tenants (`ais:read`; API keys with `ais:read`).
- * OpenAPI spec version: 0.2.0
+ * OpenAPI spec version: 0.2.1
  */
 import { useQuery } from '@tanstack/react-query';
 import type {
@@ -20,7 +20,9 @@ import type {
 
 import type {
   AisStatsDto,
+  LatestGridDto,
   PairTrackDto,
+  PositionsControllerLatestGridParams,
   PositionsControllerLatestParams,
   PositionsControllerPairTrackParams,
   PositionsControllerTrackParams,
@@ -187,6 +189,152 @@ export function usePositionsControllerLatest<
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
   const queryOptions = getPositionsControllerLatestQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+/**
+ * Every vessel whose latest position is at or after `since` (default 24 h ago) inside `bbox` is counted in a cell of about `cellKm` × `cellKm` (default: about 64 cells across the area): no `limit`, so dense areas can be drawn as clusters where `GET /ais/latest` would be truncated. Cells belong to a global grid of `latStep` × `lonStep` degrees (the width follows the centre latitude of `bbox`) and carry the mean position of their vessels, their count and one MMSI (the most recently seen), fullest first. At most 10 000 cells are answered (`truncated` and `X-Truncated: true` beyond; `total` still counts every vessel).
+ * @summary Latest positions counted per grid cell (map overview at low zoom)
+ */
+export const positionsControllerLatestGrid = (
+  params?: PositionsControllerLatestGridParams,
+  options?: SecondParameter<typeof apiClient>,
+  signal?: AbortSignal,
+) => {
+  return apiClient<LatestGridDto>(
+    { url: `/api/v2/ais/latest/grid`, method: 'GET', params, signal },
+    options,
+  );
+};
+
+export const getPositionsControllerLatestGridQueryKey = (
+  params?: PositionsControllerLatestGridParams,
+) => {
+  return [`/api/v2/ais/latest/grid`, ...(params ? [params] : [])] as const;
+};
+
+export const getPositionsControllerLatestGridQueryOptions = <
+  TData = Awaited<ReturnType<typeof positionsControllerLatestGrid>>,
+  TError = ErrorType<ProblemDetails>,
+>(
+  params?: PositionsControllerLatestGridParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof positionsControllerLatestGrid>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getPositionsControllerLatestGridQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof positionsControllerLatestGrid>>> = ({
+    signal,
+  }) => positionsControllerLatestGrid(params, requestOptions, signal);
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof positionsControllerLatestGrid>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type PositionsControllerLatestGridQueryResult = NonNullable<
+  Awaited<ReturnType<typeof positionsControllerLatestGrid>>
+>;
+export type PositionsControllerLatestGridQueryError = ErrorType<ProblemDetails>;
+
+/**
+ * Every vessel whose latest position is at or after `since` (default 24 h ago) inside `bbox` is counted in a cell of about `cellKm` × `cellKm` (default: about 64 cells across the area): no `limit`, so dense areas can be drawn as clusters where `GET /ais/latest` would be truncated. Cells belong to a global grid of `latStep` × `lonStep` degrees (the width follows the centre latitude of `bbox`) and carry the mean position of their vessels, their count and one MMSI (the most recently seen), fullest first. At most 10 000 cells are answered (`truncated` and `X-Truncated: true` beyond; `total` still counts every vessel).
+ * @summary Latest positions counted per grid cell (map overview at low zoom)
+ */
+export function usePositionsControllerLatestGrid<
+  TData = Awaited<ReturnType<typeof positionsControllerLatestGrid>>,
+  TError = ErrorType<ProblemDetails>,
+>(
+  params: undefined | PositionsControllerLatestGridParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof positionsControllerLatestGrid>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof positionsControllerLatestGrid>>,
+          TError,
+          Awaited<ReturnType<typeof positionsControllerLatestGrid>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Every vessel whose latest position is at or after `since` (default 24 h ago) inside `bbox` is counted in a cell of about `cellKm` × `cellKm` (default: about 64 cells across the area): no `limit`, so dense areas can be drawn as clusters where `GET /ais/latest` would be truncated. Cells belong to a global grid of `latStep` × `lonStep` degrees (the width follows the centre latitude of `bbox`) and carry the mean position of their vessels, their count and one MMSI (the most recently seen), fullest first. At most 10 000 cells are answered (`truncated` and `X-Truncated: true` beyond; `total` still counts every vessel).
+ * @summary Latest positions counted per grid cell (map overview at low zoom)
+ */
+export function usePositionsControllerLatestGrid<
+  TData = Awaited<ReturnType<typeof positionsControllerLatestGrid>>,
+  TError = ErrorType<ProblemDetails>,
+>(
+  params?: PositionsControllerLatestGridParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof positionsControllerLatestGrid>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof positionsControllerLatestGrid>>,
+          TError,
+          Awaited<ReturnType<typeof positionsControllerLatestGrid>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Every vessel whose latest position is at or after `since` (default 24 h ago) inside `bbox` is counted in a cell of about `cellKm` × `cellKm` (default: about 64 cells across the area): no `limit`, so dense areas can be drawn as clusters where `GET /ais/latest` would be truncated. Cells belong to a global grid of `latStep` × `lonStep` degrees (the width follows the centre latitude of `bbox`) and carry the mean position of their vessels, their count and one MMSI (the most recently seen), fullest first. At most 10 000 cells are answered (`truncated` and `X-Truncated: true` beyond; `total` still counts every vessel).
+ * @summary Latest positions counted per grid cell (map overview at low zoom)
+ */
+export function usePositionsControllerLatestGrid<
+  TData = Awaited<ReturnType<typeof positionsControllerLatestGrid>>,
+  TError = ErrorType<ProblemDetails>,
+>(
+  params?: PositionsControllerLatestGridParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof positionsControllerLatestGrid>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Every vessel whose latest position is at or after `since` (default 24 h ago) inside `bbox` is counted in a cell of about `cellKm` × `cellKm` (default: about 64 cells across the area): no `limit`, so dense areas can be drawn as clusters where `GET /ais/latest` would be truncated. Cells belong to a global grid of `latStep` × `lonStep` degrees (the width follows the centre latitude of `bbox`) and carry the mean position of their vessels, their count and one MMSI (the most recently seen), fullest first. At most 10 000 cells are answered (`truncated` and `X-Truncated: true` beyond; `total` still counts every vessel).
+ * @summary Latest positions counted per grid cell (map overview at low zoom)
+ */
+export function usePositionsControllerLatestGrid<
+  TData = Awaited<ReturnType<typeof positionsControllerLatestGrid>>,
+  TError = ErrorType<ProblemDetails>,
+>(
+  params?: PositionsControllerLatestGridParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof positionsControllerLatestGrid>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getPositionsControllerLatestGridQueryOptions(params, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
     queryKey: DataTag<QueryKey, TData, TError>;

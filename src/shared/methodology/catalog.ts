@@ -47,10 +47,13 @@ const DOMAIN_LABELS: Labels = {
   geo: { en: 'Geospatial', id: 'Geospasial' },
   safety: { en: 'Navigational safety', id: 'Keselamatan navigasi' },
   surveillance: { en: 'Surveillance', id: 'Pengawasan' },
+  notification: { en: 'Notification', id: 'Notifikasi' },
+  security: { en: 'Security', id: 'Keamanan' },
 };
 const STATUS_LABELS: Labels = {
   implemented: { en: 'Implemented', id: 'Diimplementasikan' },
   planned: { en: 'Planned', id: 'Direncanakan' },
+  not_implemented: { en: 'Not implemented', id: 'Tidak diimplementasikan' },
   deprecated: { en: 'Deprecated', id: 'Tidak digunakan lagi' },
 };
 const REFERENCE_TYPE_LABELS: Labels = {

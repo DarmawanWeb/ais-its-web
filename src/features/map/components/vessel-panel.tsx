@@ -17,6 +17,7 @@ import {
   SeverityBadge,
 } from '@/shared/domain-ui/badges';
 import { MethodInfo } from '@/shared/domain-ui/method-info';
+import { useAlertTextOf } from '@/shared/domain-ui/alert-text';
 import { CoordinateText, MmsiText, UnitValue } from '@/shared/domain-ui/values';
 import { formatDateTime, formatRelativeTime } from '@/shared/lib/format';
 import { cn } from '@/shared/lib/utils';
@@ -82,6 +83,7 @@ function knownName(mmsi: number): string | null {
  */
 export function VesselPanel({ mmsi }: { mmsi: number }) {
   const { t, i18n } = useTranslation('map');
+  const textOf = useAlertTextOf();
   const record = useVesselLive(mmsi);
   const canSafety = usePermission('safety:read');
   const canAlerts = usePermission('alert:read');
@@ -294,7 +296,7 @@ export function VesselPanel({ mmsi }: { mmsi: number }) {
                   >
                     <SeverityBadge severity={alert.severity} className="mt-0.5 shrink-0" />
                     <span className="min-w-0 flex-1">
-                      <span className="line-clamp-1 font-medium">{alert.title}</span>
+                      <span className="line-clamp-1 font-medium">{textOf(alert).title}</span>
                       <span className="text-xs text-muted-foreground">
                         {formatRelativeTime(alert.lastOccurredAt, i18n.language)} ·{' '}
                         {alert.status in ALERT_STATUS_LABELS

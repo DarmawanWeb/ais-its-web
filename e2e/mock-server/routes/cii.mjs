@@ -1,6 +1,7 @@
 // Emission service (spec §13.5, services/emission/README.md): CII of the demo fleet, daily
 // curve, annual history with manual records, voyage segments, DCS summary, reduction factors and
 // recomputation jobs. Deterministic data around "now"; shapes follow the emission openapi.json.
+import { vesselIdentityOf } from '../base/fleet.mjs';
 import { randomUUID } from 'node:crypto';
 
 import { assignCiiGrade, ciiGradeBoundaries } from '@darmawanweb/ais-its-contracts/domain';
@@ -355,6 +356,7 @@ function currentOf(mmsi, year) {
     methodIds: current ? CURRENT_IDS : figures.methodIds,
     mmsi,
     vesselId: vesselId(mmsi),
+    vessel: vesselIdentityOf(mmsi),
     capacity: profile.capacity,
     lastMethod: figures.source === 'segments' ? profile.method : null,
     projection: current
@@ -807,7 +809,13 @@ export const routes = [
           detail: `No CII data for MMSI ${mmsi}`,
         });
       }
-      send(200, { mmsi, vesselId: vesselId(mmsi), dVector: TYPES[typeCode].d, years });
+      send(200, {
+        mmsi,
+        vesselId: vesselId(mmsi),
+        vessel: vesselIdentityOf(mmsi),
+        dVector: TYPES[typeCode].d,
+        years,
+      });
     },
   },
   {

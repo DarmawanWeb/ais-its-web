@@ -32,8 +32,14 @@ export function positionFreshness(time: string | null | undefined, now: number):
 }
 
 /** `/map` deep link that selects the vessel (and shows its track panel). */
-export function mapLinkOf(mmsi: number, position?: { lat: number; lon: number } | null): string {
+export function mapLinkOf(
+  mmsi: number,
+  position?: { lat: number; lon: number } | null,
+  options: { track?: boolean } = {},
+): string {
   const params = new URLSearchParams({ vessel: String(mmsi) });
+  // The live map opens with the vessel's track shown and framed (`track=1`).
+  if (options.track) params.set('track', '1');
   if (position) {
     params.set('lat', position.lat.toFixed(5));
     params.set('lon', position.lon.toFixed(5));

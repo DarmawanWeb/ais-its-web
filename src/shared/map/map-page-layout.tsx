@@ -50,12 +50,16 @@ export function MapPageLayout({
   const showSide = !!sidePanel && sidePanelOpen;
 
   return (
-    <div className={cn('relative flex h-full w-full overflow-hidden', className)}>
+    <div data-map-layout className={cn('relative flex h-full w-full overflow-hidden', className)}>
       <h1 className="sr-only">{title}</h1>
       <div className="relative min-w-0 flex-1">
         {map}
         {topLeft && (
-          <div className="pointer-events-none absolute top-3 left-3 z-10 flex max-h-[calc(100%-5rem)] w-[min(22rem,calc(100%-4.5rem))] flex-col gap-2 *:pointer-events-auto">
+          // data-map-overlay: camera fits keep content clear of it (e.g. the map's TrackFit).
+          <div
+            data-map-overlay="top-left"
+            className="pointer-events-none absolute top-3 left-3 z-10 flex max-h-[calc(100%-5rem)] w-[min(22rem,calc(100%-4.5rem))] flex-col gap-2 *:pointer-events-auto"
+          >
             {topLeft}
           </div>
         )}
@@ -65,7 +69,10 @@ export function MapPageLayout({
           </div>
         )}
         {bottomLeft && (
-          <div className="pointer-events-none absolute bottom-9 left-3 z-10 flex flex-col gap-2 *:pointer-events-auto">
+          <div
+            data-map-overlay="bottom-left"
+            className="pointer-events-none absolute bottom-9 left-3 z-10 flex flex-col gap-2 *:pointer-events-auto"
+          >
             {bottomLeft}
           </div>
         )}

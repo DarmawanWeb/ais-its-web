@@ -3,7 +3,7 @@
  * Do not edit manually.
  * AIS Maritime Intelligence — AIS ITS Safety Service
  * Navigational safety analytics (pipeline Early Warning System, collision risk CPA/TCPA) built on the Detector SDK
- * OpenAPI spec version: 0.2.0
+ * OpenAPI spec version: 0.2.1
  */
 import { useQuery } from '@tanstack/react-query';
 import type {
@@ -45,7 +45,7 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
 };
 
 /**
- * Initial state of the live map (spec §9): latest EWS status, collision risk and closest encounter per vessel, ordered by MMSI, at most `limit` vessels with a position since `since`, with the vessel’s fleet identity and the nearest pipeline’s code and name. Shared across tenants (spec §8.5), except the nearest pipeline when it is a zone private to another organization: `nearestPipelineZoneId`, `nearestPipeline` and `pipelineDistanceM` are then `null` (authority and super_admin see every zone).
+ * Initial state of the live map (spec §9): latest EWS status, collision risk and closest encounter per vessel, ordered by MMSI, at most `limit` vessels with a position since `since`, with the vessel’s fleet identity and the nearest pipeline’s code and name. When more states match than `limit`, those of the highest MMSIs are left out and the response carries `X-Truncated: true`: narrow `bbox`, `since` or the filters, or raise `limit` (≤ 10 000). Shared across tenants (spec §8.5), except the nearest pipeline when it is a zone private to another organization: `nearestPipelineZoneId`, `nearestPipeline` and `pipelineDistanceM` are then `null` (authority and super_admin see every zone).
  * @summary Latest safety states of the vessels in a viewport
  */
 export const vesselStatesControllerList = (
@@ -98,7 +98,7 @@ export type VesselStatesControllerListQueryResult = NonNullable<
 export type VesselStatesControllerListQueryError = ErrorType<ProblemDetails>;
 
 /**
- * Initial state of the live map (spec §9): latest EWS status, collision risk and closest encounter per vessel, ordered by MMSI, at most `limit` vessels with a position since `since`, with the vessel’s fleet identity and the nearest pipeline’s code and name. Shared across tenants (spec §8.5), except the nearest pipeline when it is a zone private to another organization: `nearestPipelineZoneId`, `nearestPipeline` and `pipelineDistanceM` are then `null` (authority and super_admin see every zone).
+ * Initial state of the live map (spec §9): latest EWS status, collision risk and closest encounter per vessel, ordered by MMSI, at most `limit` vessels with a position since `since`, with the vessel’s fleet identity and the nearest pipeline’s code and name. When more states match than `limit`, those of the highest MMSIs are left out and the response carries `X-Truncated: true`: narrow `bbox`, `since` or the filters, or raise `limit` (≤ 10 000). Shared across tenants (spec §8.5), except the nearest pipeline when it is a zone private to another organization: `nearestPipelineZoneId`, `nearestPipeline` and `pipelineDistanceM` are then `null` (authority and super_admin see every zone).
  * @summary Latest safety states of the vessels in a viewport
  */
 export function useVesselStatesControllerList<
@@ -123,7 +123,7 @@ export function useVesselStatesControllerList<
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * Initial state of the live map (spec §9): latest EWS status, collision risk and closest encounter per vessel, ordered by MMSI, at most `limit` vessels with a position since `since`, with the vessel’s fleet identity and the nearest pipeline’s code and name. Shared across tenants (spec §8.5), except the nearest pipeline when it is a zone private to another organization: `nearestPipelineZoneId`, `nearestPipeline` and `pipelineDistanceM` are then `null` (authority and super_admin see every zone).
+ * Initial state of the live map (spec §9): latest EWS status, collision risk and closest encounter per vessel, ordered by MMSI, at most `limit` vessels with a position since `since`, with the vessel’s fleet identity and the nearest pipeline’s code and name. When more states match than `limit`, those of the highest MMSIs are left out and the response carries `X-Truncated: true`: narrow `bbox`, `since` or the filters, or raise `limit` (≤ 10 000). Shared across tenants (spec §8.5), except the nearest pipeline when it is a zone private to another organization: `nearestPipelineZoneId`, `nearestPipeline` and `pipelineDistanceM` are then `null` (authority and super_admin see every zone).
  * @summary Latest safety states of the vessels in a viewport
  */
 export function useVesselStatesControllerList<
@@ -148,7 +148,7 @@ export function useVesselStatesControllerList<
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * Initial state of the live map (spec §9): latest EWS status, collision risk and closest encounter per vessel, ordered by MMSI, at most `limit` vessels with a position since `since`, with the vessel’s fleet identity and the nearest pipeline’s code and name. Shared across tenants (spec §8.5), except the nearest pipeline when it is a zone private to another organization: `nearestPipelineZoneId`, `nearestPipeline` and `pipelineDistanceM` are then `null` (authority and super_admin see every zone).
+ * Initial state of the live map (spec §9): latest EWS status, collision risk and closest encounter per vessel, ordered by MMSI, at most `limit` vessels with a position since `since`, with the vessel’s fleet identity and the nearest pipeline’s code and name. When more states match than `limit`, those of the highest MMSIs are left out and the response carries `X-Truncated: true`: narrow `bbox`, `since` or the filters, or raise `limit` (≤ 10 000). Shared across tenants (spec §8.5), except the nearest pipeline when it is a zone private to another organization: `nearestPipelineZoneId`, `nearestPipeline` and `pipelineDistanceM` are then `null` (authority and super_admin see every zone).
  * @summary Latest safety states of the vessels in a viewport
  */
 export function useVesselStatesControllerList<
@@ -165,7 +165,7 @@ export function useVesselStatesControllerList<
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * Initial state of the live map (spec §9): latest EWS status, collision risk and closest encounter per vessel, ordered by MMSI, at most `limit` vessels with a position since `since`, with the vessel’s fleet identity and the nearest pipeline’s code and name. Shared across tenants (spec §8.5), except the nearest pipeline when it is a zone private to another organization: `nearestPipelineZoneId`, `nearestPipeline` and `pipelineDistanceM` are then `null` (authority and super_admin see every zone).
+ * Initial state of the live map (spec §9): latest EWS status, collision risk and closest encounter per vessel, ordered by MMSI, at most `limit` vessels with a position since `since`, with the vessel’s fleet identity and the nearest pipeline’s code and name. When more states match than `limit`, those of the highest MMSIs are left out and the response carries `X-Truncated: true`: narrow `bbox`, `since` or the filters, or raise `limit` (≤ 10 000). Shared across tenants (spec §8.5), except the nearest pipeline when it is a zone private to another organization: `nearestPipelineZoneId`, `nearestPipeline` and `pipelineDistanceM` are then `null` (authority and super_admin see every zone).
  * @summary Latest safety states of the vessels in a viewport
  */
 export function useVesselStatesControllerList<

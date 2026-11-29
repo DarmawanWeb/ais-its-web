@@ -1,6 +1,8 @@
-import { alertTypeLabel } from '@darmawanweb/ais-its-contracts/domain';
+import { alertTypeShortLabel } from '@darmawanweb/ais-its-contracts/domain';
 import { BellOff } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+
+import { useAlertTextOf } from '@/shared/domain-ui/alert-text';
 import { Link } from 'react-router';
 
 import type { AlertDto } from '@/shared/api/generated/notification/model';
@@ -13,6 +15,7 @@ import { useAppLanguage } from '@/shared/i18n';
 /** The newest alerts, each opening the alert in the inbox. */
 export function RecentAlerts({ alerts }: { alerts: readonly AlertDto[] }) {
   const { t, i18n } = useTranslation('dashboard');
+  const textOf = useAlertTextOf();
   const locale = useAppLanguage();
   if (alerts.length === 0) {
     return (
@@ -34,11 +37,11 @@ export function RecentAlerts({ alerts }: { alerts: readonly AlertDto[] }) {
           >
             <SeverityBadge severity={alert.severity} className="mt-0.5 shrink-0" />
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-medium">{alert.title}</span>
+              <span className="block truncate text-sm font-medium">{textOf(alert).title}</span>
               {/* Only the type label is shortened: the time always stays readable. */}
               <span className="flex min-w-0 items-baseline gap-1 text-xs text-muted-foreground">
                 <span className="truncate">
-                  {alertTypeLabel(alert.type, locale)}
+                  {alertTypeShortLabel(alert.type, locale)}
                   <span className="sr-only">, </span>
                 </span>
                 <span aria-hidden>·</span>

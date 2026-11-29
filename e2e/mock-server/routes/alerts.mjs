@@ -1,13 +1,17 @@
 // Notification service (spec §13.9, services/notification/README.md): the alert inbox of the
 // alerts feature — `GET /alerts` (cursor pages, filters), `GET /alerts/summary` (open counts,
 // replacing the base default with counts derived from these alerts), `GET /alerts/:id`,
-// `POST /alerts/:id/ack|resolve` (pushing `alert:updated`) and the delivery log of an alert.
+// `POST /alerts/:id/ack|resolve` (pushing `alert:updated`), the delivery log of an alert, and the
+// consumer of `alert.resolved.v1` (`events`, fed by `publishMockEvent`): a detector resolution
+// resolves the unresolved alert of its dedupKey and pushes `alert:updated`, like notification 0.2.
 // The initial open alerts match the base summary (1 critical, 2 warning) the smoke test reads.
 import { cursorPageOf, MockHttpError, nowIso } from '../lib.mjs';
 
 const MINUTE = 60_000;
 
 const ago = (minutes) => new Date(Date.now() - minutes * MINUTE).toISOString();
+/** Grammar of a message key (notification `MESSAGE_KEY_PATTERN`); used while seeding. */
+const MESSAGE_KEY = /^[a-z0-9_]+(\.[a-z0-9_]+)+$/;
 
 /** [id suffix, type, domain, severity, status, mmsi, relatedMmsi, title, message, lat, lon, minutes ago, occurrences, data]. */
 const SEED = [
@@ -70,13 +74,27 @@ const SEED = [
     'open',
     538007788,
     null,
-    'Kapal gelap: Ocean Bulk Star',
-    'Sinyal AIS hilang 42 menit saat berlayar 10,9 kn, 18 km dari pelabuhan terdekat.',
+    // As surveillance raises it (README "Localizable texts"): English text plus the key the web
+    // translates (Indonesian UI: "AIS terputus: Ocean Bulk Star").
+    'AIS gap of 538007788',
+    'Vessel 538007788 stopped reporting at 2026-11-20T03:12:00.000Z while under way at 10.9 kn (silent for 42 min)',
     1.07,
     103.71,
     48,
     1,
-    { methodId: 'dark.ais_gap', gapMinutes: 42, sogKn: 10.9 },
+    {
+      methodId: 'dark.ais_gap',
+      gapMinutes: 42,
+      sogKn: 10.9,
+      messageKey: 'surveillance.dark.ais_gap',
+      messageParams: {
+        mmsi: 538007788,
+        vesselName: 'Ocean Bulk Star',
+        lastSeenAt: ago(90),
+        lastSogKn: 10.9,
+        gapMin: 42,
+      },
+    },
   ],
   [
     'a1e04',
@@ -229,6 +247,28 @@ const SEED = [
 
 const USER_ID = '0192f0c8-7d3a-7c2e-9a1b-1f2e3d4c5b6b';
 
+/**
+ * Seeded alerts their detector resolved (`alert.resolved.v1`): English reason, the producer's
+ * localizable key (safety; surveillance resolutions carry none) and the end of the condition in
+ * minutes after the last occurrence.
+ */
+const DETECTOR_RESOLUTIONS = {
+  a1e07: {
+    reason: 'risk low (CPA 1.02 nm, TCPA 11.8 min)',
+    messageKey: 'safety.collision.resolved_risk',
+    messageParams: { risk: 'low', cpaM: 1889, cpaNm: 1.02, tcpaMin: 11.8 },
+    afterMin: 4,
+  },
+  a1e08: { reason: 'left the zone', messageKey: null, messageParams: null, afterMin: 25 },
+  a1e09: { reason: 'loitering pattern ended', messageKey: null, messageParams: null, afterMin: 40 },
+  a1e10: {
+    reason: 'safe: not at anchor within the warning distance',
+    messageKey: 'safety.ews.resolved_safe',
+    messageParams: {},
+    afterMin: 18,
+  },
+};
+
 function build() {
   return SEED.map(
     ([
@@ -249,6 +289,7 @@ function build() {
     ]) => {
       const occurredAt = ago(minutesAgo + occurrences * 3);
       const lastOccurredAt = ago(minutesAgo);
+      const detector = status === 'resolved' ? DETECTOR_RESOLUTIONS[suffix] : undefined;
       return {
         id: `0192f0c8-7d3a-7c2e-9a1b-0000000${suffix}`,
         type,
@@ -272,10 +313,19 @@ function build() {
         occurrences,
         occurredAt,
         lastOccurredAt,
-        acknowledgedBy: status === 'open' ? null : USER_ID,
-        acknowledgedAt: status === 'open' ? null : ago(minutesAgo - 2),
-        resolvedBy: status === 'resolved' ? USER_ID : null,
-        resolvedAt: status === 'resolved' ? ago(minutesAgo - 5) : null,
+        acknowledgedBy: status === 'open' || detector ? null : USER_ID,
+        acknowledgedAt: status === 'open' || detector ? null : ago(minutesAgo - 2),
+        resolvedBy: status === 'resolved' && !detector ? USER_ID : null,
+        resolvedAt:
+          status === 'resolved' ? ago(minutesAgo - (detector ? detector.afterMin : 5)) : null,
+        // notification 0.2: localizable texts (`data.messageKey`, a1e03 only) and the
+        // detector's resolution (`alert.resolved.v1`).
+        messageKey: localizable(data).key,
+        messageParams: localizable(data).params,
+        resolutionReason: detector?.reason ?? null,
+        resolutionMessageKey: detector?.messageKey ?? null,
+        resolutionMessageParams: detector?.messageKey ? detector.messageParams : null,
+        resolutionEventId: detector ? `0192f0c8-7d3a-7c2e-9a1b-00000000${suffix}f` : null,
         updatedAt: lastOccurredAt,
       };
     },
@@ -321,16 +371,55 @@ function findAlert(id) {
 }
 
 /** Fields of an `AlertDto` that the realtime push (`RealtimeAlert`, spec §9) does not carry. */
-const NOT_PUSHED = [
-  'orgId',
-  'dedupKey',
-  'source',
-  'acknowledgedBy',
-  'acknowledgedAt',
-  'resolvedBy',
-  'resolvedAt',
-  'updatedAt',
-];
+const NOT_PUSHED = ['orgId', 'dedupKey', 'source', 'acknowledgedBy', 'acknowledgedAt', 'updatedAt'];
+// Since contracts 0.4.2 `RealtimeAlert` also carries messageKey / messageParams, resolvedAt,
+// resolvedBy and the resolution* members (notification fills them), so they are pushed.
+
+/** `messageKey` / `messageParams` of event data as notification exposes them (else nulls). */
+function localizable(data) {
+  const key = data?.messageKey;
+  const params = data?.messageParams ?? {};
+  const flat =
+    params !== null &&
+    typeof params === 'object' &&
+    !Array.isArray(params) &&
+    Object.values(params).every((value) => ['string', 'number', 'boolean'].includes(typeof value));
+  return typeof key === 'string' && key.length <= 128 && MESSAGE_KEY.test(key) && flat
+    ? { key, params }
+    : { key: null, params: null };
+}
+
+/**
+ * `alert.resolved.v1` as notification consumes it (README "Resolutions"): resolves the
+ * unresolved alert of the dedupKey by the system — unless it merged an occurrence later than
+ * `resolvedAt` — and pushes `alert:updated`; idempotent by event id.
+ */
+function consumeResolution(event, realtime) {
+  if (alerts.some((a) => a.resolutionEventId === event.id)) return { outcome: 'duplicate' };
+  const alert = alerts.find((a) => a.dedupKey === event.dedupKey && a.status !== 'resolved');
+  if (!alert) return { outcome: 'not_found' };
+  if (Date.parse(alert.lastOccurredAt) > Date.parse(event.resolvedAt)) {
+    return { outcome: 'later_occurrence', alertId: alert.id };
+  }
+  const text = localizable(event.data);
+  Object.assign(alert, {
+    status: 'resolved',
+    resolvedBy: null,
+    resolvedAt: event.resolvedAt,
+    resolutionReason: event.reason,
+    resolutionMessageKey: text.key,
+    resolutionMessageParams: text.params,
+    resolutionEventId: event.id,
+    updatedAt: nowIso(),
+  });
+  realtime.alert(realtimeOf(alert), { kind: 'updated' });
+  return { outcome: 'resolved', alertId: alert.id };
+}
+
+/** @type {Record<string, import('../lib.mjs').MockEventHandler>} */
+export const events = {
+  'alert.resolved.v1': (event, { realtime }) => consumeResolution(event, realtime),
+};
 
 /** `RealtimeAlert` of an alert (spec §9). */
 function realtimeOf(alert) {
@@ -583,6 +672,10 @@ export const routes = [
           status: 'resolved',
           resolvedBy: claims?.sub ?? null,
           resolvedAt: nowIso(),
+          resolutionReason: null,
+          resolutionMessageKey: null,
+          resolutionMessageParams: null,
+          resolutionEventId: null,
           updatedAt: nowIso(),
         });
         realtime.alert(realtimeOf(alert), { kind: 'updated' });

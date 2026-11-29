@@ -256,5 +256,65 @@
   },
   "time": {
     "justNow": "baru saja"
+  },
+  "alertText": {
+    "values": {
+      "status": {
+        "warning": "peringatan",
+        "danger": "bahaya"
+      },
+      "risk": {
+        "none": "tidak ada",
+        "low": "rendah",
+        "medium": "sedang",
+        "high": "tinggi"
+      }
+    },
+    "safety": {
+      "ews": {
+        "anchored_near_pipeline": {
+          "title": "EWS pipa – {{status}}: {{vessel}}",
+          "message": "{{vessel}} diprediksi berlabuh jangkar {{distanceM}} m dari pipa {{zoneName}} ({{status}} di bawah {{thresholdM}} m)"
+        }
+      },
+      "collision": {
+        "risk": {
+          "title": "Risiko tubrukan {{risk}}: {{vesselA}} dan {{vesselB}}",
+          "message": "CPA {{cpaNm}} nm dalam {{tcpaMin}} menit (jarak saat ini {{rangeNm}} nm)"
+        }
+      }
+    },
+    "surveillance": {
+      "transhipment": {
+        "suspected": {
+          "title": "Dugaan transhipment: {{vesselName}} dan {{relatedVesselName}}",
+          "message": "Kapal {{vesselName}} dan {{relatedVesselName}} berdampingan dari {{startTime}} sampai {{endTime}} (skor {{accuracy}} %, prioritas rata-rata {{averagePriority}})"
+        }
+      },
+      "anomaly": {
+        "navstatus_mismatch": {
+          "title": "Anomali status navigasi: {{vesselName}}",
+          "message": "Kapal {{vesselName}} melaporkan \"{{navstatusLabel}}\" ({{navstatus}}), padahal geraknya menunjukkan {{predictedLabel}}, {{streak}} posisi berturut-turut"
+        }
+      },
+      "dark": {
+        "ais_gap": {
+          "title": "AIS terputus: {{vesselName}}",
+          "message": "Kapal {{vesselName}} berhenti melapor pada {{lastSeenAt}} saat berlayar {{lastSogKn}} kn (tanpa laporan selama {{gapMin}} menit)"
+        }
+      },
+      "geofence": {
+        "entered": {
+          "title": "Memasuki {{zoneName}}",
+          "message": "Kapal {{vesselName}} memasuki {{zoneName}} ({{zoneKind}})"
+        }
+      },
+      "fishing": {
+        "loitering": {
+          "title": "Dugaan penangkapan ikan di {{zoneName}}",
+          "message": "Kapal {{vesselName}} berputar-putar pada {{meanSogKn}} kn dengan sering berganti haluan selama {{durationMin}} menit di {{zoneName}} ({{zoneKind}})"
+        }
+      }
+    }
   }
 }

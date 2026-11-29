@@ -103,3 +103,72 @@ export function trackLengthNm(samples: readonly TrackSample[]): number {
   }
   return total;
 }
+
+/** `[[west, south], [east, north]]` of a track, or null with fewer than two samples. */
+export function trackBounds(
+  samples: readonly TrackSample[],
+): [[number, number], [number, number]] | null {
+  if (samples.length < 2) return null;
+  let west = Infinity;
+  let south = Infinity;
+  let east = -Infinity;
+  let north = -Infinity;
+  for (const { lon, lat } of samples) {
+    west = Math.min(west, lon);
+    east = Math.max(east, lon);
+    south = Math.min(south, lat);
+    north = Math.max(north, lat);
+  }
+  return [
+    [west, south],
+    [east, north],
+  ];
+}
+
+/** Pixel rectangle (`DOMRect`-like) of an element. */
+export interface PixelRect {
+  readonly left: number;
+  readonly top: number;
+  readonly right: number;
+  readonly bottom: number;
+}
+
+/**
+ * Padding of a camera fit so the framed area stays clear of the panels that float over the map
+ * (the layer & filter panel on the left, top or bottom bars): for each overlay the side of the map
+ * it covers is padded by its extent plus `margin`. Overlays covering most of the map's width (a
+ * phone layout) pad the top or bottom instead, the panel is then above or below the content.
+ */
+export function overlayFitPadding(
+  map: PixelRect,
+  overlays: readonly PixelRect[],
+  margin = 48,
+): { top: number; right: number; bottom: number; left: number } {
+  const width = map.right - map.left;
+  const height = map.bottom - map.top;
+  const padding = { top: margin, right: margin, bottom: margin, left: margin };
+  for (const overlay of overlays) {
+    const left = Math.max(overlay.left, map.left);
+    const right = Math.min(overlay.right, map.right);
+    const top = Math.max(overlay.top, map.top);
+    const bottom = Math.min(overlay.bottom, map.bottom);
+    if (right <= left || bottom <= top) continue; // outside the map
+    if (right - left < width * 0.6) {
+      if (left - map.left < map.right - right)
+        padding.left = Math.max(padding.left, right - map.left + margin);
+      else padding.right = Math.max(padding.right, map.right - left + margin);
+    } else if (top - map.top < map.bottom - bottom) {
+      padding.top = Math.max(padding.top, bottom - map.top + margin);
+    } else {
+      padding.bottom = Math.max(padding.bottom, map.bottom - top + margin);
+    }
+  }
+  // Never pad more than leaves a quarter of the map for the content.
+  const clamp = (value: number, extent: number) => Math.min(value, extent * 0.75);
+  return {
+    top: clamp(padding.top, height),
+    bottom: clamp(padding.bottom, height),
+    left: clamp(padding.left, width),
+    right: clamp(padding.right, width),
+  };
+}

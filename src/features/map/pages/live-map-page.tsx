@@ -12,6 +12,7 @@ import { MapHoverTooltip } from '../components/map-hover-tooltip';
 import { MapSearch } from '../components/map-search';
 import { MapLegendPanel, MapStatusBar } from '../components/map-status';
 import { MapSync } from '../components/map-sync';
+import { TrackFit } from '../components/track-fit';
 import { FishingHeatmapLayer, SurveillanceEventsLayer } from '../components/surveillance-layers';
 import { TrackLayer } from '../components/track-layer';
 import { VesselPanel } from '../components/vessel-panel';
@@ -52,6 +53,7 @@ export function LiveMapPage() {
           <EncountersLayer />
           <SurveillanceEventsLayer />
           <TrackLayer />
+          <TrackFit />
           <LiveVesselLayer />
           <MapHoverTooltip />
           <MapSync followSelection={!initial.center && initial.vessel !== null} />

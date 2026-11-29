@@ -54,6 +54,16 @@ const PAGES: { name: string; open: (page: Page) => Promise<void> }[] = [
     },
   },
   {
+    name: 'surveillance-fishing-history',
+    open: async (page) => {
+      await page.goto('/surveillance/fishing?tab=history');
+      await expect(page.getByText(/\d+ lokasi penangkapan pada peta panas/)).toBeVisible();
+      await expect(
+        page.getByRole('table', { name: 'Pelanggaran penangkapan ikan historis' }).getByRole('row'),
+      ).not.toHaveCount(1);
+    },
+  },
+  {
     name: 'surveillance-dark',
     open: async (page) => {
       await page.goto('/surveillance/dark');

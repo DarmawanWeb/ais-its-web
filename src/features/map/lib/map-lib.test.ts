@@ -10,6 +10,7 @@ import type { VesselLiveRecord } from '@/shared/realtime/vessel-store';
 import { deadReckon, encounterOverlays, riskRgba } from './encounters';
 import { eventMarkers, heatmapCellKm, snappedBbox } from './surveillance';
 import { playedCount, positionAt, trackLengthNm, trackParams, trackSamples } from './track';
+import { overlayFitPadding, trackBounds } from './track';
 import { DEFAULT_LAYERS, parseMapUrl, writeMapUrl } from './url-state';
 import { filterVessels, NO_FILTERS, searchLiveVessels, vesselStats } from './vessel-filters';
 import { buildVesselBuffers, clusterVessels, createVesselLayers, vesselLod } from './vessel-layers';
@@ -78,7 +79,15 @@ describe('map URL state', () => {
       vessel: null,
       layers: [...DEFAULT_LAYERS],
       sources: ['primary', 'batam', 'pusher'],
+      track: false,
     });
+    expect(parseMapUrl(new URLSearchParams('vessel=525005223&track=1')).track).toBe(true);
+    // The track belongs to a selected vessel.
+    expect(parseMapUrl(new URLSearchParams('track=1')).track).toBe(false);
+    expect(writeMapUrl({ track: true }, new URLSearchParams('vessel=525005223')).get('track')).toBe(
+      '1',
+    );
+    expect(writeMapUrl({ track: false }, new URLSearchParams('track=1')).has('track')).toBe(false);
     const state = parseMapUrl(
       new URLSearchParams(
         'lat=1.2&lon=103.9&z=11.5&vessel=525005223&layers=heatmap,vessels,bogus&src=batam',
@@ -395,5 +404,47 @@ describe('zones and surveillance helpers', () => {
     );
     expect(markers).toHaveLength(1);
     expect(markers[0]?.style.letter).toBe('D');
+  });
+});
+
+describe('track framing', () => {
+  const sample = (lon: number, lat: number, time: number) => ({ time, lon, lat, cog: 90, sog: 12 });
+
+  it('bounds the track (null below two samples)', () => {
+    expect(trackBounds([sample(103.9, 1.1, 1)])).toBeNull();
+    expect(
+      trackBounds([sample(103.9, 1.1, 1), sample(104.1, 1.05, 2), sample(104.0, 1.2, 3)]),
+    ).toEqual([
+      [103.9, 1.05],
+      [104.1, 1.2],
+    ]);
+  });
+
+  it('keeps the framed track clear of the layer panel on the left', () => {
+    const map = { left: 0, top: 64, right: 1040, bottom: 900 };
+    // "Lapisan & filter" expanded: 12 px from the left, 352 px wide, most of the height.
+    const panel = { left: 12, top: 76, right: 364, bottom: 700 };
+    const legend = { left: 12, top: 780, right: 200, bottom: 864 };
+    const padding = overlayFitPadding(map, [panel, legend]);
+    expect(padding.left).toBe(364 + 48);
+    expect(padding.right).toBe(48);
+    expect(padding.top).toBe(48);
+    expect(padding.bottom).toBe(48);
+  });
+
+  it('pads the top on a phone, where the panel spans the map, and never hides the content', () => {
+    const map = { left: 0, top: 0, right: 390, bottom: 800 };
+    const panel = { left: 12, top: 12, right: 378, bottom: 300 };
+    const padding = overlayFitPadding(map, [panel]);
+    expect(padding.top).toBe(300 + 48);
+    expect(padding.left).toBe(48);
+    const huge = overlayFitPadding(map, [{ left: 0, top: 0, right: 390, bottom: 790 }]);
+    expect(huge.top).toBeLessThanOrEqual(800 * 0.75);
+    expect(overlayFitPadding(map, [{ left: 500, top: 0, right: 600, bottom: 100 }])).toEqual({
+      top: 48,
+      right: 48,
+      bottom: 48,
+      left: 48,
+    });
   });
 });

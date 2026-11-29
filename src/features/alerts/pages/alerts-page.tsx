@@ -49,8 +49,10 @@ import { ToggleGroup, ToggleGroupItem } from '@/shared/ui/toggle-group';
 
 import { AlertActions } from '../components/alert-actions';
 import { AlertStatusBadge, AlertTypeLabel } from '../components/alert-badges';
+import { ResolutionChip } from '../components/alert-resolution';
 import { AlertDetailSheet } from '../components/alert-detail-sheet';
 import { useAlertFilters } from '../hooks/use-alert-filters';
+import { useAlertTextOf } from '@/shared/domain-ui/alert-text';
 import { useAppLanguage } from '@/shared/i18n';
 import { useLiveAlerts } from '../hooks/use-live-alerts';
 import { csvDataRows, exportFileName } from '../lib/alert-csv';
@@ -67,8 +69,12 @@ import {
 
 const STATUS_OPTIONS = ['open', 'acknowledged', 'resolved', 'all'] as const;
 
-function useAlertColumns(freshIds: ReadonlySet<string>): ColumnDef<AlertDto>[] {
+function useAlertColumns(
+  freshIds: ReadonlySet<string>,
+  resolvedIds: ReadonlySet<string>,
+): ColumnDef<AlertDto>[] {
   const { t, i18n } = useTranslation('alerts');
+  const textOf = useAlertTextOf();
   return useMemo<ColumnDef<AlertDto>[]>(
     () => [
       {
@@ -89,21 +95,24 @@ function useAlertColumns(freshIds: ReadonlySet<string>): ColumnDef<AlertDto>[] {
       {
         id: 'alert',
         header: t('table.alert'),
-        cell: ({ row }) => (
-          <div className="max-w-[34rem] min-w-[14rem] space-y-1 whitespace-normal">
-            <p className="line-clamp-1 font-medium" title={row.original.title}>
-              {row.original.title}
-            </p>
-            <p className="line-clamp-1 text-xs text-muted-foreground" title={row.original.message}>
-              {row.original.message}
-            </p>
-            <AlertTypeLabel
-              type={row.original.type}
-              domain={row.original.domain}
-              className="text-xs text-muted-foreground"
-            />
-          </div>
-        ),
+        cell: ({ row }) => {
+          const text = textOf(row.original);
+          return (
+            <div className="max-w-[34rem] min-w-[14rem] space-y-1 whitespace-normal">
+              <p className="line-clamp-1 font-medium" title={text.title}>
+                {text.title}
+              </p>
+              <p className="line-clamp-1 text-xs text-muted-foreground" title={text.message}>
+                {text.message}
+              </p>
+              <AlertTypeLabel
+                type={row.original.type}
+                domain={row.original.domain}
+                className="text-xs text-muted-foreground"
+              />
+            </div>
+          );
+        },
       },
       {
         id: 'vessel',
@@ -122,7 +131,17 @@ function useAlertColumns(freshIds: ReadonlySet<string>): ColumnDef<AlertDto>[] {
       {
         id: 'status',
         header: t('table.status'),
-        cell: ({ row }) => <AlertStatusBadge status={row.original.status} />,
+        cell: ({ row }) => (
+          <div className="flex flex-col items-start gap-1">
+            <AlertStatusBadge status={row.original.status} />
+            <ResolutionChip alert={row.original} />
+            {resolvedIds.has(row.original.id) && row.original.status === 'resolved' && (
+              <Badge variant="success" data-testid="alert-just-resolved">
+                {t('resolution.justResolved')}
+              </Badge>
+            )}
+          </div>
+        ),
       },
       {
         id: 'occurrences',
@@ -156,7 +175,8 @@ function useAlertColumns(freshIds: ReadonlySet<string>): ColumnDef<AlertDto>[] {
         meta: { className: 'w-[1%] text-right', alwaysVisible: true },
       },
     ],
-    [t, i18n.language, freshIds],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- textOf follows i18n.language
+    [t, i18n.language, freshIds, resolvedIds],
   );
 }
 
@@ -353,7 +373,7 @@ export function AlertsPage() {
   const list = useAlertsControllerList(params, { query: { placeholderData: keepPreviousData } });
   const summary = useAlertsControllerSummary({ query: { staleTime: 15_000 } });
   const live = useLiveAlerts({ filters, params, firstPage: cursor.pageIndex === 0 });
-  const columns = useAlertColumns(live.freshIds);
+  const columns = useAlertColumns(live.freshIds, live.resolvedIds);
 
   const exportCsv = async () => {
     setExporting(true);
@@ -457,6 +477,9 @@ export function AlertsPage() {
           {t('page.inbox')}
         </h2>
         <FilterBar filters={filters} setFilters={setFilters} resetFilters={resetFilters} />
+        <p className="sr-only" role="status" aria-live="polite" data-testid="alerts-announcement">
+          {live.announcement ? t('resolution.announce', { title: live.announcement.title }) : ''}
+        </p>
         {live.missed > 0 && (
           <div
             className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary/30 bg-primary/10 px-3 py-2 text-sm"

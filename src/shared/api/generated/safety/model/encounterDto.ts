@@ -3,7 +3,7 @@
  * Do not edit manually.
  * AIS Maritime Intelligence — AIS ITS Safety Service
  * Navigational safety analytics (pipeline Early Warning System, collision risk CPA/TCPA) built on the Detector SDK
- * OpenAPI spec version: 0.2.0
+ * OpenAPI spec version: 0.2.1
  */
 import type { EncounterDtoMessageParams } from './encounterDtoMessageParams';
 import type { EncounterDtoPeakRisk } from './encounterDtoPeakRisk';
@@ -34,6 +34,8 @@ export interface EncounterDto {
   peakRisk: EncounterDtoPeakRisk;
   /** Smallest CPA of the samples in the range, nm */
   minCpaNm: number;
+  /** Still in progress, by the rule of the `active` filter: the encounter holds the latest sample of its pair since the cut-off (`COLLISION_MAX_AGE_S` + `COLLISION_SAMPLE_INTERVAL_S` + 30 s before the collision detector’s event clock) and that sample is above `none`. The same cut-off for every page of a list. */
+  active: boolean;
   /** CPA/TCPA samples in the range, oldest first */
   history: EncounterSampleDto[];
   /** Stable key of the encounter’s sentence (README "Localizable texts"): `safety.collision.encounter` */

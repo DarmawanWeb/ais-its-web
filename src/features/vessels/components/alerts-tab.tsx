@@ -1,10 +1,12 @@
 import {
   ALERT_STATUS_LABELS,
-  alertTypeLabel,
+  alertTypeShortLabel,
   type AlertStatus,
 } from '@darmawanweb/ais-its-contracts/domain';
 import { ArrowUpRight, BellOff } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+
+import { useAlertTextOf } from '@/shared/domain-ui/alert-text';
 import { Link } from 'react-router';
 
 import { useAlertsControllerList } from '@/shared/api/generated/notification/alerts/alerts';
@@ -27,6 +29,7 @@ const STATUS_VARIANT: Record<AlertStatus, 'danger' | 'info' | 'muted'> = {
 /** Alerts tab: the latest alerts of the vessel (as vessel or related vessel, `alert:read`). */
 export function AlertsTab({ mmsi }: { mmsi: number }) {
   const { t, i18n } = useTranslation('vessels');
+  const textOf = useAlertTextOf();
   const locale = useAppLanguage();
   const alerts = useAlertsControllerList({ mmsi, limit: 20 }, { query: { staleTime: 30_000 } });
   const items = alerts.data?.data ?? [];
@@ -68,13 +71,13 @@ export function AlertsTab({ mmsi }: { mmsi: number }) {
                 <span className="flex shrink-0 items-center gap-2 sm:w-60">
                   <SeverityBadge severity={alert.severity} />
                   <span className="truncate text-xs text-muted-foreground">
-                    {alertTypeLabel(alert.type, locale)}
+                    {alertTypeShortLabel(alert.type, locale)}
                   </span>
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-medium">{alert.title}</span>
+                  <span className="block truncate text-sm font-medium">{textOf(alert).title}</span>
                   <span className="block truncate text-xs text-muted-foreground">
-                    {alert.message}
+                    {textOf(alert).message}
                   </span>
                 </span>
                 <span className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">

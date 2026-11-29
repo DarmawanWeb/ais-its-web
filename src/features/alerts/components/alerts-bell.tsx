@@ -1,6 +1,6 @@
 import {
   ALERT_STATUS_LABELS,
-  alertTypeLabel,
+  alertTypeShortLabel,
   type AlertStatus,
 } from '@darmawanweb/ais-its-contracts/domain';
 import { useQueryClient } from '@tanstack/react-query';
@@ -28,6 +28,8 @@ import { Skeleton } from '@/shared/ui/skeleton';
 import { toast } from '@/shared/ui/sonner';
 
 import { useAppLanguage } from '@/shared/i18n';
+import { useAlertTextOf } from '@/shared/domain-ui/alert-text';
+import { syncAlertPush } from '../lib/alert-cache';
 import { badgeCount } from '../lib/format';
 import { readMarkPlan } from '../lib/read-mark';
 import { AlertTypeLabel, SeverityDot } from './alert-badges';
@@ -47,12 +49,15 @@ const LATEST_PARAMS = { limit: 6, status: 'open' } as const;
  */
 export function AlertsBell() {
   const { t, i18n } = useTranslation('alerts');
+  const textOf = useAlertTextOf();
   const locale = useAppLanguage();
   const canRead = usePermission('alert:read');
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const severities = useRef(new Map<string, string>());
+  /** Alerts whose critical raise was announced by a toast in this tab. */
+  const toasted = useRef(new Set<string>());
 
   const summary = useAlertsControllerSummary({
     query: { enabled: canRead, staleTime: 30_000, refetchInterval: 60_000 },
@@ -100,6 +105,22 @@ export function AlertsBell() {
       queryKey: getAlertsControllerListQueryKey(LATEST_PARAMS),
       exact: true,
     });
+    // The bell is mounted wherever the user may read alerts: it keeps every cached copy of the
+    // alert (inbox, vessel panels, vessel alert tab, detail) in step with the push, so their
+    // status badges show a resolution at once.
+    syncAlertPush(queryClient, alert, kind);
+    // (Not syncAlertPush's `resolved`: another stream handler may have patched the cache first.)
+    if (kind === 'updated' && alert.status === 'resolved') {
+      severities.current.delete(alert.id);
+      if (toasted.current.delete(alert.id)) {
+        toast.dismiss(`alert-${alert.id}`);
+        toast.success(t('resolution.toast', { title: textOf(alert).title }), {
+          id: `alert-resolved-${alert.id}`,
+          duration: 8_000,
+        });
+      }
+      return;
+    }
     const before = severities.current.get(alert.id);
     severities.current.set(alert.id, alert.severity);
     if (severities.current.size > 500) {
@@ -109,9 +130,15 @@ export function AlertsBell() {
     const escalated = kind === 'updated' && before !== undefined && before !== 'critical';
     if (alert.severity !== 'critical' || alert.status !== 'open') return;
     if (kind !== 'raised' && !escalated) return;
-    toast.error(alert.title, {
+    toasted.current.add(alert.id);
+    if (toasted.current.size > 200) {
+      const oldest = toasted.current.values().next().value;
+      if (oldest) toasted.current.delete(oldest);
+    }
+    const text = textOf(alert);
+    toast.error(text.title, {
       id: `alert-${alert.id}`,
-      description: `${alertTypeLabel(alert.type, locale)} · MMSI ${alert.mmsi} — ${alert.message}`,
+      description: `${alertTypeShortLabel(alert.type, locale)} · MMSI ${alert.mmsi} — ${text.message}`,
       duration: 12_000,
       action: {
         label: t('bell.view'),
@@ -208,7 +235,9 @@ export function AlertsBell() {
                   >
                     <SeverityDot severity={alert.severity} className="mt-1.5" />
                     <span className="min-w-0 flex-1">
-                      <span className="line-clamp-1 text-sm font-medium">{alert.title}</span>
+                      <span className="line-clamp-1 text-sm font-medium">
+                        {textOf(alert).title}
+                      </span>
                       <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
                         <AlertTypeLabel
                           type={alert.type}

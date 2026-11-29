@@ -112,6 +112,7 @@ describe('encounters', () => {
     lastSampleAt: '2026-11-22T10:20:00.000Z',
     peakRisk: 'high',
     minCpaNm: 0.1,
+    active: false,
     history: [
       sample('2026-11-22T10:20:00.000Z', 0.12, 2),
       sample('2026-11-22T10:00:00.000Z', 0.8, 20, 'low'),

@@ -217,6 +217,13 @@ test.describe('operations & safety screenshots', () => {
       await settle(page, 2000);
       await page.screenshot({ path: `${DIR}/alerts-detail-${theme}.png` });
 
+      // A collision alert its detector resolved (alert.resolved.v1): resolver, end, reason.
+      await page.keyboard.press('Escape');
+      await page.getByRole('row', { name: /MT Selat Jaya/ }).click();
+      await expect(page.getByTestId('alert-resolution')).toBeVisible();
+      await settle(page, 2000);
+      await page.screenshot({ path: `${DIR}/alerts-resolved-${theme}.png` });
+
       await page.keyboard.press('Escape');
       await page.getByTestId('alerts-bell').click();
       await expect(page.getByRole('list', { name: 'Alert terbaru' })).toBeVisible();

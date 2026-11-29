@@ -138,6 +138,11 @@ function ZoneEditor({
   );
   const [hasSelection, setHasSelection] = useState(false);
   const [saving, setSaving] = useState(false);
+  // Set once a new zone is created: the editor of the new zone replaces this one when the
+  // navigation commits (a transition that can take a while), so this form takes no more input
+  // that would be lost with it.
+  const [handedOver, setHandedOver] = useState(false);
+  const locked = readOnly || handedOver;
   const [problem, setProblem] = useState<ApiProblem | null>(null);
   const [conflict, setConflict] = useState<{
     action: 'save' | 'delete';
@@ -246,6 +251,7 @@ function ZoneEditor({
         invalidate(created);
         toast.success(t('toast.created', { name: created.zone.name }));
         leaving.current = true;
+        setHandedOver(true);
         void navigate(`/zones/${created.zone.id}`, { replace: true });
         return;
       }
@@ -376,12 +382,12 @@ function ZoneEditor({
           <ZoneForm
             form={form}
             isNew={isNew}
-            readOnly={readOnly}
+            readOnly={locked}
             readOnlyReason={readOnlyReason}
             allowGlobal={access.canWriteGlobal}
             zone={saved}
             etag={version}
-            saving={saving}
+            saving={saving || handedOver}
             dirty={dirty}
             problem={
               problemText && problemText.field !== 'geometry' && !problemText.conflict

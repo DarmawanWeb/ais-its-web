@@ -107,6 +107,23 @@ describe('CiiVesselPage', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('shows the DCS report tab only with report:read (not to viewers, spec §8.4)', async () => {
+    mockCii({ current: () => problemResponse(404, 'CII_NOT_AVAILABLE') });
+    const viewer = renderApp({
+      route: `/cii/vessels/${MMSI}?tab=dcs`,
+      session: { roles: ['viewer'] },
+    });
+    expect(
+      await screen.findByText(`Belum ada data CII untuk ${YEAR}`, undefined, APP),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Ringkasan' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.queryByRole('tab', { name: 'Laporan DCS' })).not.toBeInTheDocument();
+    viewer.unmount();
+
+    renderApp({ route: `/cii/vessels/${MMSI}`, session: { roles: ['fleet_manager'] } });
+    expect(await screen.findByRole('tab', { name: 'Laporan DCS' }, APP)).toBeInTheDocument();
+  });
+
   it('explains a vessel of another organization', async () => {
     mockCii({ current: () => problemResponse(403, 'FORBIDDEN') });
     renderApp({ route: `/cii/vessels/${MMSI}`, session: { roles: ['fleet_manager'] } });

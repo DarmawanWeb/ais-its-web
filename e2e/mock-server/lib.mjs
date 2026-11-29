@@ -21,6 +21,15 @@ import { z } from 'zod';
  * @property {MockRoute[]} [routes] HTTP endpoints.
  * @property {MockRealtimeHooks} [realtime] Hooks on the mock socket.io server (/ws, spec §9).
  * @property {() => void} [reset] Restores the module's initial state (`POST /__mock/reset`).
+ * @property {Record<string, MockEventHandler>} [events] Consumers of platform events (contracts
+ *   event types such as `alert.resolved.v1`), fed by `POST /__mock/events` (`publishMockEvent` in
+ *   e2e/fixtures.ts): what a service does when the event arrives through NATS.
+ */
+
+/**
+ * Handles one platform event (payload validated with the contracts schema of its type); the
+ * return value is reported to the test (e.g. `{ outcome: 'resolved' }`).
+ * @typedef {(payload: Record<string, any>, ctx: { realtime: MockRealtime }) => unknown} MockEventHandler
  */
 
 /**
@@ -435,16 +444,22 @@ const METHODS = new Set(['GET', 'POST', 'PUT', 'PATCH', 'DELETE']);
 const REALTIME_HOOKS = new Set(['start', 'connection', 'viewport', 'subscribe']);
 
 /**
- * Checks the exports of a mock module (`routes`, `realtime`, `reset`); throws with `source`
- * in the message.
+ * Checks the exports of a mock module (`routes`, `realtime`, `reset`, `events`); throws with
+ * `source` in the message. `knownEvents` lists the event types `events` may consume.
  * @param {Record<string, unknown>} module
  * @param {string} source e.g. `routes/zones.mjs`
- * @returns {{ source: string, routes: MockRoute[], realtime: MockRealtimeHooks, reset?: () => void }}
+ * @param {{ knownEvents?: Iterable<string> }} [options]
+ * @returns {{ source: string, routes: MockRoute[], realtime: MockRealtimeHooks, reset?: () => void, events: Record<string, MockEventHandler> }}
  */
-export function validateModule(module, source) {
-  const { routes, realtime, reset } = module;
-  if (routes === undefined && realtime === undefined && reset === undefined) {
-    throw new Error(`${source} exports none of "routes", "realtime", "reset"`);
+export function validateModule(module, source, { knownEvents } = {}) {
+  const { routes, realtime, reset, events } = module;
+  if (
+    routes === undefined &&
+    realtime === undefined &&
+    reset === undefined &&
+    events === undefined
+  ) {
+    throw new Error(`${source} exports none of "routes", "realtime", "reset", "events"`);
   }
   if (routes !== undefined && !Array.isArray(routes)) {
     throw new Error(`${source}: "routes" must be an array`);
@@ -466,7 +481,18 @@ export function validateModule(module, source) {
   if (reset !== undefined && typeof reset !== 'function') {
     throw new Error(`${source}: "reset" must be a function`);
   }
-  return { source, routes: routes ?? [], realtime: realtime ?? {}, reset };
+  if (events !== undefined) {
+    if (typeof events !== 'object' || events === null) {
+      throw new Error(`${source}: "events" must be an object of event handlers`);
+    }
+    const known = knownEvents ? new Set(knownEvents) : null;
+    for (const [type, handler] of Object.entries(events)) {
+      if (known && !known.has(type)) throw new Error(`${source}: unknown event type "${type}"`);
+      if (typeof handler !== 'function')
+        throw new Error(`${source}: events["${type}"] must be a function`);
+    }
+  }
+  return { source, routes: routes ?? [], realtime: realtime ?? {}, reset, events: events ?? {} };
 }
 
 /**

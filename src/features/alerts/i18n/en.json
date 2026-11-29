@@ -190,5 +190,72 @@
     "validationDetail": "Check the time range and the MMSI of the filters, then try again.",
     "notFound": "Alert not found",
     "notFoundDetail": "This alert does not exist or is outside your organization's scope."
+  },
+  "resolution": {
+    "title": "Resolution",
+    "byDetector": "Resolved automatically by the detector",
+    "byUser": "Resolved by {{who}}",
+    "conditionEnded": "Condition ended",
+    "resolvedAt": "Resolved",
+    "reason": "Reason",
+    "originalText": "Detector's original text (English)",
+    "noReason": "The detector gave no reason.",
+    "auto": "Automatic",
+    "autoHint": "Resolved by the detector: {{reason}}",
+    "autoHintNoReason": "Resolved by the detector",
+    "justResolved": "Just resolved",
+    "notAvailable": "n/a",
+    "toast": "Alert resolved: {{title}}",
+    "announce": "Alert resolved: {{title}}",
+    "reasons": {
+      "safety": {
+        "ews": {
+          "resolved_safe": "safe: no longer predicted at anchor within the warning distance",
+          "resolved_other_pipeline": "another pipeline is nearer",
+          "resolved_zone_deleted": "the pipeline zone was deleted",
+          "resolved_zone_inactive": "the zone is no longer an active pipeline",
+          "resolved_zone_private": "the pipeline zone is private to another organization",
+          "escalated": "escalated, continued as a new alert",
+          "superseded": "superseded by another occurrence of the same key"
+        },
+        "collision": {
+          "resolved_risk": "{{risk}} risk (CPA {{cpaNm}} nm, TCPA {{tcpaMin}} min)",
+          "resolved_pair_lost": "the pair left the search radius, stopped reporting or was excluded",
+          "resolved_excluded": "vessel {{mmsi}} excluded ({{exclusion}})",
+          "resolved_no_risk": "no collision risk",
+          "resolved_stale": "not evaluated for {{maxAgeS}} s",
+          "resolved_not_evaluated": "the pair is no longer evaluated",
+          "escalated": "escalated, continued as a new alert",
+          "superseded": "superseded by another occurrence of the same key"
+        }
+      },
+      "surveillance": {
+        "escalated": "escalated, continued as a new alert",
+        "ais_resumed": "AIS reports resumed",
+        "navstatus_consistent": "navigational status consistent with the vessel's motion again",
+        "left_zone": "the vessel left the zone",
+        "loitering_ended": "the loitering pattern ended",
+        "analysis_negative": "the next analysis is no longer positive",
+        "pair_separated": "the pair is no longer observed together",
+        "zone_deleted": "the zone was deleted",
+        "zone_no_longer_alerts": "the zone no longer alerts on entry",
+        "legacy_import": "imported from the MVP as already ended"
+      }
+    },
+    "values": {
+      "risk": {
+        "none": "no",
+        "low": "low",
+        "medium": "medium",
+        "high": "high"
+      },
+      "exclusion": {
+        "predicted_at_anchor": "predicted at anchor",
+        "stationary_navstatus": "stationary navigational status",
+        "sog_unavailable": "SOG unavailable",
+        "cog_unavailable": "COG unavailable",
+        "slow": "too slow"
+      }
+    }
   }
 }

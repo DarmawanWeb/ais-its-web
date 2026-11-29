@@ -1,5 +1,9 @@
 import AxeBuilder from '@axe-core/playwright';
-import type { CiiUpdatedV1 } from '@darmawanweb/ais-its-contracts/events';
+import type {
+  CiiUpdatedV1,
+  EventPayloadMap,
+  EventType,
+} from '@darmawanweb/ais-its-contracts/events';
 import type {
   RealtimeAlert,
   RealtimePosition,
@@ -37,6 +41,7 @@ export async function login(
  * (`expect(await axeViolations(page)).toEqual([])`).
  */
 export async function axeViolations(page: Page): Promise<string[]> {
+  await settledAnimations(page);
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .analyze();
@@ -44,6 +49,22 @@ export async function axeViolations(page: Page): Promise<string[]> {
     violation.nodes.map(
       (node) =>
         `${violation.id}: ${node.target.join(' ')} ${node.html.slice(0, 160)} — ${node.failureSummary ?? ''}`,
+    ),
+  );
+}
+
+/**
+ * Waits until the finite CSS animations and transitions of the page have finished (dialog and
+ * sheet open animations): axe measures colours, and a half-faded element has a lower contrast
+ * than the settled one. Endless animations (spinners, pulses) are not waited for.
+ */
+export async function settledAnimations(page: Page): Promise<void> {
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity)
+        .map((animation) => animation.finished.catch(() => undefined)),
     ),
   );
 }
@@ -105,6 +126,25 @@ export async function pushRealtime(message: MockRealtimeMessage): Promise<void> 
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(message),
   });
+}
+
+/**
+ * Delivers a platform event (contracts payload, validated by the mock) to the mock modules that
+ * consume it, as NATS delivers it to a service: `alert.resolved.v1` resolves the inbox alert of
+ * its `dedupKey` and pushes `alert:updated` (routes/alerts.mjs). Returns each consumer's result,
+ * e.g. `[{ source: 'routes/alerts.mjs', result: { outcome: 'resolved', alertId } }]`.
+ */
+export async function publishMockEvent<Type extends EventType>(
+  type: Type,
+  payload: EventPayloadMap[Type],
+): Promise<{ source: string; result: unknown }[]> {
+  const response = await mockGateway('/__mock/events', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ type, payload }),
+  });
+  return ((await response.json()) as { consumers: { source: string; result: unknown }[] })
+    .consumers;
 }
 
 /** Realtime connections of the mock gateway and their rooms. */

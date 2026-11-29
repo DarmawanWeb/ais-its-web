@@ -3,13 +3,15 @@
  * Do not edit manually.
  * AIS Maritime Intelligence — AIS ITS Pipeline: processor
  * AIS processing and query API (spec §13.2): latest positions, tracks (raw / 1-minute), pair tracks and live statistics. AIS data is shared across tenants (`ais:read`; API keys with `ais:read`).
- * OpenAPI spec version: 0.2.0
+ * OpenAPI spec version: 0.2.1
  */
 
 export * from './aisStatsDto';
 export * from './bySourceDto';
 export * from './feedStatsDto';
 export * from './feedTrafficDto';
+export * from './latestGridCellDto';
+export * from './latestGridDto';
 export * from './localizedTextDto';
 export * from './methodologyDto';
 export * from './methodReferenceDto';
@@ -17,6 +19,7 @@ export * from './methodSummaryDto';
 export * from './methodSummaryDtoDomain';
 export * from './methodSummaryDtoStatus';
 export * from './pairTrackDto';
+export * from './positionsControllerLatestGridParams';
 export * from './positionsControllerLatestParams';
 export * from './positionsControllerPairTrackParams';
 export * from './positionsControllerPairTrackResolution';

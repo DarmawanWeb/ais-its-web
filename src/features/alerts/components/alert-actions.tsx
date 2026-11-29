@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { useSession } from '@/shared/auth/hooks';
 import { Can } from '@/shared/auth/guards';
 import { ConfirmDialog } from '@/shared/domain-ui/confirm-dialog';
+import { useAlertTextOf } from '@/shared/domain-ui/alert-text';
 import type { AlertDto } from '@/shared/api/generated/notification/model';
 import { Button } from '@/shared/ui/button';
 import { SimpleTooltip } from '@/shared/ui/tooltip';
@@ -19,10 +20,14 @@ export function AlertActions({
   alert,
   variant = 'row',
 }: {
-  alert: Pick<AlertDto, 'id' | 'status' | 'title'>;
+  alert: Pick<
+    AlertDto,
+    'id' | 'status' | 'title' | 'message' | 'messageKey' | 'messageParams' | 'data'
+  >;
   variant?: 'row' | 'detail';
 }) {
   const { t } = useTranslation('alerts');
+  const title = useAlertTextOf()(alert).title;
   const { userId } = useSession();
   const transition = useAlertTransition(userId);
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -38,7 +43,7 @@ export function AlertActions({
       open={confirmOpen}
       onOpenChange={setConfirmOpen}
       title={t('actions.resolveConfirmTitle')}
-      description={t('actions.resolveConfirmDescription', { title: alert.title })}
+      description={t('actions.resolveConfirmDescription', { title })}
       confirmLabel={t('actions.resolve')}
       onConfirm={resolve}
     />
@@ -86,7 +91,7 @@ export function AlertActions({
               variant="ghost"
               onClick={acknowledge}
               disabled={pending}
-              aria-label={`${t('actions.acknowledge')}: ${alert.title}`}
+              aria-label={`${t('actions.acknowledge')}: ${title}`}
               data-testid="alert-acknowledge"
             >
               <Check />
@@ -100,7 +105,7 @@ export function AlertActions({
               variant="ghost"
               onClick={() => setConfirmOpen(true)}
               disabled={pending}
-              aria-label={`${t('actions.resolve')}: ${alert.title}`}
+              aria-label={`${t('actions.resolve')}: ${title}`}
               data-testid="alert-resolve"
             >
               <CheckCheck />

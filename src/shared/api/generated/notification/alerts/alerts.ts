@@ -3,7 +3,7 @@
  * Do not edit manually.
  * AIS Maritime Intelligence — AIS ITS Notification Service
  * Alert inbox, alert rules and deliveries (e-mail, Telegram, webhook), transactional e-mail and the realtime WebSocket gateway. Realtime: socket.io at path /ws on the same origin (handshake auth { token }, events of @darmawanweb/ais-its-contracts/realtime).
- * OpenAPI spec version: 0.2.0
+ * OpenAPI spec version: 0.2.1
  */
 import { useMutation, useQuery } from '@tanstack/react-query';
 import type {
@@ -307,7 +307,7 @@ export function useAlertsControllerSummary<
 }
 
 /**
- * Open alerts visible to the user stored or changed (`updatedAt`) after the read mark of POST /alerts/read; every open alert before the first mark. The mark is per user and active organization.
+ * Open alerts visible to the user stored or changed (`updatedAt`) after the read mark of POST /alerts/read; every open alert before the first mark, less the alerts marked read by id since their last change. The read state is per user and active organization.
  * @summary Unread open alerts of the user in the active organization
  */
 export const alertsControllerUnreadCount = (
@@ -354,7 +354,7 @@ export type AlertsControllerUnreadCountQueryResult = NonNullable<
 export type AlertsControllerUnreadCountQueryError = ErrorType<ProblemDetails>;
 
 /**
- * Open alerts visible to the user stored or changed (`updatedAt`) after the read mark of POST /alerts/read; every open alert before the first mark. The mark is per user and active organization.
+ * Open alerts visible to the user stored or changed (`updatedAt`) after the read mark of POST /alerts/read; every open alert before the first mark, less the alerts marked read by id since their last change. The read state is per user and active organization.
  * @summary Unread open alerts of the user in the active organization
  */
 export function useAlertsControllerUnreadCount<
@@ -378,7 +378,7 @@ export function useAlertsControllerUnreadCount<
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * Open alerts visible to the user stored or changed (`updatedAt`) after the read mark of POST /alerts/read; every open alert before the first mark. The mark is per user and active organization.
+ * Open alerts visible to the user stored or changed (`updatedAt`) after the read mark of POST /alerts/read; every open alert before the first mark, less the alerts marked read by id since their last change. The read state is per user and active organization.
  * @summary Unread open alerts of the user in the active organization
  */
 export function useAlertsControllerUnreadCount<
@@ -402,7 +402,7 @@ export function useAlertsControllerUnreadCount<
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * Open alerts visible to the user stored or changed (`updatedAt`) after the read mark of POST /alerts/read; every open alert before the first mark. The mark is per user and active organization.
+ * Open alerts visible to the user stored or changed (`updatedAt`) after the read mark of POST /alerts/read; every open alert before the first mark, less the alerts marked read by id since their last change. The read state is per user and active organization.
  * @summary Unread open alerts of the user in the active organization
  */
 export function useAlertsControllerUnreadCount<
@@ -418,7 +418,7 @@ export function useAlertsControllerUnreadCount<
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * Open alerts visible to the user stored or changed (`updatedAt`) after the read mark of POST /alerts/read; every open alert before the first mark. The mark is per user and active organization.
+ * Open alerts visible to the user stored or changed (`updatedAt`) after the read mark of POST /alerts/read; every open alert before the first mark, less the alerts marked read by id since their last change. The read state is per user and active organization.
  * @summary Unread open alerts of the user in the active organization
  */
 export function useAlertsControllerUnreadCount<
@@ -443,8 +443,8 @@ export function useAlertsControllerUnreadCount<
 }
 
 /**
- * Moves the read mark of the user in the active organization forward to `upTo` (default and maximum: now; it never moves backwards) and answers the new unread count. Bodiless requests mark everything read.
- * @summary Mark the alerts read up to a time
+ * With `upTo` (or bodiless): moves the read mark of the user in the active organization forward to `upTo` (default and maximum: now; it never moves backwards). With `ids` (1–100 alert ids): marks exactly those alerts read without moving the mark (ids the user cannot see are skipped); a later merge or reopen makes such an alert unread again. `upTo` and `ids` cannot be combined. Answers the new unread count. Bodiless requests mark everything read.
+ * @summary Mark alerts read: up to a time, or exactly the given ones
  */
 export const alertsControllerMarkRead = (
   markAlertsReadDto?: BodyType<MarkAlertsReadDto>,
@@ -509,8 +509,8 @@ export type AlertsControllerMarkReadMutationError = ErrorType<ProblemDetails>;
 export type AlertsControllerMarkReadMutationVariables = { data?: BodyType<MarkAlertsReadDto> };
 
 /**
- * Moves the read mark of the user in the active organization forward to `upTo` (default and maximum: now; it never moves backwards) and answers the new unread count. Bodiless requests mark everything read.
- * @summary Mark the alerts read up to a time
+ * With `upTo` (or bodiless): moves the read mark of the user in the active organization forward to `upTo` (default and maximum: now; it never moves backwards). With `ids` (1–100 alert ids): marks exactly those alerts read without moving the mark (ids the user cannot see are skipped); a later merge or reopen makes such an alert unread again. `upTo` and `ids` cannot be combined. Answers the new unread count. Bodiless requests mark everything read.
+ * @summary Mark alerts read: up to a time, or exactly the given ones
  */
 export const useAlertsControllerMarkRead = <TError = ErrorType<ProblemDetails>, TContext = unknown>(
   options?: {

@@ -7,7 +7,16 @@ import type { AlertDto } from '@/shared/api/generated/notification/model';
 import { renderApp } from '@/test/render';
 import { server } from '@/test/msw/server';
 
-import { ALERT, pageOf, SUMMARY, WARNING_ALERT } from '../test/fixtures';
+import { pushAlert } from '@/test/realtime';
+
+import {
+  ALERT,
+  pageOf,
+  realtimeOf,
+  RESOLVED_BY_DETECTOR,
+  SUMMARY,
+  WARNING_ALERT,
+} from '../test/fixtures';
 
 // MapLibre needs WebGL (not in jsdom): the drawer's mini map is replaced.
 vi.mock('../components/alert-mini-map', () => ({
@@ -61,6 +70,37 @@ describe('AlertsPage', { timeout: 30_000 }, () => {
     ).toBeInTheDocument();
     expect(within(table).getAllByText('Terbuka')).toHaveLength(2);
     expect(screen.getByText('Keselamatan 2 · Pengawasan 0')).toBeInTheDocument();
+  });
+
+  it('shows a raised alert in the UI language from its messageKey, the toast too', async () => {
+    const english: AlertDto = {
+      ...ALERT,
+      title: 'Pipeline danger: KM Bahari Nusantara (MMSI 525005223)',
+      message:
+        'KM Bahari Nusantara (MMSI 525005223) is predicted at anchor 103 m from pipeline Pipa Gas Batam (danger below 500 m)',
+      messageKey: 'safety.ews.anchored_near_pipeline',
+      messageParams: {
+        vessel: 'KM Bahari Nusantara (MMSI 525005223)',
+        mmsi: 525005223,
+        status: 'danger',
+        distanceM: 103,
+        thresholdM: 500,
+        zoneCode: 'PIPE-BTM',
+        zoneName: 'Pipa Gas Batam',
+      },
+    };
+    mockInbox([english]);
+    renderApp({ route: '/alerts' });
+    const table = await screen.findByRole('table', { name: 'Kotak masuk alert' }, APP);
+    expect(
+      await within(table).findByText('EWS pipa – bahaya: KM Bahari Nusantara (MMSI 525005223)'),
+    ).toBeInTheDocument();
+    expect(
+      within(table).getByText(
+        'KM Bahari Nusantara (MMSI 525005223) diprediksi berlabuh jangkar 103 m dari pipa Pipa Gas Batam (bahaya di bawah 500 m)',
+      ),
+    ).toBeInTheDocument();
+    expect(within(table).queryByText(/Pipeline danger/)).not.toBeInTheDocument();
   });
 
   it('sends the MMSI filter only once the MMSI is complete', async () => {
@@ -137,5 +177,50 @@ describe('AlertsPage', { timeout: 30_000 }, () => {
     expect(within(drawer).getByText('CPA')).toBeInTheDocument();
     expect(within(drawer).getByTestId('alert-mini-map')).toBeInTheDocument();
     expect(within(drawer).getByRole('button', { name: 'Terima' })).toBeInTheDocument();
+  });
+
+  it('shows a detector resolution pushed by alert:updated in the row and the open detail', async () => {
+    const alerts = [ALERT, WARNING_ALERT];
+    mockInbox(alerts);
+    renderApp({ route: `/alerts?alert=${ALERT.id}` });
+    const drawer = await screen.findByTestId('alert-detail', {}, APP);
+    expect(await within(drawer).findByText('Linimasa kejadian')).toBeInTheDocument();
+    expect(within(drawer).queryByTestId('alert-resolution')).not.toBeInTheDocument();
+    // Behind the modal drawer the inbox is aria-hidden.
+    const table = await screen.findByRole('table', { name: 'Kotak masuk alert', hidden: true });
+    await within(table).findByText(ALERT.title);
+
+    // notification resolved the alert (alert.resolved.v1) and pushes alert:updated; the push
+    // carries no resolver or reason: the detail is fetched again.
+    alerts[0] = RESOLVED_BY_DETECTOR;
+    pushAlert(realtimeOf(RESOLVED_BY_DETECTOR), 'updated');
+
+    expect(await within(drawer).findByText('Selesai otomatis oleh detektor')).toBeInTheDocument();
+    expect(within(drawer).getByTestId('alert-resolution-reason')).toHaveTextContent(
+      'aman: tidak lagi diprediksi berlabuh jangkar dalam jarak peringatan',
+    );
+    expect(within(drawer).getByTestId('alert-resolution')).toHaveAttribute(
+      'data-resolved-by',
+      'detector',
+    );
+    // The row stays in the open inbox, marked as just resolved and resolved by its detector.
+    expect(within(table).getByText(ALERT.title)).toBeInTheDocument();
+    expect(within(table).getByTestId('alert-just-resolved')).toHaveTextContent('Baru selesai');
+    expect(await within(table).findByTestId('alert-resolved-by-detector')).toHaveAccessibleName(
+      'Diselesaikan detektor: aman: tidak lagi diprediksi berlabuh jangkar dalam jarak peringatan',
+    );
+    expect(screen.getByTestId('alerts-announcement')).toHaveTextContent(
+      `Alert selesai: ${ALERT.title}`,
+    );
+  });
+
+  it('shows a user resolution with the resolver and without a detector reason', async () => {
+    mockInbox([{ ...ALERT, status: 'resolved', resolvedBy: 'u-2', resolvedAt: ALERT.updatedAt }]);
+    renderApp({ route: `/alerts?status=all&alert=${ALERT.id}` });
+    const drawer = await screen.findByTestId('alert-detail', {}, APP);
+    const resolution = await within(drawer).findByTestId('alert-resolution');
+    expect(resolution).toHaveAttribute('data-resolved-by', 'user');
+    expect(within(resolution).queryByTestId('alert-resolution-reason')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('alert-resolved-by-detector')).not.toBeInTheDocument();
   });
 });

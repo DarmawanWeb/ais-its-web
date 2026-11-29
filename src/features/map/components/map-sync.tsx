@@ -20,6 +20,7 @@ export function MapSync({ followSelection }: { followSelection: boolean }) {
   const layers = useLiveMapStore((state) => state.layers);
   const sources = useLiveMapStore((state) => state.sources);
   const selectedMmsi = useLiveMapStore((state) => state.selectedMmsi);
+  const trackShown = useLiveMapStore((state) => state.track.enabled);
   const flyTo = useLiveMapStore((state) => state.flyTo);
   const mounted = useRef(false);
 
@@ -40,10 +41,18 @@ export function MapSync({ followSelection }: { followSelection: boolean }) {
   useEffect(() => {
     setSearchParams(
       (current) =>
-        writeMapUrl({ vessel: selectedMmsi, layers: [...layers], sources: [...sources] }, current),
+        writeMapUrl(
+          {
+            vessel: selectedMmsi,
+            layers: [...layers],
+            sources: [...sources],
+            track: selectedMmsi !== null && trackShown,
+          },
+          current,
+        ),
       { replace: true },
     );
-  }, [selectedMmsi, layers, sources, setSearchParams]);
+  }, [selectedMmsi, layers, sources, trackShown, setSearchParams]);
 
   const flyToId = flyTo?.id;
   useEffect(() => {
@@ -62,10 +71,11 @@ export function MapSync({ followSelection }: { followSelection: boolean }) {
   const live = useVesselLive(followSelection ? selectedMmsi : null);
   const followed = useRef<number | null>(null);
   useEffect(() => {
-    if (!followSelection || !live || followed.current === live.mmsi) return;
+    // With the track shown, TrackFit frames the whole track instead.
+    if (!followSelection || !live || followed.current === live.mmsi || trackShown) return;
     followed.current = live.mmsi;
     map.flyTo({ center: [live.lon, live.lat], zoom: Math.max(map.getZoom(), 12), speed: 1.6 });
-  }, [followSelection, live, map]);
+  }, [followSelection, live, map, trackShown]);
 
   return null;
 }

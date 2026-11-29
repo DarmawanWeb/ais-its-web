@@ -1,3 +1,5 @@
+import type { RealtimeAlert } from '@darmawanweb/ais-its-contracts/realtime';
+
 import type {
   AlertDto,
   AlertPageDto,
@@ -64,3 +66,53 @@ export const SUMMARY: AlertSummaryDto = {
   byDomain: { safety: 2, surveillance: 0 },
   byType: { ews: 1, collision: 1 },
 };
+
+/** `ALERT` once its detector resolved it (`alert.resolved.v1` consumed by notification 0.2). */
+export const RESOLVED_BY_DETECTOR: AlertDto = {
+  ...ALERT,
+  status: 'resolved',
+  resolvedAt: '2026-11-22T10:42:00.000Z',
+  resolutionReason: 'safe: not at anchor within the warning distance',
+  resolutionMessageKey: 'safety.ews.resolved_safe',
+  resolutionMessageParams: {},
+  resolutionEventId: '0192f0c8-7d3a-7c2e-9a1b-0000000a1e1f',
+  updatedAt: '2026-11-22T10:45:00.000Z',
+};
+
+/** The `RealtimeAlert` the notification service pushes for an alert (spec §9). */
+export function realtimeOf(alert: AlertDto): RealtimeAlert {
+  return {
+    id: alert.id,
+    type: alert.type,
+    domain: alert.domain,
+    severity: alert.severity,
+    status: alert.status,
+    mmsi: alert.mmsi,
+    relatedMmsi: alert.relatedMmsi,
+    title: alert.title,
+    message: alert.message,
+    lat: alert.lat,
+    lon: alert.lon,
+    zoneId: alert.zoneId,
+    methodId: alert.methodId,
+    occurredAt: alert.occurredAt,
+    lastOccurredAt: alert.lastOccurredAt,
+    occurrences: alert.occurrences,
+    data: alert.data,
+  };
+}
+
+/** A push of notification on contracts ≥ 0.4.2: text key and resolution included. */
+export function realtimeWithResolutionOf(alert: AlertDto): RealtimeAlert {
+  return {
+    ...realtimeOf(alert),
+    messageKey: alert.messageKey,
+    messageParams: alert.messageParams,
+    resolvedAt: alert.resolvedAt,
+    resolvedBy: alert.resolvedBy,
+    resolutionEventId: alert.resolutionEventId,
+    resolutionReason: alert.resolutionReason,
+    resolutionMessageKey: alert.resolutionMessageKey,
+    resolutionMessageParams: alert.resolutionMessageParams,
+  };
+}

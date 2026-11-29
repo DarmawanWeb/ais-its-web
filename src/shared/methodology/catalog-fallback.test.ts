@@ -1,3 +1,4 @@
+import type * as References from '@darmawanweb/ais-its-contracts/references';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -38,6 +39,25 @@ describe('methodology catalog fallback', () => {
       'EWS thesis',
     );
     expect(catalog!.labels.domain('safety', 'id')).toBe('Keselamatan navigasi');
+  });
+
+  it('labels the vocabulary of the contracts catalog exactly like contracts', async () => {
+    const contracts = await vi.importActual<typeof References>(
+      '@darmawanweb/ais-its-contracts/references',
+    );
+    server.use(
+      http.get('*/methodology/methods.json', () => HttpResponse.json({ methods: [METHOD] })),
+      http.get('*/methodology/references.json', () => HttpResponse.json([REFERENCE])),
+    );
+    const { labels } = (await loadMethodCatalog())!;
+    for (const locale of ['id', 'en'] as const) {
+      for (const domain of contracts.METHOD_DOMAINS)
+        expect(labels.domain(domain, locale)).toBe(contracts.methodDomainLabel(domain, locale));
+      for (const status of contracts.METHOD_STATUSES)
+        expect(labels.status(status, locale)).toBe(contracts.methodStatusLabel(status, locale));
+      for (const type of contracts.REFERENCE_TYPES)
+        expect(labels.referenceType(type, locale)).toBe(contracts.referenceTypeLabel(type, locale));
+    }
   });
 
   it('returns null (MethodInfo shows "source pending") without any catalog', async () => {

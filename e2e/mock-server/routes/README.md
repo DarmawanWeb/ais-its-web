@@ -55,6 +55,12 @@ export const realtime = {
 export function reset() {
   zones = structuredClone(INITIAL_ZONES); // POST /__mock/reset (resetMockGateway())
 }
+
+/** Consumers of platform events (contracts event types), fed by publishMockEvent(). */
+/** @type {Record<string, import('../lib.mjs').MockEventHandler>} */
+export const events = {
+  'geo.zone.deleted.v1': (event, { realtime }) => ({ outcome: 'ignored' }),
+};
 ```
 
 - **Handler context**: `req`, `url` (`url.searchParams`), `params`, `claims` (decoded access
@@ -69,8 +75,17 @@ payload, headers)`, `problem(status, code, title, extra)`, `realtime` (push even
   `{ data, meta }`, cursor lists `cursorPageOf(items, url)` → `{ data, page: { nextCursor,
 limit } }` (both reject invalid queries with 400 `VALIDATION_FAILED`), errors with the
   service's codes. `can(claims, permission)` applies the contracts role matrix.
+- **Events**: `events[type](payload, { realtime })` is what the service does when NATS delivers
+  the event (payload validated with the contracts schema of `type`; unknown types fail at
+  start-up); the return value goes back to the test. Example: `routes/alerts.mjs` consumes
+  `alert.resolved.v1` like notification 0.2 (resolves the unresolved alert of the `dedupKey`
+  unless a later occurrence was merged, idempotent by event id, pushes `alert:updated`).
+- **Conformance**: `../conformance.test.mjs` (`pnpm test`) checks every documented GET the mock
+  serves against the service's `openapi.json` 200 body (required and undocumented members,
+  types, enums). Keep new fields of a regenerated client in your module's data.
 - Demo data and helpers in `../lib.mjs`: `ORGS`, `USERS`, `FLEET_ORG_ID`, `VESSELS`,
-  `vesselId()`, `nowIso()`; DTO builders of the base modules (`vesselSummaryOf()` in
+  `vesselId()`, `nowIso()`; DTO builders of the base modules (`vesselSummaryOf()`,
+  `vesselIdentityOf()` in
   `../base/fleet.mjs`, `latestPositions()` in `../base/ais.mjs`, `safetyStates()` in
   `../base/safety.mjs`) may be imported. Never import another feature's module.
 
@@ -110,7 +125,8 @@ await waitForRealtimeRoom(/^tile:/); // the map's socket joined its viewport roo
 await pushRealtime({ kind: 'safety:states', items: [state] }); // or positions, alert, cii:updated, emit
 ```
 
-`realtimeConnections()` lists the sockets and their rooms, `expectRealtimeConnected(page)`
+`publishMockEvent(type, payload)` delivers a platform event to the modules that consume it (see
+_Events_) and returns their results. `realtimeConnections()` lists the sockets and their rooms, `expectRealtimeConnected(page)`
 waits for the top bar indicator. Events to rooms nobody joined are lost (as in production):
 wait for the room, or push inside `expect.poll` until the UI shows it. For failures and delays
 of a single request prefer Playwright's `page.route()` over mock state.

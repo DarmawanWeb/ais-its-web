@@ -10,7 +10,9 @@
 # AIS_CONFIG_PATH / AIS_CSP_PATH override the output files (tests, image build).
 set -eu
 
-out="${AIS_CONFIG_PATH:-/usr/share/nginx/html/config.js}"
+# Both files live in /etc/nginx/runtime, the only directory the server writes: a read-only root
+# filesystem (Helm securityContext, compose read_only) mounts a writable volume there.
+out="${AIS_CONFIG_PATH:-/etc/nginx/runtime/config.js}"
 csp_out="${AIS_CSP_PATH:-/etc/nginx/runtime/csp.conf}"
 
 # Defaults of src/shared/config/env.ts used when the variables are empty.

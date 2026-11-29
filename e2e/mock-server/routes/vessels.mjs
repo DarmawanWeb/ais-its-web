@@ -57,6 +57,7 @@ const vesselTypeDtoOf = (code) => {
     capacityFixed: null,
     d: { d1, d2, d3, d4 },
     source: 'IMO MEPC.353(78), MEPC.354(78)',
+    referenceIds: ['imo-mepc-353-78', 'imo-mepc-354-78'],
     createdAt: AT,
     updatedAt: AT,
   };
@@ -77,6 +78,7 @@ const FUELS = [
   conversionFactor,
   density,
   source: 'IMO MEPC.364(79)',
+  referenceIds: ['imo-mepc-364-79'],
   createdAt: AT,
   updatedAt: AT,
 }));
@@ -97,6 +99,7 @@ const ENGINES = [
   powerKw,
   sfoc,
   source: null,
+  referenceIds: ['legacy-mvp-backend'],
   createdAt: AT,
   updatedAt: AT,
 }));

@@ -1,8 +1,11 @@
 import type { RealtimeAlert } from '@darmawanweb/ais-its-contracts/realtime';
+
+import type { AlertEventKind } from '@/shared/realtime';
 import type { QueryClient } from '@tanstack/react-query';
 
 import {
   getAlertsControllerGetQueryKey,
+  getAlertsControllerGetQueryOptions,
   getAlertsControllerListQueryKey,
 } from '@/shared/api/generated/notification/alerts/alerts';
 import type { AlertDto, AlertPageDto } from '@/shared/api/generated/notification/model';
@@ -16,6 +19,12 @@ import type { AlertDto, AlertPageDto } from '@/shared/api/generated/notification
 /** `AlertDto` of a realtime alert; fields the push does not carry come from `previous`. */
 export function alertFromRealtime(alert: RealtimeAlert, previous?: AlertDto | null): AlertDto {
   const now = new Date().toISOString();
+  // Since contracts 0.4.2 a push may carry the text key and the resolution (notification fills
+  // them); `undefined` = a producer on 0.4.1, then the cached values (or placeholders) are kept.
+  const carried = <K extends keyof RealtimeAlert & keyof AlertDto>(
+    key: K,
+    fallback: AlertDto[K],
+  ): AlertDto[K] => (alert[key] === undefined ? fallback : (alert[key] as AlertDto[K]));
   return {
     orgId: previous?.orgId ?? null,
     dedupKey: previous?.dedupKey ?? '',
@@ -23,15 +32,23 @@ export function alertFromRealtime(alert: RealtimeAlert, previous?: AlertDto | nu
     acknowledgedBy: previous?.acknowledgedBy ?? null,
     acknowledgedAt:
       previous?.acknowledgedAt ?? (alert.status === 'acknowledged' ? alert.lastOccurredAt : null),
-    resolvedBy: previous?.resolvedBy ?? null,
-    resolvedAt: previous?.resolvedAt ?? (alert.status === 'resolved' ? now : null),
+    // A resolution push of an older producer carries neither the resolver nor the end of the
+    // condition: placeholders until the detail is fetched again (`syncAlertPush`).
+    resolvedBy: carried('resolvedBy', previous?.resolvedBy ?? null),
+    resolvedAt: carried(
+      'resolvedAt',
+      previous?.resolvedAt ?? (alert.status === 'resolved' ? now : null),
+    ),
     updatedAt: now,
-    messageKey: previous?.messageKey ?? null,
-    messageParams: previous?.messageParams ?? {},
-    resolutionReason: previous?.resolutionReason ?? null,
-    resolutionMessageKey: previous?.resolutionMessageKey ?? null,
-    resolutionMessageParams: previous?.resolutionMessageParams ?? {},
-    resolutionEventId: previous?.resolutionEventId ?? null,
+    messageKey: carried('messageKey', previous?.messageKey ?? null),
+    messageParams: carried('messageParams', previous?.messageParams ?? {}),
+    resolutionReason: carried('resolutionReason', previous?.resolutionReason ?? null),
+    resolutionMessageKey: carried('resolutionMessageKey', previous?.resolutionMessageKey ?? null),
+    resolutionMessageParams: carried(
+      'resolutionMessageParams',
+      previous?.resolutionMessageParams ?? {},
+    ),
+    resolutionEventId: carried('resolutionEventId', previous?.resolutionEventId ?? null),
     id: alert.id,
     type: alert.type,
     domain: alert.domain,
@@ -85,6 +102,41 @@ export function patchAlertCaches(
   queryClient.setQueryData<AlertDto>(getAlertsControllerGetQueryKey(patch.id), (current) =>
     current ? { ...current, ...patch } : current,
   );
+}
+
+/** Whether a push moved the alert to resolved (it was cached unresolved, or not cached). */
+export function resolvedByPush(alert: RealtimeAlert, previous?: AlertDto): boolean {
+  return alert.status === 'resolved' && previous?.status !== 'resolved';
+}
+
+/** Whether a resolved push carries its resolution (notification on contracts ≥ 0.4.2). */
+export function carriesResolution(alert: RealtimeAlert): boolean {
+  return alert.resolvedAt !== undefined && alert.resolutionEventId !== undefined;
+}
+
+/**
+ * Keeps every cached copy of a pushed alert in step (list pages and detail, spec §9). When the
+ * push resolved it and does not carry the resolution (a producer on contracts 0.4.1: who resolved
+ * it, when the condition ended and why — `resolvedBy`, `resolvedAt`, `resolutionReason`, …), the
+ * detail is fetched once and every copy patched with it; a push that carries them needs no fetch.
+ */
+export function syncAlertPush(
+  queryClient: QueryClient,
+  alert: RealtimeAlert,
+  kind: AlertEventKind,
+): { previous: AlertDto | undefined; dto: AlertDto; resolved: boolean } {
+  const previous = findCachedAlert(queryClient, alert.id);
+  const dto = alertFromRealtime(alert, previous);
+  if (kind === 'updated' || previous) patchAlertCaches(queryClient, dto);
+  const resolved = kind === 'updated' && resolvedByPush(alert, previous);
+  if (resolved && !carriesResolution(alert)) {
+    // staleTime 0: the cached copy was just patched (it looks fresh) but lacks the resolution.
+    queryClient
+      .fetchQuery({ ...getAlertsControllerGetQueryOptions(alert.id), staleTime: 0 })
+      .then((fresh) => patchAlertCaches(queryClient, fresh))
+      .catch(() => undefined); // the placeholder stays until the next refetch
+  }
+  return { previous, dto, resolved };
 }
 
 /** Puts `alert` first in a cached page (replacing an older copy), keeping the page size. */

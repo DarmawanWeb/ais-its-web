@@ -3,7 +3,7 @@
  * Do not edit manually.
  * AIS Maritime Intelligence — AIS ITS Geo Service
  * Zones and geofences registry: validated GeoJSON zones, map layers and the GEO zone snapshot stream
- * OpenAPI spec version: 0.2.0
+ * OpenAPI spec version: 0.2.1
  */
 import { useMutation, useQuery } from '@tanstack/react-query';
 import type {
@@ -432,7 +432,7 @@ export function useZonesControllerGeojson<
 /**
  * Enqueues one geo.zone.upserted.v1 per zone in the outbox; the relay publishes them asynchronously.
  *
- * Requires a platform administrator (super_admin); other users and API keys get 403 PLATFORM_ADMIN_REQUIRED.
+ * Requires a platform administrator (super_admin); other users get 403 PLATFORM_ADMIN_REQUIRED, and API keys are not accepted on this route (401 INVALID_API_KEY).
  * @summary Republish the snapshot of every zone to the GEO stream (super_admin)
  */
 export const zonesControllerRepublish = (
@@ -490,7 +490,7 @@ export type ZonesControllerRepublishMutationError = ErrorType<ProblemDetails>;
 /**
  * Enqueues one geo.zone.upserted.v1 per zone in the outbox; the relay publishes them asynchronously.
  *
- * Requires a platform administrator (super_admin); other users and API keys get 403 PLATFORM_ADMIN_REQUIRED.
+ * Requires a platform administrator (super_admin); other users get 403 PLATFORM_ADMIN_REQUIRED, and API keys are not accepted on this route (401 INVALID_API_KEY).
  * @summary Republish the snapshot of every zone to the GEO stream (super_admin)
  */
 export const useZonesControllerRepublish = <TError = ErrorType<ProblemDetails>, TContext = unknown>(

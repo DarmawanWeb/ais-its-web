@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams, useSearchParams } from 'react-router';
 
-import { Can, useSession } from '@/shared/auth';
+import { Can, usePermission, useSession } from '@/shared/auth';
 import { EmptyState } from '@/shared/domain-ui/feedback';
 import { MethodInfo } from '@/shared/domain-ui/method-info';
 import { PageHeader } from '@/shared/domain-ui/page-header';
@@ -159,8 +159,11 @@ export function CiiVesselPage() {
   const [params, setParams] = useSearchParams();
   const thisYear = currentYear();
   const year = parseYear(params.get('year'), thisYear, 2000, thisYear);
+  // IMO DCS reports need report:read (spec §8.4: not the viewer, who reads CII).
+  const canReports = usePermission('report:read');
+  const tabs = canReports ? TABS : TABS.filter((item) => item !== 'dcs');
   const tabParam = params.get('tab');
-  const tab: Tab = (TABS as readonly string[]).includes(tabParam ?? '')
+  const tab: Tab = (tabs as readonly string[]).includes(tabParam ?? '')
     ? (tabParam as Tab)
     : 'summary';
   const { isPlatformAdmin } = useSession();
@@ -262,7 +265,7 @@ export function CiiVesselPage() {
       >
         <div className="max-w-full overflow-x-auto">
           <TabsList aria-label={t('vessel.tabs')}>
-            {TABS.map((item) => (
+            {tabs.map((item) => (
               <TabsTrigger key={item} value={item}>
                 {t(`vessel.tab.${item}`)}
               </TabsTrigger>
@@ -278,9 +281,11 @@ export function CiiVesselPage() {
         <TabsContent value="segments" className="mt-4">
           <SegmentsPanel mmsi={mmsi} />
         </TabsContent>
-        <TabsContent value="dcs" className="mt-4">
-          <DcsReport mmsi={mmsi} year={year} />
-        </TabsContent>
+        {canReports && (
+          <TabsContent value="dcs" className="mt-4">
+            <DcsReport mmsi={mmsi} year={year} />
+          </TabsContent>
+        )}
       </Tabs>
 
       <Can permission="vessel:write">

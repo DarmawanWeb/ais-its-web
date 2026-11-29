@@ -7,7 +7,16 @@ import type { AlertDto, UnreadCountDto } from '@/shared/api/generated/notificati
 import { renderWithProviders } from '@/test/render';
 import { server } from '@/test/msw/server';
 
-import { ALERT, pageOf, SUMMARY, WARNING_ALERT } from '../test/fixtures';
+import { pushAlert } from '@/test/realtime';
+
+import {
+  ALERT,
+  pageOf,
+  realtimeOf,
+  RESOLVED_BY_DETECTOR,
+  SUMMARY,
+  WARNING_ALERT,
+} from '../test/fixtures';
 import { AlertsBell } from './alerts-bell';
 
 describe('AlertsBell', () => {
@@ -127,5 +136,29 @@ describe('AlertsBell', () => {
     renderWithProviders(<AlertsBell />);
     await user.click(await screen.findByRole('button', { name: 'Alert' }));
     expect(await screen.findByText('Belum ada alert')).toBeInTheDocument();
+  });
+
+  it('replaces the toast of a critical alert by its resolution (alert:updated)', async () => {
+    const details: string[] = [];
+    server.use(
+      http.get('*/api/v2/alerts/summary', () => HttpResponse.json(SUMMARY)),
+      http.get('*/api/v2/alerts/unread-count', () =>
+        HttpResponse.json({ unread: 1, readUpTo: null } satisfies UnreadCountDto),
+      ),
+      http.get('*/api/v2/alerts', () => HttpResponse.json(pageOf([ALERT]))),
+      http.get('*/api/v2/alerts/:id', ({ params }) => {
+        details.push(String(params.id));
+        return HttpResponse.json(RESOLVED_BY_DETECTOR);
+      }),
+    );
+    renderWithProviders(<AlertsBell />);
+    await screen.findByRole('button', { name: 'Alert, 1 belum dibaca' });
+
+    pushAlert(realtimeOf(ALERT), 'raised');
+    expect(await screen.findByText(ALERT.title)).toBeInTheDocument();
+    pushAlert(realtimeOf(RESOLVED_BY_DETECTOR), 'updated');
+    expect(await screen.findByText(`Alert selesai: ${ALERT.title}`)).toBeInTheDocument();
+    // The resolver and reason are not in the push: the detail is fetched once.
+    await waitFor(() => expect(details).toEqual([ALERT.id]));
   });
 });

@@ -318,6 +318,17 @@ export function EwsPage() {
 | `useAlertStream((alert, kind) => …)`        | `alert:raised` / `alert:updated`                                         |
 | `useCiiUpdates((update) => …)`              | `cii:updated` of the active organization                                 |
 
+`alert:updated` also announces a **resolution**: notification resolves the inbox alert when its
+detector publishes `alert.resolved.v1` (`status: 'resolved'`), or a user resolves it. The push is
+a `RealtimeAlert` without the resolver or the reason: the top bar bell (mounted for every user
+with `alert:read`) patches every cached copy of the alert (`syncAlertPush`, list pages and
+detail) and fetches `GET /alerts/:id` once, so lists that show an alert's status update without
+work in your feature. Show the resolution with the alerts feature's fields (`resolvedBy` null +
+`resolutionEventId` = its detector; `resolutionMessageKey` / `resolutionMessageParams` for the
+text, `resolutionReason` in English otherwise); do not derive "resolved by the detector" from a
+push alone. Handlers must not rely on another handler having patched the cache first: compare
+`kind === 'updated' && alert.status === 'resolved'` with your own state.
+
 Records merge position and safety state per MMSI, ignore out-of-order messages and are pruned
 after 30 minutes without data. The REST seed uses the same window (`since` = now − 30 min,
 `seedSince()`) and the services' maximum page (`SEED_POSITION_LIMIT`, `SEED_SAFETY_LIMIT`);
@@ -444,7 +455,8 @@ A slot component renders in every page of the shell: keep it light (no heavy que
   single component; `server.use(http.get('*/api/v2/...', () => HttpResponse.json(…)))` (MSW 2)
   to mock your endpoints — unknown `/api/v2/*` requests answer 404 problem details;
   `problemResponse(status, code, title?, extra?)` (`@/test/msw/problem`) answers RFC 9457
-  problem details;
+  problem details; `pushAlert(alert, kind)` (`@/test/realtime`) delivers an `alert:raised` /
+  `alert:updated` push to the stream handlers without a socket;
   `makeAccessToken()` builds test tokens. Type MSW fixtures with the generated DTOs
   (`satisfies VesselDetailDto`) so contract changes fail the typecheck.
 - Do not render `<MapView>` in jsdom (no WebGL): test layer factories (`createVesselLayers`
@@ -524,6 +536,24 @@ export function reset() {
 }
 ```
 
+A module may also export **`events`**: consumers of platform events, keyed by contracts event
+type, called with the payload (validated with the contracts schema) and `{ realtime }` when a
+test publishes it — what a service does when NATS delivers the event:
+
+```js
+// e2e/mock-server/routes/alerts.mjs
+export const events = {
+  'alert.resolved.v1': (event, { realtime }) => consumeResolution(event, realtime),
+};
+```
+
+```ts
+// e2e/<feature>.spec.ts
+expect(await publishMockEvent('alert.resolved.v1', resolution)).toEqual([
+  { source: 'routes/alerts.mjs', result: { outcome: 'resolved', alertId } },
+]);
+```
+
 Handlers get `{ url, params, claims, user, body(), send, problem, realtime }` (push
 `alert:updated` from an acknowledge handler with `realtime.alert(alert, { kind: 'updated' })`).
 `send(status, object)` answers JSON; a string body with a `Content-Type` header is sent as is
@@ -535,6 +565,14 @@ change mock data — one gateway serves the whole run), `waitForRealtimeRoom(/^t
 `realtimeConnections()`, `expectRealtimeConnected(page)`. Nothing streams on a timer in e2e
 unless a module does it: push from the test for deterministic maps
 (`MOCK_REALTIME_SIMULATE=true pnpm e2e:mock` moves the demo vessels for development).
+**Faithful mocks.** `e2e/mock-server/conformance.test.mjs` (part of `pnpm test` where the service
+checkouts are next to the app) starts the mock gateway, calls every documented GET of every
+service's `openapi.json` that the mock serves (path parameters: the demo MMSI 525005223, the year,
+or the first id of the path's list) and fails on a body that misses a required member, carries an
+undocumented one, or has the wrong type or enum value. After `pnpm api:generate` brings new
+fields, add them to your module's data; a new query parameter, pagination or problem code goes
+into its handler as the service's README describes it.
+
 The foundation specs rely on the base data and on the live map's `map-canvas` and
 `vessel-count` test ids: keep them working when you override or rebuild those parts.
 
