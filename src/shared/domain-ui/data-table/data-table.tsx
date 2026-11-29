@@ -82,6 +82,9 @@ export interface DataTableProps<TData> {
   ariaLabel?: string;
 }
 
+/** The rows of a table without data (stable identity, see `useReactTable` below). */
+const NO_ROWS: never[] = [];
+
 /**
  * Data table on TanStack Table: sorting, column visibility, and pagination adapters for
  * page-based and cursor-based API lists (see adapters.ts).
@@ -118,7 +121,10 @@ export function DataTable<TData>({
   const clientPaging = pagination?.mode === 'client';
 
   const table = useReactTable({
-    data: (data ?? []) as TData[],
+    // One empty array while there is no data: a new `[]` per render is new data for TanStack
+    // Table, whose automatic page-index reset then updates the table state on every render — an
+    // endless microtask loop that froze the page whenever it re-rendered while loading.
+    data: (data ?? NO_ROWS) as TData[],
     columns,
     getRowId,
     state: { sorting, columnVisibility },
@@ -131,6 +137,9 @@ export function DataTable<TData>({
     initialState: clientPaging
       ? { pagination: { pageIndex: 0, pageSize: pagination.pageSize ?? 20 } }
       : undefined,
+    // Server-paginated lists keep their page in the caller's state (URL): only client paging
+    // goes back to the first page when the rows change.
+    autoResetPageIndex: clientPaging,
   });
 
   const rows = table.getRowModel().rows;

@@ -8,6 +8,7 @@ import { needsPreviousYearPage, toFleetRows } from './fleet-rows';
 import {
   domainBands,
   domainPosition,
+  edgeLabelsShown,
   gradeShares,
   markerLayout,
   needsAction,
@@ -56,6 +57,17 @@ describe('rating scale geometry', () => {
     expect(domainPosition(2, domain)).toBe(0);
     expect(domainPosition(42, domain)).toBe(1);
     expect(domainPosition(Number.NaN, domain)).toBe(0);
+  });
+
+  it('prints only the boundary values that do not run into one another', () => {
+    // A usual year: B–D in full, every boundary printed.
+    expect(edgeLabelsShown([0.2, 0.4, 0.6, 0.8])).toEqual([true, true, true, true]);
+    // Attained far into E: the four boundaries squeezed into 4 % of the bar → d1 only.
+    expect(edgeLabelsShown([0.02, 0.03, 0.045, 0.06])).toEqual([true, false, false, false]);
+    // d1 and d4 apart, the inner two close to them or to each other.
+    expect(edgeLabelsShown([0.1, 0.12, 0.25, 0.4])).toEqual([true, false, true, true]);
+    expect(edgeLabelsShown([0.1, 0.2, 0.22, 0.4])).toEqual([true, true, false, true]);
+    expect(edgeLabelsShown([])).toEqual([]);
   });
 
   it('lays out close marker labels back to back, near the ends inwards, else on two rows', () => {

@@ -2,7 +2,13 @@ import type { DdVectorDto } from '@/shared/api/generated/emission/model';
 import { CiiGradeBadge } from '@/shared/domain-ui/badges';
 import { cn } from '@/shared/lib/utils';
 
-import { domainBands, domainPosition, markerLayout, scaleDomain } from '../lib/grades';
+import {
+  domainBands,
+  domainPosition,
+  edgeLabelsShown,
+  markerLayout,
+  scaleDomain,
+} from '../lib/grades';
 import { useCiiFormat } from '../hooks/use-cii-format';
 import { gradeClassName } from '@/shared/theme/grade';
 
@@ -56,6 +62,9 @@ export function RatingScale({
   const layout = markerLayout(positions);
   const rows = layout.reduce((count, item) => Math.max(count, item.row + 1), 1);
   const width = domain.max - domain.min;
+  const edges = [dd.d1, dd.d2, dd.d3, dd.d4];
+  const edgePositions = edges.map((edge) => domainPosition(edge, domain));
+  const edgeShown = edgeLabelsShown(edgePositions);
   return (
     <figure className={cn('min-w-0', className)} aria-label={ariaLabel} role="img">
       <div className="relative" style={{ paddingTop: compact ? 0 : `${rows * ROW_REM}rem` }}>
@@ -134,15 +143,17 @@ export function RatingScale({
           className="relative mt-1.5 hidden h-4 font-mono text-[11px] text-muted-foreground sm:block"
           aria-hidden
         >
-          {[dd.d1, dd.d2, dd.d3, dd.d4].map((edge, index) => (
-            <span
-              key={index}
-              className="absolute -translate-x-1/2 tabular-nums"
-              style={{ left: `${domainPosition(edge, domain) * 100}%` }}
-            >
-              {format.cii(edge)}
-            </span>
-          ))}
+          {edges.map((edge, index) =>
+            edgeShown[index] ? (
+              <span
+                key={index}
+                className="absolute -translate-x-1/2 tabular-nums"
+                style={{ left: `${(edgePositions[index] ?? 0) * 100}%` }}
+              >
+                {format.cii(edge)}
+              </span>
+            ) : null,
+          )}
         </div>
       )}
     </figure>

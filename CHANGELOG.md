@@ -6,6 +6,23 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Fixed (found by the browser tests against the real stack, central repository `e2e/ui`)
+
+- Data tables could freeze the page while their list was loading. `DataTable` passed a new
+  empty array to TanStack Table on every render while `data` was undefined. When anything
+  re-rendered the table in that phase (another query resolving, a realtime push), TanStack Table
+  saw new data, reset the page index, updated its state and rendered again, endlessly, in a
+  microtask loop. The fetch never completed and the tab stopped responding. This was seen on
+  Organizations (platform admin, 69 organizations), API keys and Vessels in about two of three
+  loads. The table now keeps one empty array, and only client-paginated tables reset their page
+  automatically (server pages live in the caller's state). Regression test:
+  `data-table.test.tsx`.
+- CII rating scale: the boundary values d1–d4 under the bar no longer run into one another when
+  a vessel lies far into band E (or A) and the B–D bands shrink to a few per cent of the bar
+  (e.g. attained 151,62 against required 29,80 printed "25,88,031,585,16"). d1 is always
+  printed, d4 when it keeps 7 % of the bar to d1, d2 and d3 only when they keep that gap to
+  both printed neighbours (`edgeLabelsShown`, unit-tested).
+
 ### Backend upgrade (contracts 0.4.1, the services' 0.2.0 releases)
 
 - `@darmawanweb/ais-its-contracts` `^0.4.1` (the release the upgraded services and kit 0.3.1
