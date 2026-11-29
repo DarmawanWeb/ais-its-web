@@ -16,6 +16,7 @@ export function NotFoundPage() {
           icon={Compass}
           title={t('errors.notFound')}
           description={t('errors.notFoundDescription')}
+          titleAs="h1"
           action={
             <Button asChild>
               <Link to={HOME_PATH}>{t('actions.goHome')}</Link>

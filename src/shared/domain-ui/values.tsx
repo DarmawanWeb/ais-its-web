@@ -2,6 +2,7 @@ import { Check, Copy } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { useFormatDuration } from '@/shared/hooks/use-format-duration';
 import { type CoordinateFormat, formatCoordinates, formatNumber } from '@/shared/lib/format';
 import { cn } from '@/shared/lib/utils';
 
@@ -148,4 +149,19 @@ export function UnitValue({
       </span>
     </span>
   );
+}
+
+/** A duration in minutes as text ({@link useFormatDuration}); "—" without a value. */
+export function DurationText({
+  minutes,
+  className,
+}: {
+  minutes: number | null | undefined;
+  className?: string;
+}) {
+  const format = useFormatDuration();
+  if (minutes === null || minutes === undefined || Number.isNaN(minutes)) {
+    return <span className="text-muted-foreground">—</span>;
+  }
+  return <span className={cn('font-mono tabular-nums', className)}>{format(minutes)}</span>;
 }

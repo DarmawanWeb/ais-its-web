@@ -13,9 +13,11 @@ import {
 import { MapPinOff } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useMatches } from 'react-router';
 
 import { getAccessToken } from '@/shared/auth/session';
 import { appConfig, type BasemapId } from '@/shared/config/env';
+import type { AppRouteHandle } from '@/shared/feature';
 import { EmptyState } from '@/shared/domain-ui/feedback';
 import { cn } from '@/shared/lib/utils';
 import { useUiStore } from '@/shared/stores/ui-store';
@@ -26,6 +28,7 @@ import { basemapAttribution, basemapStyle, resolveBasemap } from './basemaps';
 import { DEFAULT_CENTER, DEFAULT_ZOOM } from './constants';
 import { MapContext, type MapContextValue } from './context';
 import { MapLayerRegistry } from './layer-registry';
+import { mapUiLocale } from './ui-locale';
 
 function supportsWebGL(): boolean {
   try {
@@ -55,6 +58,23 @@ function transformRequest(url: string): RequestParameters {
   return { url };
 }
 
+/**
+ * `full`: every gesture moves the map (map pages). `embedded`: the page keeps the mouse wheel
+ * and one-finger drags — Ctrl/⌘ + scroll zooms and two fingers pan (MapLibre cooperative
+ * gestures, with a localized hint), so a map inside a scrolling page never traps the scroll.
+ */
+export type MapInteraction = 'full' | 'embedded';
+
+/** Default interaction: `full` on full-bleed routes (map pages, zone editor), else `embedded`. */
+function useDefaultInteraction(): MapInteraction {
+  const matches = useMatches();
+  return matches.some(
+    (match) => (match.handle as AppRouteHandle | undefined)?.layout === 'full-bleed',
+  )
+    ? 'full'
+    : 'embedded';
+}
+
 export interface MapViewProps {
   /** [lon, lat]; defaults to Batam (legacy default view). */
   initialCenter?: [number, number];
@@ -69,6 +89,8 @@ export interface MapViewProps {
   /** Rendered inside the map context: layer components and absolutely positioned overlays. */
   children?: ReactNode;
   ariaLabel?: string;
+  /** Gesture handling; defaults to `full` on full-bleed routes and `embedded` elsewhere. */
+  interaction?: MapInteraction;
   onMapReady?: (context: MapContextValue) => void;
 }
 
@@ -91,9 +113,12 @@ export function MapView({
   className,
   children,
   ariaLabel,
+  interaction: interactionProp,
   onMapReady,
 }: MapViewProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const defaultInteraction = useDefaultInteraction();
+  const interaction = interactionProp ?? defaultInteraction;
   const theme = useResolvedTheme();
   const storedBasemap = useUiStore((state) => state.basemap);
   const setStoredBasemap = useUiStore((state) => state.setBasemap);
@@ -103,9 +128,19 @@ export function MapView({
   const containerRef = useRef<HTMLDivElement>(null);
   const appliedStyle = useRef<string | null>(null);
   const attributionRef = useRef<AttributionControl | null>(null);
+  const navigationRef = useRef<NavigationControl | null>(null);
+  const appliedLanguage = useRef<string | null>(null);
   const [webgl] = useState(supportsWebGL);
   const [failed, setFailed] = useState(false);
-  const [initial] = useState(() => ({ basemap, theme, center: initialCenter, zoom: initialZoom }));
+  const [initial] = useState(() => ({
+    basemap,
+    theme,
+    center: initialCenter,
+    zoom: initialZoom,
+    interaction,
+    language: i18n.language,
+    locale: mapUiLocale(t),
+  }));
   const [instance, setInstance] = useState<Pick<
     MapContextValue,
     'map' | 'overlay' | 'registry'
@@ -125,6 +160,8 @@ export function MapView({
         transformRequest,
         maxPitch: 60,
         fadeDuration: 120,
+        locale: initial.locale,
+        cooperativeGestures: initial.interaction === 'embedded',
       });
     } catch (error) {
       console.error('[map] MapLibre could not start', error);
@@ -132,14 +169,17 @@ export function MapView({
       return;
     }
     appliedStyle.current = `${initial.basemap}:${initial.theme}`;
+    appliedLanguage.current = initial.language;
     const attribution = new AttributionControl({
       compact: false,
       customAttribution: basemapAttribution(initial.basemap),
     });
     attributionRef.current = attribution;
     map.addControl(attribution, 'bottom-right');
-    if (showNavigation)
-      map.addControl(new NavigationControl({ visualizePitch: true }), 'top-right');
+    if (showNavigation) {
+      navigationRef.current = new NavigationControl({ visualizePitch: true });
+      map.addControl(navigationRef.current, 'top-right');
+    }
     if (showScale)
       map.addControl(new ScaleControl({ unit: 'nautical', maxWidth: 120 }), 'bottom-left');
 
@@ -167,26 +207,49 @@ export function MapView({
       overlay.finalize();
       map.remove();
       attributionRef.current = null;
+      navigationRef.current = null;
       appliedStyle.current = null;
+      appliedLanguage.current = null;
     };
   }, [webgl, initial, showNavigation, showScale]);
 
   // Basemap or theme switch: swap the style; the registry re-adds MapLibre layers.
+  // Language switch: MapLibre reads its UI strings when a control is added, so the locale is
+  // patched in place and the controls, the canvas label and the gesture hint are rebuilt.
   useEffect(() => {
     if (!instance) return;
-    const key = `${basemap}:${theme}`;
-    if (appliedStyle.current === key) return;
-    appliedStyle.current = key;
-    instance.map.setStyle(basemapStyle(basemap, theme));
+    const { map } = instance;
+    const styleKey = `${basemap}:${theme}`;
+    const styleChanged = appliedStyle.current !== styleKey;
+    const languageChanged = appliedLanguage.current !== i18n.language;
+    if (!styleChanged && !languageChanged) return;
+    appliedStyle.current = styleKey;
+    appliedLanguage.current = i18n.language;
+    if (styleChanged) map.setStyle(basemapStyle(basemap, theme));
+    if (languageChanged) {
+      const locale = mapUiLocale(t);
+      Object.assign(map._locale, locale);
+      map.getCanvas().setAttribute('aria-label', locale['Map.Title'] ?? '');
+      const navigation = navigationRef.current;
+      if (navigation) {
+        map.removeControl(navigation);
+        navigationRef.current = new NavigationControl({ visualizePitch: true });
+        map.addControl(navigationRef.current, 'top-right');
+      }
+      if (map.cooperativeGestures.isEnabled()) {
+        map.cooperativeGestures.disable();
+        map.cooperativeGestures.enable();
+      }
+    }
     const previous = attributionRef.current;
-    if (previous) instance.map.removeControl(previous);
+    if (previous) map.removeControl(previous);
     const attribution = new AttributionControl({
       compact: false,
       customAttribution: basemapAttribution(basemap),
     });
     attributionRef.current = attribution;
-    instance.map.addControl(attribution, 'bottom-right');
-  }, [instance, basemap, theme]);
+    map.addControl(attribution, 'bottom-right');
+  }, [instance, basemap, theme, i18n.language, t]);
 
   const context = useMemo<MapContextValue | null>(
     () => (instance ? { ...instance, basemap, setBasemap } : null),

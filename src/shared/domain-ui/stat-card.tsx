@@ -1,5 +1,6 @@
 import { ArrowDownRight, ArrowUpRight, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { cn } from '@/shared/lib/utils';
 import { Skeleton } from '@/shared/ui/skeleton';
@@ -18,6 +19,11 @@ export interface StatCardProps {
   /** Methodology id of the computed figure (renders the ⓘ source popover). */
   methodId?: string;
   loading?: boolean;
+  /**
+   * The figure's query failed: shows "—" and "Data belum tersedia" instead of the value (never a
+   * misleading 0); the page's ErrorState or toast explains the failure.
+   */
+  unavailable?: boolean;
   tone?: 'default' | 'primary' | 'success' | 'warning' | 'danger';
   className?: string;
   footer?: ReactNode;
@@ -41,10 +47,18 @@ export function StatCard({
   trend,
   methodId,
   loading = false,
+  unavailable = false,
   tone = 'default',
   className,
   footer,
 }: StatCardProps) {
+  const { t } = useTranslation('common');
+  if (unavailable) {
+    value = '—';
+    unit = undefined;
+    description = t('status.unavailable');
+    trend = undefined;
+  }
   return (
     <div
       className={cn(
@@ -53,14 +67,21 @@ export function StatCard({
       )}
     >
       <div className="flex items-start justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-1 text-sm font-medium text-muted-foreground">
-          <span className="truncate">{label}</span>
+        <div className="flex min-w-0 items-start gap-1 text-sm font-medium text-muted-foreground">
+          {/* Wraps to two lines on narrow cards (390 px KPI grids) instead of cutting the label. */}
+          <span
+            className="line-clamp-2 min-w-0 break-words"
+            title={typeof label === 'string' ? label : undefined}
+          >
+            {label}
+          </span>
           {methodId && <MethodInfo methodId={methodId} />}
         </div>
         {Icon && (
           <span
             className={cn(
-              'flex size-8 shrink-0 items-center justify-center rounded-lg',
+              // Decorative: hidden on phones, where the two-column grid needs the width for the label.
+              'hidden size-8 shrink-0 items-center justify-center rounded-lg sm:flex',
               TONE_CLASSES[tone],
             )}
           >
@@ -79,7 +100,7 @@ export function StatCard({
         </div>
       )}
       {(description || trend) && (
-        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+        <div className="flex items-start gap-2 text-xs text-muted-foreground">
           {trend && (
             <span
               className={cn(
@@ -95,7 +116,7 @@ export function StatCard({
               {trend.value}
             </span>
           )}
-          {description && <span className="truncate">{description}</span>}
+          {description && <span className="min-w-0 break-words">{description}</span>}
         </div>
       )}
       {footer}

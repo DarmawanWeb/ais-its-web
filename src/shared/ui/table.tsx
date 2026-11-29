@@ -1,10 +1,21 @@
 import * as React from 'react';
+import { useTranslation } from 'react-i18next';
 
+import { useScrollRegion } from '@/shared/hooks/use-scroll-region';
 import { cn } from '@/shared/lib/utils';
 
-export function Table({ className, ...props }: React.ComponentProps<'table'>) {
+export function Table({
+  className,
+  regionLabel,
+  ...props
+}: React.ComponentProps<'table'> & {
+  /** Name of the scroll box while the table is wider than it (default "Table, scroll sideways"). */
+  regionLabel?: string;
+}) {
+  const { t } = useTranslation('common');
+  const region = useScrollRegion(regionLabel ?? t('table.scrollRegion'));
   return (
-    <div data-slot="table-container" className="relative w-full overflow-x-auto">
+    <div data-slot="table-container" className="relative w-full overflow-x-auto" {...region}>
       <table
         data-slot="table"
         className={cn('w-full caption-bottom text-sm', className)}
@@ -49,7 +60,8 @@ export function TableRow({ className, ...props }: React.ComponentProps<'tr'>) {
     <tr
       data-slot="table-row"
       className={cn(
-        'border-b transition-colors hover:bg-muted/40 data-[state=selected]:bg-primary/8',
+        // Selected: a light tint (badges and semantic text keep AA on it) plus an inset bar.
+        'border-b transition-colors hover:bg-muted/40 data-[state=selected]:bg-primary/5 data-[state=selected]:shadow-[inset_3px_0_0_var(--primary)]',
         className,
       )}
       {...props}

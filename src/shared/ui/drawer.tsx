@@ -3,6 +3,8 @@ import { Drawer as DrawerPrimitive } from 'vaul';
 
 import { cn } from '@/shared/lib/utils';
 
+import { useFocusReturn } from './focus-return';
+
 /** Bottom drawer for touch screens (vaul): map panels and filters on mobile. */
 export function Drawer(props: React.ComponentProps<typeof DrawerPrimitive.Root>) {
   return <DrawerPrimitive.Root data-slot="drawer" {...props} />;
@@ -14,8 +16,11 @@ export const DrawerClose = DrawerPrimitive.Close;
 export function DrawerContent({
   className,
   children,
+  onOpenAutoFocus,
+  onCloseAutoFocus,
   ...props
 }: React.ComponentProps<typeof DrawerPrimitive.Content>) {
+  const focusReturn = useFocusReturn(onOpenAutoFocus, onCloseAutoFocus);
   return (
     <DrawerPrimitive.Portal>
       <DrawerPrimitive.Overlay className="fixed inset-0 z-50 bg-black/50" />
@@ -28,6 +33,7 @@ export function DrawerContent({
           className,
         )}
         {...props}
+        {...focusReturn}
       >
         <div className="mx-auto mt-3 hidden h-1.5 w-12 shrink-0 rounded-full bg-muted group-data-[vaul-drawer-direction=bottom]/drawer-content:block" />
         {children}

@@ -7,6 +7,11 @@ ignoredBuiltDependencies:
   - core-js
   - esbuild
   - protobufjs
-# Test-only dependency pinned to a release that has been public for several weeks.
 overrides:
+  # Test-only dependency pinned to a release that has been public for several weeks.
   axe-core: 4.14.0
+  # Security fixes of transitive dependencies of @deck.gl/geo-layers → @loaders.gl/3d-tiles
+  # (never bundled: TripsLayer does not use them): fflate unzipSync ZIP64 loop (< 0.7.5) and
+  # image-size ICNS loop (< 2.0.3, via texture-compressor). `pnpm audit --prod` stays clean.
+  fflate@<0.7.5: 0.7.5
+  image-size@<2.0.3: 2.0.4

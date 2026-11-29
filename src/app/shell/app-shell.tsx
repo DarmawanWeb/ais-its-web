@@ -60,11 +60,7 @@ export function AppShell() {
       <RouteProgress />
       <Sidebar />
       <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
-        <SheetContent
-          side="left"
-          className="w-72 gap-0 bg-sidebar p-0"
-          closeLabel={t('actions.close')}
-        >
+        <SheetContent side="left" className="w-72 gap-0 bg-sidebar p-0">
           <SheetTitle className="flex h-14 items-center border-b border-sidebar-border px-4">
             <BrandLogo />
           </SheetTitle>
@@ -90,7 +86,7 @@ export function AppShell() {
           )}
         >
           <div className={cn(fullBleed ? 'h-full' : 'mx-auto w-full max-w-[1600px]')}>
-            {allowed ? <Outlet /> : <ForbiddenState className="py-24" />}
+            {allowed ? <Outlet /> : <ForbiddenState className="py-24" titleAs="h1" />}
           </div>
         </main>
       </div>

@@ -4,7 +4,7 @@ import * as React from 'react';
 import type { DateRange } from 'react-day-picker';
 import { useTranslation } from 'react-i18next';
 
-import { dateFnsLocale, formatDateTime } from '@/shared/lib/format';
+import { formatDateTime } from '@/shared/lib/format';
 import { cn } from '@/shared/lib/utils';
 
 import { Button } from './button';
@@ -28,11 +28,35 @@ export function presetRange(preset: DateRangePreset, now = new Date()): DateRang
   }
 }
 
-/** Converts a range to the `from` / `to` ISO-8601 query parameters of the API (spec §5). */
+function isLocalMidnight(date: Date): boolean {
+  return (
+    date.getHours() === 0 &&
+    date.getMinutes() === 0 &&
+    date.getSeconds() === 0 &&
+    date.getMilliseconds() === 0
+  );
+}
+
+/**
+ * A range whose end is a calendar day (local midnight, as the calendar picks it) ends at the
+ * end of that day, so the last selected day is included; a single-day pick (from = to) covers
+ * that whole day. Ranges with a time of day (presets such as "last 24 h") are kept.
+ */
+export function inclusiveRange(range: DateRange | undefined): DateRange | undefined {
+  if (!range) return undefined;
+  const to = range.to && isLocalMidnight(range.to) ? endOfDay(range.to) : range.to;
+  return { from: range.from, to };
+}
+
+/**
+ * Converts a range to the `from` / `to` ISO-8601 query parameters of the API (spec §5). The end
+ * is inclusive: a date-only `to` becomes the end of that local day (`inclusiveRange`).
+ */
 export function toIsoRange(range: DateRange | undefined): { from?: string; to?: string } {
+  const inclusive = inclusiveRange(range);
   return {
-    ...(range?.from ? { from: range.from.toISOString() } : {}),
-    ...(range?.to ? { to: range.to.toISOString() } : {}),
+    ...(inclusive?.from ? { from: inclusive.from.toISOString() } : {}),
+    ...(inclusive?.to ? { to: inclusive.to.toISOString() } : {}),
   };
 }
 
@@ -42,7 +66,10 @@ export interface DateRangePickerProps {
   presets?: readonly DateRangePreset[];
   className?: string;
   disabled?: boolean;
-  /** Accessible label of the trigger button. */
+  /**
+   * What the range filters ("Waktu kejadian"). It prefixes the trigger's accessible name as
+   * visually hidden text, so the name still contains the visible range (WCAG 2.5.3).
+   */
   label?: string;
 }
 
@@ -69,14 +96,14 @@ export function DateRangePicker({
         <Button
           variant="outline"
           disabled={disabled}
-          aria-label={label ?? t('dateRange.placeholder')}
           className={cn(
             'justify-start gap-2 text-left font-normal',
             !value?.from && 'text-muted-foreground',
             className,
           )}
         >
-          <CalendarIcon className="size-4" />
+          <CalendarIcon className="size-4" aria-hidden />
+          {label && <span className="sr-only">{label}: </span>}
           <span className="truncate tabular-nums">{text}</span>
         </Button>
       </PopoverTrigger>
@@ -104,9 +131,9 @@ export function DateRangePicker({
             mode="range"
             numberOfMonths={2}
             selected={value}
-            onSelect={onChange}
+            // Picked days are whole days: the end day is included (end of that local day).
+            onSelect={(next) => onChange(inclusiveRange(next))}
             defaultMonth={value?.from}
-            locale={dateFnsLocale(i18n.language)}
           />
         </div>
       </PopoverContent>

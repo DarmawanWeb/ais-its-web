@@ -133,7 +133,7 @@ export function CommandPalette() {
       description={t('command.description')}
       onCloseAutoFocus={(event) => {
         // After a selection (navigation) or when the palette was opened with Ctrl/Cmd+K from
-        // nowhere, focus the content area; otherwise Radix returns focus to the opener.
+        // nowhere, focus the content area; otherwise DialogContent returns focus to the opener.
         const toPage = selected.current || !opener?.isConnected || opener === document.body;
         selected.current = false;
         if (!toPage) return;

@@ -1,7 +1,8 @@
 #!/bin/sh
 # Smoke test of a running ais-its-web container: health, SPA fallback, security and cache
-# headers, and the MIME type of the MapLibre worker (module workers refuse non-JavaScript
-# types under "X-Content-Type-Options: nosniff").
+# headers (a CSP generated from the configured origins, no scheme wildcards), and the MIME
+# type of the MapLibre worker (module workers refuse non-JavaScript types under
+# "X-Content-Type-Options: nosniff").
 #
 #   docker run -d --name web -p 8080:8080 ais-its-web
 #   docker/smoke-test.sh web http://localhost:8080
@@ -30,7 +31,18 @@ done
 [ "$(status /dashboard)" = 200 ] || fail "SPA fallback for /dashboard"
 [ "$(header /index.html cache-control)" = "no-cache" ] || fail "index.html must be no-cache"
 [ "$(header /config.js cache-control)" = "no-store" ] || fail "config.js must be no-store"
-[ -n "$(header / content-security-policy)" ] || fail "Content-Security-Policy header missing"
+csp="$(header / content-security-policy)"
+[ -n "$csp" ] || fail "Content-Security-Policy header missing"
+case " $csp" in
+  *" https:;"* | *" https: "* | *" wss: "* | *" ws: "* | *" ws:;"* | *" wss:;"*)
+    fail "CSP allows every host of a scheme: $csp" ;;
+esac
+case "$csp" in
+  *"connect-src 'self' data: blob:"*) ;;
+  *) fail "CSP connect-src is not generated from the configured origins: $csp" ;;
+esac
+[ "$(header /assets/missing-asset.js content-security-policy)" = "$csp" ] ||
+  fail "every location must send the same CSP"
 [ "$(header / x-content-type-options)" = "nosniff" ] || fail "nosniff header missing"
 [ "$(status /api/v2/me)" = 404 ] || fail "/api must not be answered by the SPA"
 

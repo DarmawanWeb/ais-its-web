@@ -1,7 +1,14 @@
 import type { BBox } from '@darmawanweb/ais-its-contracts/domain';
 import type { CiiUpdatedV1 } from '@darmawanweb/ais-its-contracts/events';
 import type { RealtimeAlert } from '@darmawanweb/ais-its-contracts/realtime';
-import { useCallback, useEffect, useEffectEvent, useMemo, useSyncExternalStore } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import { useShallow } from 'zustand/react/shallow';
 
 import { throttle } from '@/shared/lib/utils';
@@ -65,16 +72,27 @@ export function useViewportPositions(
   bbox: BBox | null | undefined,
   zoom: number,
   options: { throttleMs?: number; seed?: boolean } = {},
-): { vessels: readonly VesselLiveRecord[]; status: RealtimeConnectionState['status'] } {
+): {
+  vessels: readonly VesselLiveRecord[];
+  status: RealtimeConnectionState['status'];
+  /** The REST seed of this viewport hit a service limit: more vessels exist than are drawn. */
+  truncated: boolean;
+} {
   const { throttleMs = 500, seed = true } = options;
   const stableBbox = useStableBBox(bbox);
   const roundedZoom = Math.round(zoom * 2) / 2;
+  const [truncated, setTruncated] = useState(false);
 
   useEffect(() => {
     if (!stableBbox) return;
     realtime.setViewport(stableBbox, roundedZoom);
     const controller = new AbortController();
-    if (seed) void seedViewport(realtime.vessels, stableBbox, controller.signal);
+    if (seed) {
+      void seedViewport(realtime.vessels, stableBbox, controller.signal).then((result) => {
+        if (controller.signal.aborted) return;
+        setTruncated(!!(result.positions?.truncated || result.safety?.truncated));
+      });
+    }
     return () => controller.abort();
   }, [stableBbox, roundedZoom, seed]);
 
@@ -82,7 +100,7 @@ export function useViewportPositions(
 
   const vessels = useVesselSnapshot({ bbox: stableBbox, throttleMs });
   const status = useRealtimeConnectionStore((s) => s.status);
-  return { vessels, status };
+  return { vessels, status, truncated };
 }
 
 /** Live position and safety state of one vessel (joins `vessel:<mmsi>` while mounted). */

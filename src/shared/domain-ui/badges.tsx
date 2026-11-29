@@ -16,20 +16,13 @@ import { useTranslation } from 'react-i18next';
 
 import { currentLanguage } from '@/shared/i18n';
 import { cn } from '@/shared/lib/utils';
+import { gradeClassName } from '@/shared/theme/grade';
 import { Badge } from '@/shared/ui/badge';
 
 function useLocale(): 'id' | 'en' {
   const { i18n } = useTranslation();
   return i18n.language === 'en' ? 'en' : currentLanguage();
 }
-
-const GRADE_CLASSES: Record<CiiGrade, string> = {
-  A: 'bg-grade-a',
-  B: 'bg-grade-b',
-  C: 'bg-grade-c',
-  D: 'bg-grade-d',
-  E: 'bg-grade-e',
-};
 
 /** CII rating grade A–E with the IMO colour scale. */
 export function CiiGradeBadge({
@@ -40,12 +33,19 @@ export function CiiGradeBadge({
 }: {
   grade: CiiGrade | null | undefined;
   showLabel?: boolean;
-  size?: 'sm' | 'md' | 'lg';
+  /** `xl` is the headline grade of a vessel page. */
+  size?: 'sm' | 'md' | 'lg' | 'xl';
   className?: string;
 }) {
   const { t } = useTranslation();
   const locale = useLocale();
-  if (!grade) return <span className="text-muted-foreground">—</span>;
+  if (!grade) {
+    return (
+      <span className={cn('text-muted-foreground', className)}>
+        —<span className="sr-only">{t('domain.ciiGradeNone')}</span>
+      </span>
+    );
+  }
   const label = CII_GRADE_LABELS[grade][locale];
   return (
     <span
@@ -55,11 +55,12 @@ export function CiiGradeBadge({
       <span
         aria-label={t('domain.ciiGrade', { grade })}
         className={cn(
-          'inline-flex items-center justify-center rounded-md font-bold text-white shadow-xs ring-1 ring-black/10 ring-inset',
-          GRADE_CLASSES[grade],
+          'inline-flex shrink-0 items-center justify-center rounded-md font-bold shadow-xs ring-1 ring-black/10 ring-inset',
+          gradeClassName(grade),
           size === 'sm' && 'size-5 text-[11px]',
           size === 'md' && 'size-7 text-sm',
           size === 'lg' && 'size-11 text-xl',
+          size === 'xl' && 'size-16 rounded-xl text-3xl',
         )}
       >
         {grade}
@@ -128,14 +129,18 @@ export function SeverityBadge({
   );
 }
 
-const RISK_VARIANT: Record<CollisionRisk, 'muted' | 'info' | 'warning' | 'danger'> = {
-  none: 'muted',
-  low: 'info',
-  medium: 'warning',
-  high: 'danger',
-};
+const RISK_VARIANT: Record<CollisionRisk, 'muted' | 'info' | 'collisionMedium' | 'collisionHigh'> =
+  {
+    none: 'muted',
+    low: 'info',
+    medium: 'collisionMedium',
+    high: 'collisionHigh',
+  };
 
-/** Collision risk band from CPA/TCPA. */
+/**
+ * Collision risk band from CPA/TCPA. Medium and high use the colours and line styles of the
+ * map rings and the band legend (pink dashed, magenta solid), never the EWS red/amber.
+ */
 export function CollisionRiskBadge({
   risk,
   className,
@@ -145,8 +150,18 @@ export function CollisionRiskBadge({
 }) {
   const locale = useLocale();
   if (!risk) return <span className="text-muted-foreground">—</span>;
+  const ring = risk === 'high' || risk === 'medium';
   return (
     <Badge variant={RISK_VARIANT[risk]} className={className}>
+      {ring && (
+        <span
+          aria-hidden
+          className={cn(
+            'size-2.5 shrink-0 rounded-full border-current',
+            risk === 'high' ? 'border-[2.5px]' : 'border-[1.5px] border-dashed',
+          )}
+        />
+      )}
       {COLLISION_RISK_LABELS[risk][locale]}
     </Badge>
   );

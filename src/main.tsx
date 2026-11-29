@@ -1,3 +1,5 @@
+// First: configures zod before any module parses a schema (CSP-safe, no eval probe).
+import './shared/lib/zod-setup';
 import '@fontsource-variable/inter';
 import '@fontsource-variable/jetbrains-mono';
 import './styles/globals.css';

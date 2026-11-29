@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { useMediaQuery } from '@/shared/hooks/use-media-query';
 import { cn } from '@/shared/lib/utils';
 import { Button } from '@/shared/ui/button';
-import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from '@/shared/ui/drawer';
+import { Drawer, DrawerClose, DrawerContent, DrawerTitle } from '@/shared/ui/drawer';
 
 export interface MapPageLayoutProps {
   /**
@@ -71,9 +71,15 @@ export function MapPageLayout({
         )}
       </div>
       {showSide && desktop && (
-        <aside className="relative z-10 flex w-[400px] shrink-0 flex-col border-l bg-surface">
+        <aside
+          aria-label={typeof sidePanelTitle === 'string' ? sidePanelTitle : undefined}
+          aria-labelledby={typeof sidePanelTitle === 'string' ? undefined : 'map-side-panel-title'}
+          className="relative z-10 flex w-[400px] shrink-0 flex-col border-l bg-surface"
+        >
           <div className="flex items-center justify-between gap-2 border-b px-4 py-3">
-            <div className="min-w-0 truncate font-semibold">{sidePanelTitle}</div>
+            <div id="map-side-panel-title" className="min-w-0 truncate font-semibold">
+              {sidePanelTitle}
+            </div>
             <Button
               variant="ghost"
               size="icon-sm"
@@ -88,9 +94,16 @@ export function MapPageLayout({
       )}
       {!desktop && sidePanel && (
         <Drawer open={sidePanelOpen} onOpenChange={onSidePanelOpenChange}>
-          <DrawerContent>
-            <DrawerTitle className="px-4 pt-2">{sidePanelTitle}</DrawerTitle>
-            <DrawerDescription className="sr-only">{sidePanelTitle}</DrawerDescription>
+          {/* No description: the title names the panel (announcing it twice helps nobody). */}
+          <DrawerContent aria-describedby={undefined}>
+            <div className="flex items-center justify-between gap-2 px-4 pt-2">
+              <DrawerTitle className="min-w-0 truncate">{sidePanelTitle}</DrawerTitle>
+              <DrawerClose asChild>
+                <Button variant="ghost" size="icon-sm" aria-label={t('actions.close')}>
+                  <X />
+                </Button>
+              </DrawerClose>
+            </div>
             <div className="max-h-[70vh] overflow-y-auto">{sidePanel}</div>
           </DrawerContent>
         </Drawer>

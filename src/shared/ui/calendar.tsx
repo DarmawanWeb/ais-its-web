@@ -1,23 +1,32 @@
 import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
 import * as React from 'react';
 import { DayPicker, getDefaultClassNames, type DayButton } from 'react-day-picker';
+import { enUS, id } from 'react-day-picker/locale';
+import { useTranslation } from 'react-i18next';
 
 import { cn } from '@/shared/lib/utils';
 
 import { buttonVariants } from './button';
 
-/** Calendar (react-day-picker 9) styled with the design tokens. */
+/**
+ * Calendar (react-day-picker 9) styled with the design tokens. Dates and the accessible labels
+ * of its buttons ("Ke bulan berikutnya", "Hari ini, …") follow the UI language: the DayPicker
+ * locales extend the date-fns ones with translated labels.
+ */
 export function Calendar({
   className,
   classNames,
   showOutsideDays = true,
   components,
+  locale,
   ...props
 }: React.ComponentProps<typeof DayPicker>) {
+  const { i18n } = useTranslation();
   const defaults = getDefaultClassNames();
   return (
     <DayPicker
       showOutsideDays={showOutsideDays}
+      locale={locale ?? (i18n.language === 'en' ? enUS : id)}
       className={cn('bg-transparent p-3 [--cell-size:--spacing(8)]', className)}
       classNames={{
         root: cn('w-fit', defaults.root),
@@ -110,7 +119,7 @@ function CalendarDayButton({
       data-range-middle={modifiers.range_middle}
       className={cn(
         buttonVariants({ variant: 'ghost' }),
-        'flex aspect-square size-auto w-full min-w-(--cell-size) flex-col gap-1 leading-none font-normal tabular-nums group-data-[focused=true]/day:relative group-data-[focused=true]/day:z-10 group-data-[focused=true]/day:border-ring group-data-[focused=true]/day:ring-[3px] group-data-[focused=true]/day:ring-ring/50 data-[range-end=true]:rounded-md data-[range-end=true]:bg-primary data-[range-end=true]:text-primary-foreground data-[range-middle=true]:rounded-none data-[range-middle=true]:bg-accent data-[range-middle=true]:text-accent-foreground data-[range-start=true]:rounded-md data-[range-start=true]:bg-primary data-[range-start=true]:text-primary-foreground data-[selected-single=true]:bg-primary data-[selected-single=true]:text-primary-foreground',
+        'flex aspect-square size-auto w-full min-w-(--cell-size) flex-col gap-1 leading-none font-normal tabular-nums group-data-[focused=true]/day:relative group-data-[focused=true]/day:z-10 group-data-[focused=true]/day:border-ring group-data-[focused=true]/day:ring-[3px] group-data-[focused=true]/day:ring-ring data-[range-end=true]:rounded-md data-[range-end=true]:bg-primary data-[range-end=true]:text-primary-foreground data-[range-middle=true]:rounded-none data-[range-middle=true]:bg-accent data-[range-middle=true]:text-accent-foreground data-[range-start=true]:rounded-md data-[range-start=true]:bg-primary data-[range-start=true]:text-primary-foreground data-[selected-single=true]:bg-primary data-[selected-single=true]:text-primary-foreground',
         className,
       )}
       {...props}

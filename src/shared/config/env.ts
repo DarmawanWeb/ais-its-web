@@ -1,3 +1,6 @@
+// First: zod's CSP-safe mode, before the config schema below parses at module load.
+import '@/shared/lib/zod-setup';
+
 import * as z from 'zod';
 
 /**

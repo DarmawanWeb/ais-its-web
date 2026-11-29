@@ -24,7 +24,7 @@ export function DataTableColumnHeader<TData, TValue>({
       type="button"
       onClick={column.getToggleSortingHandler()}
       className={cn(
-        '-ml-1.5 inline-flex cursor-pointer items-center gap-1 rounded px-1.5 py-1 tracking-wide uppercase hover:bg-accent hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none',
+        '-ml-1.5 inline-flex cursor-pointer items-center gap-1 rounded px-1.5 py-1 tracking-wide uppercase hover:bg-accent hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none',
         sorted && 'text-foreground',
         className,
       )}

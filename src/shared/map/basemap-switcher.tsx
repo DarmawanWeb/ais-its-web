@@ -26,7 +26,7 @@ export function BasemapSwitcher({ className }: { className?: string }) {
           aria-label={t('map.basemap')}
           title={t('map.basemap')}
           className={cn(
-            'glass-panel absolute right-2.5 bottom-9 z-10 flex size-9 cursor-pointer items-center justify-center rounded-lg border text-foreground shadow-elevated transition-colors hover:text-primary focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none',
+            'glass-panel absolute right-2.5 bottom-9 z-10 flex size-9 cursor-pointer items-center justify-center rounded-lg border text-foreground shadow-elevated transition-colors hover:text-primary focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none',
             className,
           )}
         >
