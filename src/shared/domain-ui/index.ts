@@ -17,5 +17,5 @@ export { PageHeader, type PageHeaderProps } from './page-header';
 export { Section, type SectionProps } from './section';
 export { SplashScreen } from './splash-screen';
 export { StatCard, type StatCardProps } from './stat-card';
-export { CoordinateText, MmsiText, UnitValue, type Unit } from './values';
+export { CoordinateText, DurationText, MmsiText, UnitValue, type Unit } from './values';
 export { LanguageToggle, ThemeToggle } from './preference-toggles';

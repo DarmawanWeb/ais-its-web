@@ -46,6 +46,18 @@ function pipelineDistanceM(lon, lat) {
 
 const vessel = (mmsi) => VESSELS.find(([m]) => m === mmsi);
 
+/** `SafetyVesselIdentityDto` (FLEET projection), `null` for an unregistered MMSI. */
+function identityOf(mmsi) {
+  const found = vessel(mmsi);
+  return found ? { id: vesselId(mmsi), name: found[1], typeCode: found[2] } : null;
+}
+
+/** Vessel label of the localizable texts: `<name> (MMSI <mmsi>)` or `MMSI <mmsi>`. */
+function labelOf(mmsi) {
+  const found = vessel(mmsi);
+  return found ? `${found[1]} (MMSI ${mmsi})` : `MMSI ${mmsi}`;
+}
+
 /** Vessels the safety service predicts at anchor (the only ones the EWS rule rates). */
 const ANCHORED = new Set([525005223, 525019003]);
 /** Current collision states: [mmsiA, mmsiB, risk, cpaNm, tcpaMin]. */
@@ -66,7 +78,7 @@ function ewsOf(mmsi, lon, lat) {
 /** `SafetyVesselStateDto[]` of every demo vessel. */
 export function safetyStates() {
   const time = nowIso();
-  return VESSELS.map(([mmsi, name, , lat, lon, hdg, sog]) => {
+  return VESSELS.map(([mmsi, name, typeCode, lat, lon, hdg, sog]) => {
     const { ewsStatus, distance } = ewsOf(mmsi, lon, lat);
     const pair = LIVE_PAIRS.find(([a, b]) => a === mmsi || b === mmsi);
     const anchored = ANCHORED.has(mmsi);
@@ -84,12 +96,13 @@ export function safetyStates() {
       ewsStatus,
       pipelineDistanceM: distance,
       nearestPipelineZoneId: PIPELINE_ZONE_ID,
+      nearestPipeline: { id: PIPELINE_ZONE_ID, code: 'PGB-01', name: 'Pipa Gas Batam' },
       collisionRisk: pair ? pair[2] : 'none',
       closestEncounter: pair
         ? { otherMmsi: pair[0] === mmsi ? pair[1] : pair[0], cpaNm: pair[3], tcpaMin: pair[4] }
         : null,
       methodIds: ['ews.pipeline_distance_status', 'collision.cpa_tcpa'],
-      vessel: { id: vesselId(mmsi), name },
+      vessel: { id: vesselId(mmsi), name, typeCode },
       updatedAt: time,
     };
   });
@@ -172,6 +185,12 @@ function buildEncounter([suffix, mmsiA, mmsiB, endAgo, duration, minCpa, endTcpa
         a: { mmsi: mmsiA, time, lat: la, lon: oa, sog: sogA, cog: cogA },
         b: { mmsi: mmsiB, time, lat: lb, lon: ob, sog: sogB, cog: cogB },
       },
+      // Both reports dead-reckoned to TCPA (constant SOG/COG, method collision.cpa_tcpa).
+      cpaPositions: (() => {
+        const [cpaLatA, cpaLonA] = dead([la, oa], cogA, sogA, tcpaMin);
+        const [cpaLatB, cpaLonB] = dead([lb, ob], cogB, sogB, tcpaMin);
+        return { a: { lat: cpaLatA, lon: cpaLonA }, b: { lat: cpaLatB, lon: cpaLonB } };
+      })(),
     });
   }
   const order = ['none', 'low', 'medium', 'high'];
@@ -179,10 +198,24 @@ function buildEncounter([suffix, mmsiA, mmsiB, endAgo, duration, minCpa, endTcpa
     (peak, s) => (order.indexOf(s.risk) > order.indexOf(peak) ? s.risk : peak),
     'none',
   );
+  const minCpaNm = Math.min(...history.map((s) => s.cpaNm));
   return {
     encounterId: `0192f0c8-7d3a-7c2e-9a1e-00000000${suffix}`,
     mmsiA,
     mmsiB,
+    vesselA: identityOf(mmsiA),
+    vesselB: identityOf(mmsiB),
+    // safety 0.2 "Localizable texts": the encounter's sentence.
+    messageKey: 'safety.collision.encounter',
+    messageParams: {
+      vesselA: labelOf(mmsiA),
+      mmsiA,
+      vesselB: labelOf(mmsiB),
+      mmsiB,
+      peakRisk,
+      minCpaM: Math.round(minCpaNm * 1852),
+      minCpaNm: Math.round(minCpaNm * 100) / 100,
+    },
     startedAt: history[0].time,
     lastSampleAt: history.at(-1).time,
     peakRisk,
@@ -219,6 +252,8 @@ function buildEvents() {
       status,
       mmsi,
       relatedMmsi: null,
+      vessel: identityOf(mmsi),
+      relatedVessel: null,
       zoneId: PIPELINE_ZONE_ID,
       lat,
       lon,
@@ -238,7 +273,15 @@ function buildEvents() {
       openedAt: at(minutesAgo),
       lastSeenAt: at(resolvedAgo ?? 1),
       resolvedAt: resolvedAgo === null ? null : at(resolvedAgo),
-      resolution: resolvedAgo === null ? null : { reason: 'cleared', pipelineDistanceM: 1980 },
+      resolution:
+        resolvedAgo === null
+          ? null
+          : {
+              reason: 'safe: not at anchor within the warning distance',
+              pipelineDistanceM: 1980,
+              messageKey: 'safety.ews.resolved_safe',
+              messageParams: {},
+            },
     };
   };
   const collision = (suffix, encounter, severity, status) => {
@@ -254,6 +297,8 @@ function buildEvents() {
       status,
       mmsi: encounter.mmsiA,
       relatedMmsi: encounter.mmsiB,
+      vessel: identityOf(encounter.mmsiA),
+      relatedVessel: identityOf(encounter.mmsiB),
       zoneId: null,
       lat: last.positions.a.lat,
       lon: last.positions.a.lon,
@@ -272,7 +317,17 @@ function buildEvents() {
       openedAt: encounter.startedAt,
       lastSeenAt: encounter.lastSampleAt,
       resolvedAt: status === 'resolved' ? encounter.lastSampleAt : null,
-      resolution: status === 'resolved' ? { reason: 'cleared' } : null,
+      resolution:
+        status === 'resolved'
+          ? {
+              reason: 'risk low (CPA 1.02 nm, TCPA 11.8 min)',
+              risk: 'low',
+              cpaNm: 1.02,
+              tcpaMin: 11.8,
+              messageKey: 'safety.collision.resolved_risk',
+              messageParams: { risk: 'low', cpaM: 1889, cpaNm: 1.02, tcpaMin: 11.8 },
+            }
+          : null,
     };
   };
   const list = encounters();
@@ -449,7 +504,15 @@ export const routes = [
       const risks = q.get('risk')?.split(',') ?? null;
       const mmsi = q.get('mmsi') ? Number(q.get('mmsi')) : null;
       const id = q.get('encounterId');
+      // safety 0.2 `active`: the latest sample (whole encounter, not the range) has a band above
+      // none and is at most 180 s old (the mock's event clock is the wall clock; one per pair).
+      const active = q.get('active') === null ? null : q.get('active') === 'true';
+      const isActive = (encounter) => {
+        const last = encounter.history.at(-1);
+        return !!last && last.risk !== 'none' && Date.now() - Date.parse(last.time) <= 180_000;
+      };
       const items = encounters()
+        .filter((encounter) => active === null || isActive(encounter) === active)
         .map((encounter) => {
           const history = encounter.history.filter(
             (s) => Date.parse(s.time) >= from && Date.parse(s.time) <= to,

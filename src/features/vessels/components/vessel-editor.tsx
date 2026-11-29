@@ -480,7 +480,10 @@ export function VesselEditor({
           </div>
         </div>
 
-        <aside className="grid content-start gap-4 lg:sticky lg:top-4 lg:self-start">
+        <aside
+          aria-labelledby="vessel-photo-title"
+          className="grid content-start gap-4 lg:sticky lg:top-4 lg:self-start"
+        >
           <section
             aria-labelledby="vessel-photo-title"
             className="rounded-xl border bg-surface p-4 shadow-xs"

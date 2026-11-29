@@ -1,5 +1,4 @@
 import {
-  alertTypeLabel,
   ALERT_SEVERITY_LABELS,
   isZoneKind,
   SURVEILLANCE_EVENT_STATUS_LABELS,
@@ -51,6 +50,7 @@ import { BreakdownBars, TypeTrendChart } from '../components/overview-charts';
 import { SurveillanceNav } from '../components/surveillance-nav';
 import { configValueText } from '../hooks/use-detector';
 import { useSurveillanceLive } from '../hooks/use-surveillance-live';
+import { useSurveillanceTypeName } from '../hooks/use-type-name';
 import type { SurveillanceEvent } from '../lib/dto';
 import { exportFileName, toCsvRows } from '../lib/export';
 import { RANGE_PRESETS, type RangePreset, rangeStart } from '../lib/filters';
@@ -118,6 +118,7 @@ const KEY_CONFIG: Record<string, { key: string; unit?: ConfigUnit }[]> = {
 export function OverviewPage() {
   const { t, i18n } = useTranslation('surveillance');
   const locale = i18n.language === 'en' ? 'en' : 'id';
+  const typeName = useSurveillanceTypeName();
   useSurveillanceLive();
   const [search, setSearch] = useSearchParams();
   const rangeParam = search.get('range');
@@ -162,7 +163,7 @@ export function OverviewPage() {
   const configText = (value: unknown, unit: ConfigUnit | undefined): string => {
     const number = typeof value === 'number' ? value : Number.NaN;
     if (!Number.isNaN(number)) {
-      if (unit === 'min') return t('duration.minutes', { count: number });
+      if (unit === 'min') return t('common:domain.duration.minutes', { count: number });
       return `${formatNumber(number, i18n.language, { maximumFractionDigits: 1 })}${unit ? ` ${unit}` : ''}`;
     }
     const items = Array.isArray(value) ? value : String(configValueText(value)).split(',');
@@ -214,7 +215,7 @@ export function OverviewPage() {
                       { header: t('csv.from'), value: (row) => row.from },
                       { header: t('csv.to'), value: (row) => row.to },
                       ...SURVEILLANCE_TYPES.map((type) => ({
-                        header: alertTypeLabel(type, locale),
+                        header: typeName(type),
                         value: (row: SeriesRow) => row[type],
                       })),
                       { header: t('csv.total'), value: (row) => row.total },
@@ -342,7 +343,7 @@ export function OverviewPage() {
                     >
                       <Icon className="size-4" style={{ color: TYPE_COLOR[type] }} />
                     </span>
-                    {alertTypeLabel(type, locale)}
+                    {typeName(type)}
                   </span>
                   {path && (
                     <ArrowUpRight
@@ -373,7 +374,7 @@ export function OverviewPage() {
                 {path ? (
                   <Link
                     to={path}
-                    className="group block rounded-xl border bg-muted/20 p-3 transition-colors hover:border-primary/40 hover:bg-primary/5 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+                    className="group block rounded-xl border bg-muted/20 p-3 transition-colors hover:border-primary/40 hover:bg-primary/5 focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none"
                   >
                     {body}
                   </Link>
@@ -419,7 +420,7 @@ export function OverviewPage() {
                     <button
                       type="button"
                       onClick={() => setSelected(event)}
-                      className="flex w-full cursor-pointer items-center gap-3 rounded-lg px-2 py-2.5 text-left transition-colors hover:bg-muted/50 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+                      className="flex w-full cursor-pointer items-center gap-3 rounded-lg px-2 py-2.5 text-left transition-colors hover:bg-muted/50 focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none"
                     >
                       <span
                         className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted"
@@ -472,9 +473,7 @@ export function OverviewPage() {
                     <div className="flex items-center justify-between gap-2">
                       <span className="flex items-center gap-2 text-sm font-medium">
                         <Cpu className="size-4 text-muted-foreground" aria-hidden />
-                        {isSurveillanceType(detector.id)
-                          ? alertTypeLabel(detector.id, locale)
-                          : detector.id}
+                        {isSurveillanceType(detector.id) ? typeName(detector.id) : detector.id}
                       </span>
                       <Badge variant={detector.enabled ? 'success' : 'muted'}>
                         {detector.enabled ? t('overview.enabled') : t('overview.disabled')}

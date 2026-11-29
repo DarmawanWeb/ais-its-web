@@ -39,8 +39,9 @@
     "type": "Tipe alert",
     "allTypes": "Semua tipe",
     "mmsi": "MMSI kapal",
-    "mmsiPlaceholder": "MMSI kapal…",
-    "range": "Rentang waktu kejadian"
+    "mmsiPlaceholder": "MMSI 9 digit…",
+    "range": "Rentang waktu kejadian",
+    "mmsiHint": "Masukkan 9 digit MMSI; filter diterapkan setelah MMSI lengkap."
   },
   "table": {
     "severity": "Tingkat",
@@ -159,6 +160,7 @@
   "bell": {
     "label": "Alert",
     "labelCount": "Alert, {{count}} terbuka",
+    "labelUnread": "Alert, {{count}} belum dibaca",
     "title": "Alert terbaru",
     "openSummary": "{{count}} alert terbuka",
     "summaryUnavailable": "Jumlah alert belum tersedia",
@@ -168,7 +170,9 @@
     "listUnavailable": "Daftar alert belum dapat dimuat.",
     "empty": "Belum ada alert",
     "emptyHint": "Alert realtime dari detektor keselamatan dan pengawasan akan tampil di sini.",
-    "view": "Lihat"
+    "view": "Lihat",
+    "moreUnread_other": "{{count}} alert belum dibaca lainnya tidak tampil di sini",
+    "markAllRead": "Tandai semua dibaca"
   },
   "commands": {
     "openCritical": "Buka alert kritis"
@@ -178,5 +182,72 @@
     "validationDetail": "Periksa rentang waktu dan MMSI pada filter, lalu coba lagi.",
     "notFound": "Alert tidak ditemukan",
     "notFoundDetail": "Alert ini tidak ada atau tidak termasuk cakupan organisasi Anda."
+  },
+  "resolution": {
+    "title": "Penyelesaian",
+    "byDetector": "Selesai otomatis oleh detektor",
+    "byUser": "Diselesaikan oleh {{who}}",
+    "conditionEnded": "Kondisi berakhir",
+    "resolvedAt": "Diselesaikan",
+    "reason": "Alasan",
+    "originalText": "Teks asli detektor (bahasa Inggris)",
+    "noReason": "Detektor tidak menyertakan alasan.",
+    "auto": "Otomatis",
+    "autoHint": "Diselesaikan detektor: {{reason}}",
+    "autoHintNoReason": "Diselesaikan oleh detektor",
+    "justResolved": "Baru selesai",
+    "notAvailable": "t/a",
+    "toast": "Alert selesai: {{title}}",
+    "announce": "Alert selesai: {{title}}",
+    "reasons": {
+      "safety": {
+        "ews": {
+          "resolved_safe": "aman: tidak lagi diprediksi berlabuh jangkar dalam jarak peringatan",
+          "resolved_other_pipeline": "pipa lain lebih dekat",
+          "resolved_zone_deleted": "zona pipa dihapus",
+          "resolved_zone_inactive": "zona tidak lagi menjadi pipa aktif",
+          "resolved_zone_private": "zona pipa bersifat privat milik organisasi lain",
+          "escalated": "tingkatnya dinaikkan, diteruskan sebagai alert baru",
+          "superseded": "digantikan kejadian lain dengan kunci yang sama"
+        },
+        "collision": {
+          "resolved_risk": "risiko {{risk}} (CPA {{cpaNm}} nm, TCPA {{tcpaMin}} menit)",
+          "resolved_pair_lost": "pasangan keluar dari radius pencarian, berhenti melapor atau dikecualikan",
+          "resolved_excluded": "kapal {{mmsi}} dikecualikan ({{exclusion}})",
+          "resolved_no_risk": "tidak ada risiko tubrukan",
+          "resolved_stale": "tidak dievaluasi selama {{maxAgeS}} detik",
+          "resolved_not_evaluated": "pasangan tidak lagi dievaluasi",
+          "escalated": "tingkatnya dinaikkan, diteruskan sebagai alert baru",
+          "superseded": "digantikan kejadian lain dengan kunci yang sama"
+        }
+      },
+      "surveillance": {
+        "escalated": "tingkatnya dinaikkan, diteruskan sebagai alert baru",
+        "ais_resumed": "laporan AIS kembali diterima",
+        "navstatus_consistent": "status navigasi kembali sesuai dengan gerak kapal",
+        "left_zone": "kapal keluar dari zona",
+        "loitering_ended": "pola loitering berakhir",
+        "analysis_negative": "analisis berikutnya tidak lagi positif",
+        "pair_separated": "pasangan tidak lagi teramati berdampingan",
+        "zone_deleted": "zona dihapus",
+        "zone_no_longer_alerts": "zona tidak lagi memicu alert saat dimasuki",
+        "legacy_import": "diimpor dari MVP sebagai kejadian yang sudah berakhir"
+      }
+    },
+    "values": {
+      "risk": {
+        "none": "tidak ada",
+        "low": "rendah",
+        "medium": "sedang",
+        "high": "tinggi"
+      },
+      "exclusion": {
+        "predicted_at_anchor": "diprediksi berlabuh jangkar",
+        "stationary_navstatus": "status navigasi diam",
+        "sog_unavailable": "SOG tidak tersedia",
+        "cog_unavailable": "COG tidak tersedia",
+        "slow": "terlalu lambat"
+      }
+    }
   }
 }

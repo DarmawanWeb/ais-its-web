@@ -38,7 +38,7 @@ test.describe('fleet: vessels', () => {
     await login(page, USERS.manager);
     await page
       .getByRole('navigation', { name: 'Navigasi utama' })
-      .getByRole('link', { name: 'Kapal' })
+      .getByRole('link', { name: 'Kapal', exact: true })
       .click();
     await expect(page.getByRole('heading', { level: 1, name: 'Kapal' })).toBeVisible();
     const table = page.getByRole('table', { name: 'Daftar kapal' });
@@ -141,6 +141,22 @@ test.describe('fleet: vessels', () => {
     await expect(page.getByRole('tab', { name: 'CII' })).toHaveCount(0);
     await page.goto('/vessels/563012345/edit');
     await expect(page.getByText('Kapal ini milik organisasi lain')).toBeVisible();
+  });
+
+  test('a platform administrator without an own fleet gets consistent figures and the registry', async ({
+    page,
+  }) => {
+    await login(page, USERS.admin);
+    await page.goto('/vessels');
+    // The platform organization has no vessels: every tile counts that scope, CII D/E too.
+    await expect(page.getByText('Organisasi aktif belum memiliki kapal')).toBeVisible();
+    await expect(page.getByText('Tidak beroperasi (laid up)')).toBeVisible();
+    await expect(page.getByText('Peringkat D/E tahun ini')).toBeVisible();
+    await page.getByRole('button', { name: 'Lihat semua kapal' }).click();
+    await expect(page).toHaveURL(/scope=all/);
+    await expect(page.getByText('Semua organisasi, peringkat D/E tahun ini')).toBeVisible();
+    const table = page.getByRole('table', { name: 'Daftar kapal' });
+    await expect(table.getByText('KM Bahari Nusantara')).toBeVisible();
   });
 
   for (const theme of ['dark', 'light'] as const) {

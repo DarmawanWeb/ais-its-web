@@ -10,6 +10,8 @@ import id from './i18n/id.json';
 export const feature = defineFeature({
   id: 'surveillance',
   i18n: { id, en },
+  // Breadcrumbs and document titles use the detector's short name (`nav.*`, same as the sidebar
+  // and the tabs); only a page's h1 adds a qualifier.
   routes: [
     {
       // The overview's nav entry matches exactly (`end`), so it is not active on every
@@ -26,7 +28,7 @@ export const feature = defineFeature({
     },
     {
       path: 'surveillance/transhipment',
-      handle: { titleKey: 'surveillance:transhipment.title', permission: 'surveillance:read' },
+      handle: { titleKey: 'surveillance:nav.transhipment', permission: 'surveillance:read' },
       lazy: lazyPage(() => import('./pages/transhipment-page'), 'TranshipmentPage'),
     },
     {
@@ -39,17 +41,17 @@ export const feature = defineFeature({
     },
     {
       path: 'surveillance/fishing',
-      handle: { titleKey: 'surveillance:fishing.title', permission: 'surveillance:read' },
+      handle: { titleKey: 'surveillance:nav.fishing', permission: 'surveillance:read' },
       lazy: lazyPage(() => import('./pages/fishing-page'), 'FishingPage'),
     },
     {
       path: 'surveillance/dark',
-      handle: { titleKey: 'surveillance:dark.title', permission: 'surveillance:read' },
+      handle: { titleKey: 'surveillance:nav.dark', permission: 'surveillance:read' },
       lazy: lazyPage(() => import('./pages/dark-page'), 'DarkPage'),
     },
     {
       path: 'surveillance/anomaly',
-      handle: { titleKey: 'surveillance:anomaly.title', permission: 'surveillance:read' },
+      handle: { titleKey: 'surveillance:nav.anomaly', permission: 'surveillance:read' },
       lazy: lazyPage(() => import('./pages/anomaly-page'), 'AnomalyPage'),
     },
   ],

@@ -161,18 +161,6 @@ export function HeatLayer({
   return null;
 }
 
-/** Points weighted equally (historical apprehensions) as a heat layer. */
-export function PointHeatLayer({
-  id = 'surveillance-point-heat',
-  points,
-}: {
-  id?: string;
-  points: readonly LonLat[];
-}) {
-  const cells = useMemo(() => points.map(([lon, lat]) => ({ lon, lat, count: 1 })), [points]);
-  return <HeatLayer id={id} cells={cells} radiusPixels={56} />;
-}
-
 const ZONE_FILL: Record<string, Rgba> = {
   transhipment_area: [56, 189, 248, 34],
   fishing_ground: [52, 211, 153, 34],

@@ -33,6 +33,7 @@ function LayerRow({
   description,
   checked,
   onChange,
+  failed,
   children,
 }: {
   id: string;
@@ -40,8 +41,11 @@ function LayerRow({
   description?: string;
   checked: boolean;
   onChange: (checked: boolean) => void;
+  /** Retry of the layer's data when it failed to load (shown while the layer is on). */
+  failed?: (() => void) | undefined;
   children?: ReactNode;
 }) {
+  const { t } = useTranslation('map');
   return (
     <div className="space-y-2 py-2">
       <div className="flex items-start justify-between gap-3">
@@ -50,6 +54,18 @@ function LayerRow({
             {label}
           </Label>
           {description && <p className="text-xs text-muted-foreground">{description}</p>}
+          {checked && failed && (
+            <p
+              className="mt-1 flex flex-wrap items-center gap-x-1.5 text-xs font-medium text-danger"
+              data-testid={`layer-${id}-failed`}
+            >
+              <TriangleAlert className="size-3.5 shrink-0" aria-hidden />
+              {t('layers.failed')}
+              <Button variant="link" size="xs" className="h-6 px-1" onClick={failed}>
+                <RotateCcw aria-hidden /> {t('common:actions.retry')}
+              </Button>
+            </p>
+          )}
         </div>
         <Switch
           id={`map-layer-${id}`}
@@ -136,6 +152,7 @@ export function MapControls() {
       safety: s.safety,
       eventTypes: s.eventTypes,
       zonesTruncated: s.zonesTruncated,
+      failures: s.failures,
     })),
   );
   const actions = useLiveMapStore(
@@ -196,6 +213,7 @@ export function MapControls() {
           <TabsContent value="layers" className="divide-y px-3 pb-2">
             <LayerRow
               id="vessels"
+              failed={state.failures.positions ?? state.failures.safety}
               label={t('layers.vessels')}
               description={t('layers.vesselsHint')}
               checked={has('vessels')}
@@ -211,7 +229,7 @@ export function MapControls() {
                       aria-pressed={active}
                       onClick={() => actions.toggleSource(source)}
                       className={cn(
-                        'cursor-pointer rounded-full border px-2.5 py-0.5 text-xs transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none',
+                        'cursor-pointer rounded-full border px-2.5 py-0.5 text-xs transition-colors focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none',
                         active
                           ? 'border-primary/40 bg-primary/12 text-primary'
                           : 'text-muted-foreground hover:text-foreground',
@@ -227,6 +245,7 @@ export function MapControls() {
               <>
                 <LayerRow
                   id="zones"
+                  failed={state.failures.zones}
                   label={t('layers.zones')}
                   description={t('layers.zonesHint')}
                   checked={has('zones')}
@@ -234,6 +253,7 @@ export function MapControls() {
                 />
                 <LayerRow
                   id="pipelines"
+                  failed={state.failures.zones}
                   label={t('layers.pipelines')}
                   description={t('layers.pipelinesHint')}
                   checked={has('pipelines')}
@@ -254,6 +274,7 @@ export function MapControls() {
             {canSafety && (
               <LayerRow
                 id="encounters"
+                failed={state.failures.encounters}
                 label={t('layers.encounters')}
                 description={t('layers.encountersHint')}
                 checked={has('encounters')}
@@ -264,6 +285,7 @@ export function MapControls() {
               <>
                 <LayerRow
                   id="events"
+                  failed={state.failures.events}
                   label={t('layers.events')}
                   description={t('layers.eventsHint')}
                   checked={has('events')}
@@ -284,7 +306,7 @@ export function MapControls() {
                           aria-pressed={active}
                           onClick={() => actions.toggleEventType(type)}
                           className={cn(
-                            'inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none',
+                            'inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs transition-colors focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none',
                             active
                               ? 'bg-accent text-foreground'
                               : 'text-muted-foreground line-through',
@@ -305,6 +327,7 @@ export function MapControls() {
                 </LayerRow>
                 <LayerRow
                   id="heatmap"
+                  failed={state.failures.heatmap}
                   label={t('layers.heatmap')}
                   description={t('layers.heatmapHint')}
                   checked={has('heatmap')}

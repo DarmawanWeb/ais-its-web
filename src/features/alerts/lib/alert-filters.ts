@@ -39,7 +39,15 @@ export const DEFAULT_ALERT_FILTERS: AlertFilters = {
 /** Page size of the inbox (cursor pages, spec §5). */
 export const ALERT_PAGE_SIZE = 25;
 
-const MMSI_PATTERN = /^\d{1,9}$/;
+/**
+ * A complete MMSI: the notification service validates `mmsi` as 100000000–999999999, so a
+ * partial number (typed, or in a hand-edited URL) is never sent — it would answer 400.
+ */
+const MMSI_PATTERN = /^[1-9]\d{8}$/;
+
+export function isCompleteMmsi(value: string): boolean {
+  return MMSI_PATTERN.test(value);
+}
 
 function pick<T extends string>(value: string | null, allowed: readonly T[], fallback: T): T {
   return value !== null && (allowed as readonly string[]).includes(value) ? (value as T) : fallback;

@@ -1,7 +1,8 @@
+import type { QueryClient } from '@tanstack/react-query';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import type {
   AlertRuleDto,
@@ -12,11 +13,36 @@ import type {
   DeliverySummaryDto,
   UpdateAlertRuleDto,
 } from '@/shared/api/generated/notification/model';
+import type * as QueryClientModule from '@/shared/api/query-client';
 import { server } from '@/test/msw/server';
 import { renderApp } from '@/test/render';
 import { TEST_IDS } from '@/test/tokens';
 
 const APP = { timeout: 10_000 };
+
+// The QueryClients the test renders create, to inspect their mutation cache.
+const clients = vi.hoisted(() => [] as QueryClient[]);
+vi.mock('@/shared/api/query-client', async (importOriginal) => {
+  const actual = await importOriginal<typeof QueryClientModule>();
+  return {
+    ...actual,
+    createQueryClient: () => {
+      const client = actual.createQueryClient();
+      clients.push(client);
+      return client;
+    },
+  };
+});
+
+/** Everything the current QueryClient's mutation cache holds (variables, data, errors). */
+const cachedMutations = () =>
+  JSON.stringify(
+    clients
+      .at(-1)
+      ?.getMutationCache()
+      .getAll()
+      .map((mutation) => mutation.state) ?? [],
+  );
 const AT = '2026-11-20T08:00:00.000Z';
 const KEY_ID = '0192f0c8-7d3a-7c2e-9a30-000000000011';
 const ROTATED_KEY_ID = '0192f0c8-7d3a-7c2e-9a30-000000000012';
@@ -324,6 +350,8 @@ describe('alert rules page', { timeout: 30_000 }, () => {
     );
     await user.click(done);
     await waitFor(() => expect(screen.queryByTestId('webhook-signing-secret')).toBeNull());
+    // Shown once means no copy in the QueryClient either (the create mutation's response).
+    await waitFor(() => expect(cachedMutations()).not.toMatch(/whsec_/));
 
     // Rotation: confirm, then the new secret (and key id) is shown once.
     const [card] = await screen.findAllByTestId('rule-card');
@@ -339,6 +367,15 @@ describe('alert rules page', { timeout: 30_000 }, () => {
     expect(within(rotated).getByTestId('webhook-signing-secret')).toHaveValue('whsec_rotated_once');
     expect(within(rotated).getByText(ROTATED_KEY_ID)).toBeInTheDocument();
     expect(state.rotated).toEqual([{ id: '0192f0c8-7d3a-7c2e-9a20-000000000099', index: 1 }]);
+    await user.click(
+      within(rotated).getByRole('checkbox', {
+        name: 'Saya sudah menyimpan secret ini di tempat yang aman',
+      }),
+    );
+    await user.click(within(rotated).getByRole('button', { name: 'Selesai' }));
+    await waitFor(() => expect(screen.queryByTestId('webhook-signing-secret')).toBeNull());
+    // The rotate mutation lives on the page; its response must not keep the secret.
+    await waitFor(() => expect(cachedMutations()).not.toMatch(/whsec_/));
   });
 
   it('lets authority members choose the scope', async () => {

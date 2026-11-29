@@ -2,9 +2,6 @@ import { compareCollisionRisk, type CollisionRisk } from '@darmawanweb/ais-its-c
 
 import type { EncounterDto, EncounterSampleDto } from '@/shared/api/generated/safety/model';
 
-/** An encounter is "active" while samples keep arriving (the detector samples every ≤ 30 s). */
-export const ACTIVE_ENCOUNTER_WINDOW_MS = 5 * 60_000;
-
 /** Sample with the smallest CPA (first one on ties), or null without samples. */
 export function closestSample(encounter: Pick<EncounterDto, 'history'>): EncounterSampleDto | null {
   let best: EncounterSampleDto | null = null;
@@ -26,11 +23,46 @@ export function encounterDurationMin(
   return Number.isFinite(ms) && ms > 0 ? ms / 60_000 : 0;
 }
 
-export function isEncounterActive(
-  encounter: Pick<EncounterDto, 'lastSampleAt'>,
-  now = Date.now(),
-): boolean {
-  return now - Date.parse(encounter.lastSampleAt) <= ACTIVE_ENCOUNTER_WINDOW_MS;
+/** State filter of the encounter list (`state` URL parameter → `active=true|false`). */
+export const ENCOUNTER_STATES = ['active', 'ended'] as const;
+export type EncounterStateFilter = (typeof ENCOUNTER_STATES)[number];
+
+/** Aktif/Selesai badge: `loading`/`unknown` until the service's active list answers. */
+export type EncounterState = EncounterStateFilter | 'loading' | 'unknown';
+
+/** Encounter ids of a page of `GET /safety/encounters?active=true`. */
+export interface ActiveEncounters {
+  ids: ReadonlySet<string>;
+  /** `false` when the active list has more pages (an id outside it may still be active). */
+  complete: boolean;
+}
+
+export function activeEncountersOf(page: {
+  data: readonly Pick<EncounterDto, 'encounterId'>[];
+  page: { nextCursor?: string | null };
+}): ActiveEncounters {
+  return {
+    ids: new Set(page.data.map((encounter) => encounter.encounterId)),
+    complete: !page.page.nextCursor,
+  };
+}
+
+/**
+ * State of an encounter as the safety service defines it (`active=true`: the newest encounter
+ * of its pair, latest band above none, within 180 s of the detector's event clock) — never the
+ * browser clock. A list filtered by state answers for every row; otherwise the row is looked up
+ * in the service's active list of the same window.
+ */
+export function encounterStateOf(
+  encounterId: string,
+  filter: EncounterStateFilter | null,
+  active: ActiveEncounters | null | undefined,
+  activeFailed = false,
+): EncounterState {
+  if (filter) return filter;
+  if (!active) return activeFailed ? 'unknown' : 'loading';
+  if (active.ids.has(encounterId)) return 'active';
+  return active.complete ? 'ended' : 'unknown';
 }
 
 /** Ordering of risk bands, highest first (for sorting). */

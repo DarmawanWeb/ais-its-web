@@ -46,6 +46,9 @@ jobs:
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Audit (production dependencies)
+        run: pnpm audit --prod --audit-level moderate
+
       - name: Format
         run: pnpm format:check
 

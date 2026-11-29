@@ -1,9 +1,6 @@
 import { keepPreviousData, useQueryClient } from '@tanstack/react-query';
 
-import {
-  useCiiControllerAnnual,
-  useCiiControllerFleetSummary,
-} from '@/shared/api/generated/emission/cii/cii';
+import { useCiiControllerFleetSummary } from '@/shared/api/generated/emission/cii/cii';
 import type {
   SeempControllerListScenariosParams,
   SeempControllerRecommendationsParams,
@@ -55,14 +52,6 @@ export function useFleetVessels(params: { page: number; pageSize: number }) {
     query: { enabled: allowed, placeholderData: keepPreviousData },
   });
   return { ...query, allowed };
-}
-
-/** CO2 of the baseline year from the annual CII history (for the cost per tonne avoided). */
-export function useBaselineCo2(mmsi: number, baselineYear: number | null | undefined) {
-  const allowed = usePermission('cii:read');
-  const annual = useCiiControllerAnnual(String(mmsi), { query: { enabled: allowed && mmsi > 0 } });
-  const year = annual.data?.years.find((item) => item.year === baselineYear);
-  return year?.co2Ton ?? null;
 }
 
 /** Vessel identity (fleet service: `GET /vessels?search=<mmsi>` matches exactly that MMSI). */

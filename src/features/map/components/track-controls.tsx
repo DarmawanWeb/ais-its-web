@@ -157,7 +157,7 @@ export function TrackControls() {
                     <SliderPrimitive.Range className="absolute h-full bg-primary" />
                   </SliderPrimitive.Track>
                   <SliderPrimitive.Thumb
-                    className="block size-4 cursor-grab rounded-full border-2 border-primary bg-surface shadow focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+                    className="block size-4 cursor-grab rounded-full border-2 border-primary bg-surface shadow focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none"
                     aria-label={t('track.position')}
                     aria-valuetext={formatDateTime(time, i18n.language, 'dd MMM HH:mm:ss')}
                     data-testid="track-slider"

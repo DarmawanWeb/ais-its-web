@@ -1,41 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { useScrollOverflow } from '@/shared/hooks/use-scroll-region';
 import { cn } from '@/shared/lib/utils';
 
 async function loadKatex() {
   const [katex] = await Promise.all([import('katex'), import('katex/dist/katex.min.css')]);
   return katex.default;
-}
-
-/**
- * True while the element scrolls (content wider, or taller, than the box: `overflow-x: auto`
- * makes the other axis scrollable too, and tall KaTeX glyphs can exceed the line box).
- */
-function useOverflow(element: HTMLElement | null, content: string): boolean {
-  const [overflowing, setOverflowing] = useState(false);
-  useEffect(() => {
-    if (!element) return;
-    const update = () =>
-      setOverflowing(
-        element.scrollWidth > element.clientWidth || element.scrollHeight > element.clientHeight,
-      );
-    update();
-    // KaTeX fonts load after the first render and widen the content without resizing the box.
-    const fonts = typeof document !== 'undefined' ? document.fonts : undefined;
-    let active = true;
-    void fonts?.ready.then(() => active && update());
-    fonts?.addEventListener('loadingdone', update);
-    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update);
-    observer?.observe(element);
-    return () => {
-      active = false;
-      fonts?.removeEventListener('loadingdone', update);
-      observer?.disconnect();
-    };
-  }, [element, content]);
-  return overflowing;
 }
 
 /**
@@ -69,7 +41,7 @@ export function Formula({
         strict: 'ignore',
       })
     : '';
-  const scrollable = useOverflow(displayMode ? element : null, html);
+  const scrollable = useScrollOverflow(displayMode ? element : null, html);
 
   if (!katex) {
     return (
@@ -83,7 +55,7 @@ export function Formula({
       ref={setElement}
       className={cn(
         displayMode ? 'block max-w-full overflow-x-auto py-1' : 'inline',
-        scrollable && 'rounded-sm focus-visible:ring-[3px] focus-visible:ring-ring/50',
+        scrollable && 'rounded-sm focus-visible:ring-[3px] focus-visible:ring-ring',
         className,
       )}
       {...(scrollable

@@ -1,8 +1,29 @@
 import { describe, expect, it } from 'vitest';
 
-import { alertSeriesRows, gradeShares, rateSeries, surveillanceRows } from './dashboard';
+import {
+  alertSeriesRows,
+  gradeShares,
+  rateSeries,
+  surveillanceColor,
+  surveillanceRows,
+} from './dashboard';
 
 describe('dashboard helpers', () => {
+  it('colours surveillance detectors by type, as the surveillance overview does', () => {
+    // Same token per type whatever the row order (surveillance/lib/types.ts TYPE_COLOR).
+    expect(surveillanceColor('transhipment')).toBe('var(--chart-1)');
+    expect(surveillanceColor('fishing')).toBe('var(--chart-8)');
+    expect(surveillanceColor('dark')).toBe('var(--chart-2)');
+    expect(surveillanceColor('anomaly')).toBe('var(--chart-7)');
+    expect(surveillanceColor('geofence')).toBe('var(--chart-6)');
+    // Other types get colours the known types do not use.
+    const known = ['transhipment', 'fishing', 'dark', 'anomaly', 'geofence'].map((type) =>
+      surveillanceColor(type),
+    );
+    expect(known).not.toContain(surveillanceColor('spoofing', 0));
+    expect(surveillanceColor('spoofing', 0)).not.toBe(surveillanceColor('other', 1));
+  });
+
   it('maps alert series buckets to chart rows, missing keys as zero', () => {
     const rows = alertSeriesRows({
       buckets: [

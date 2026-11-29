@@ -48,13 +48,7 @@ import { Label } from '@/shared/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select';
 import { ToggleGroup, ToggleGroupItem } from '@/shared/ui/toggle-group';
 
-import {
-  deleteZone,
-  useAllZones,
-  useInvalidateZones,
-  useZonesGeojson,
-  useZonesList,
-} from '../api/zones-api';
+import { deleteZone, useInvalidateZones, useZonesGeojson, useZonesList } from '../api/zones-api';
 import { ConflictDialog } from '../components/conflict-dialog';
 import { ImportDialog } from '../components/import-dialog';
 import { FitToBBox, ZonesLayer } from '../components/maps/zone-layers';
@@ -122,17 +116,15 @@ export function ZonesPage() {
     ...(active === 'all' ? {} : { active: active === 'active' }),
     ...(query ? { search: query } : {}),
     ...(scope === 'org' && orgId ? { orgId } : {}),
+    // geo 0.2: global=true lists the global zones only (never combined with orgId)
+    ...(scope === 'global' ? { global: true } : {}),
   };
-  const list = useZonesList(
-    { ...filters, page: pages.page, pageSize: pages.pageSize },
-    scope !== 'global',
-  );
-  const all = useAllZones(filters, scope === 'global');
-  const globalRows = useMemo(() => (all.data ?? []).filter((zone) => zone.global), [all.data]);
+  const list = useZonesList({ ...filters, page: pages.page, pageSize: pages.pageSize });
 
   const mapFilters = {
     ...(kinds.length > 0 ? { kind: kinds } : {}),
     ...(scope === 'org' && orgId ? { orgId } : {}),
+    ...(scope === 'global' ? { global: true } : {}),
     zoom: 8,
   };
   const activeMap = useZonesGeojson({ ...mapFilters, active: true }, active !== 'inactive');
@@ -148,10 +140,9 @@ export function ZonesPage() {
       .flatMap((part) => part.features)
       .filter(
         (feature) =>
-          (scope !== 'global' || feature.properties.global) &&
-          (!needle ||
-            feature.properties.name.toLowerCase().includes(needle) ||
-            feature.properties.code.toLowerCase().includes(needle)),
+          !needle ||
+          feature.properties.name.toLowerCase().includes(needle) ||
+          feature.properties.code.toLowerCase().includes(needle),
       );
     return {
       ...parts[0]!,
@@ -159,18 +150,11 @@ export function ZonesPage() {
       featureCount: features.length,
       truncated: parts.some((part) => part.truncated),
     };
-  }, [activeMap.data, inactiveMap.data, active, scope, query]);
+  }, [activeMap.data, inactiveMap.data, active, query]);
 
-  const rows = scope === 'global' ? globalRows : list.data?.data;
-  const loading = scope === 'global' ? all.isPending : list.isPending;
-  const error =
-    scope === 'global'
-      ? all.isError
-        ? all.error
-        : undefined
-      : list.isError
-        ? list.error
-        : undefined;
+  const rows = list.data?.data;
+  const loading = list.isPending;
+  const error = list.isError ? list.error : undefined;
   const filtered = kinds.length > 0 || active !== 'all' || !!query || scope !== 'all';
 
   const removeZone = async (zone: ZoneSummaryDto, ifMatch: string) => {
@@ -551,13 +535,11 @@ export function ZonesPage() {
             data={rows}
             loading={loading}
             error={error}
-            onRetry={() => void (scope === 'global' ? all.refetch() : list.refetch())}
+            onRetry={() => void list.refetch()}
             getRowId={(zone) => zone.id}
             onRowClick={(zone) => void navigate(`/zones/${zone.id}`)}
             selectedRowId={hovered}
-            pagination={
-              scope === 'global' ? { mode: 'client', pageSize: 20 } : pages.adapter(list.data?.meta)
-            }
+            pagination={pages.adapter(list.data?.meta)}
             density="compact"
             ariaLabel={t('zones.tableLabel')}
             emptyState={
@@ -647,7 +629,8 @@ export function ZonesPage() {
         description={toDelete?.global ? t('delete.descriptionGlobal') : t('delete.description')}
         confirmLabel={t('common:actions.delete')}
         onConfirm={async () => {
-          if (toDelete) await removeZone(toDelete, `"${toDelete.updatedAt}"`);
+          // The service's version of the row (geo README "Versions"), never rebuilt locally.
+          if (toDelete) await removeZone(toDelete, toDelete.etag);
           setToDelete(null);
         }}
       />

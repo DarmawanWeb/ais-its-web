@@ -48,7 +48,7 @@ export function CiiSubnav({ className }: { className?: string }) {
           end={item.end}
           className={({ isActive }) =>
             cn(
-              'inline-flex h-8 items-center rounded-md px-3 text-sm font-medium transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none',
+              'inline-flex h-8 items-center rounded-md px-3 text-sm font-medium transition-colors focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none',
               isActive
                 ? 'bg-primary/12 text-primary'
                 : 'text-muted-foreground hover:bg-accent hover:text-foreground',

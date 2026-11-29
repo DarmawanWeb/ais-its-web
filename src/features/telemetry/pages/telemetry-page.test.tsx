@@ -7,6 +7,7 @@ import type {
   FuelReadingInputDto,
   TelemetryVesselDto,
 } from '@/shared/api/generated/telemetry/model';
+import { formatDateTime } from '@/shared/lib/format';
 import { renderApp } from '@/test/render';
 import { server } from '@/test/msw/server';
 
@@ -42,9 +43,13 @@ function mockTelemetry(
     ),
     http.get('*/api/v2/telemetry/vessels/:mmsi/status', () => HttpResponse.json(STATUS)),
     http.get('*/api/v2/telemetry/vessels/:mmsi/summary', () => HttpResponse.json(SUMMARY)),
-    http.get('*/api/v2/telemetry/vessels/:mmsi/readings', () =>
-      HttpResponse.json({ data: POINTS, page: { nextCursor: null, limit: 500 } }),
-    ),
+    http.get('*/api/v2/telemetry/vessels/:mmsi/readings', ({ request }) => {
+      const desc = new URL(request.url).searchParams.get('order') === 'desc';
+      return HttpResponse.json({
+        data: desc ? [...POINTS].reverse() : POINTS,
+        page: { nextCursor: null, limit: 500 },
+      });
+    }),
     http.get('*/api/v2/telemetry/vessels/:mmsi/devices', () =>
       HttpResponse.json({
         data: [
@@ -122,6 +127,46 @@ describe('TelemetryPage', { timeout: 40_000 }, () => {
     expect(
       (await screen.findAllByText('Belum ada kapal di armada', {}, APP)).length,
     ).toBeGreaterThan(0);
+  });
+
+  it('tells a platform administrator that telemetry follows the active organization', async () => {
+    mockTelemetry({ vessels: [] });
+    renderApp({ route: '/telemetry', session: { roles: ['super_admin'] } });
+    expect(
+      await screen.findByText('Organisasi aktif belum memiliki kapal', {}, APP),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Tambahkan kapal terlebih dahulu/)).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Lihat semua kapal' })).toHaveAttribute(
+      'href',
+      '/vessels?scope=all',
+    );
+  });
+
+  it('keeps the newest readings of a range longer than the chart holds', async () => {
+    mockTelemetry();
+    // 5 pages of 500 newest first: the chart and table keep the newest 4 (2 000 points).
+    const base = Date.UTC(2026, 10, 21, 12);
+    const requests: URLSearchParams[] = [];
+    server.use(
+      http.get('*/api/v2/telemetry/vessels/:mmsi/readings', ({ request }) => {
+        const params = new URL(request.url).searchParams;
+        requests.push(params);
+        const page = Number(params.get('cursor') ?? 0);
+        const data = Array.from({ length: 500 }, (_, index) => ({
+          ...POINTS[0]!,
+          time: new Date(base - (page * 500 + index) * 60_000).toISOString(),
+        }));
+        return HttpResponse.json({ data, page: { nextCursor: String(page + 1), limit: 500 } });
+      }),
+    );
+    renderApp({ route: '/telemetry?range=last30d' });
+    const notice = await screen.findByText(/2\.?000 titik terbaru, sejak/, {}, { timeout: 15_000 });
+    expect(requests.every((params) => params.get('order') === 'desc')).toBe(true);
+    expect(requests).toHaveLength(4);
+    // The oldest point shown is the last of the fourth page (1 999 minutes before the newest).
+    expect(notice).toHaveTextContent(
+      formatDateTime(new Date(base - 1999 * 60_000).toISOString(), 'id'),
+    );
   });
 
   it('shows the problem of a failed overview', async () => {

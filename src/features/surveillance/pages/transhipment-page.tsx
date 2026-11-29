@@ -8,6 +8,7 @@ import { SeverityBadge } from '@/shared/domain-ui/badges';
 import { DataTable } from '@/shared/domain-ui/data-table';
 import { MethodInfo } from '@/shared/domain-ui/method-info';
 import { PageHeader } from '@/shared/domain-ui/page-header';
+import { DurationText } from '@/shared/domain-ui/values';
 import { formatDateTime, formatNumber } from '@/shared/lib/format';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/ui/tabs';
 
@@ -18,7 +19,7 @@ import {
   useTranshipmentResults,
   useZoneOverlay,
 } from '../api/queries';
-import { DurationText, EventStatusBadge, VesselCell } from '../components/bits';
+import { EventStatusBadge, VesselCell } from '../components/bits';
 import { DetectorEmptyState, DetectorRuleCard } from '../components/detector-rule';
 import { EventsTable } from '../components/events-table';
 import { ExportCsvButton } from '../components/export-button';

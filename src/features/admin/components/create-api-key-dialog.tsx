@@ -50,7 +50,8 @@ export function CreateApiKeyDialog({
   const close = (next: boolean) => {
     if (!next && created && !stored) return;
     if (!next) {
-      // The secret leaves memory with the dialog.
+      // The secret leaves the app's memory with the dialog: it is only held in this state (the
+      // create mutation unmounted with the form step and is not cached, `gcTime: 0`).
       setCreated(null);
       setStored(false);
     }
@@ -134,7 +135,7 @@ function CreateStep({
     });
 
   return (
-    <DialogContent className="sm:max-w-lg" closeLabel={t('common:actions.close')}>
+    <DialogContent className="sm:max-w-lg">
       <DialogHeader>
         <DialogTitle>{t('apiKeys.form.title')}</DialogTitle>
         <DialogDescription>
@@ -310,7 +311,12 @@ export function RotateApiKeyDialog({
   const [stored, setStored] = useState(false);
   const close = (next: boolean) => {
     if (!next && rotated && !stored) return;
+    // Closing mid-request would lose the new secret: the key is rotated but never shown.
+    if (!next && rotate.isPending) return;
     if (!next) {
+      // This dialog stays mounted with the page: detach the mutation so the secret in its
+      // result is dropped from the mutation cache now (`gcTime: 0`), not when the page closes.
+      rotate.reset();
       setRotated(null);
       setStored(false);
       setGrace('1440');
@@ -366,7 +372,7 @@ export function RotateApiKeyDialog({
               <p className="text-xs text-muted-foreground">{t('apiKeys.rotate.graceHint')}</p>
             </div>
             <DialogFooter>
-              <Button variant="outline" onClick={() => close(false)}>
+              <Button variant="outline" onClick={() => close(false)} disabled={rotate.isPending}>
                 {t('common:actions.cancel')}
               </Button>
               <Button onClick={confirm} disabled={rotate.isPending}>

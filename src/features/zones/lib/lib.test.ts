@@ -258,9 +258,11 @@ describe('zone model', () => {
     expect(canWriteGlobal({ ...base, isAuthority: true })).toBe(true);
   });
 
-  it('uses the ETag header or the quoted updatedAt', () => {
+  it("uses the ETag header or the body's etag, never a rebuilt updatedAt", () => {
     expect(etagOf('"2026-11-22T00:00:00.000Z"', zone)).toBe('"2026-11-22T00:00:00.000Z"');
-    expect(etagOf(null, zone)).toBe('"2026-11-21T10:00:00.123Z"');
+    const opaque = { ...zone, etag: 'W/"v7"' };
+    expect(etagOf(null, opaque)).toBe('W/"v7"');
+    expect(etagOf('', opaque)).toBe('W/"v7"');
   });
 });
 

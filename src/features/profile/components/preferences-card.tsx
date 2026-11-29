@@ -62,7 +62,7 @@ export function PreferencesCard() {
                 key={value}
                 htmlFor={`theme-${value}`}
                 className={cn(
-                  'flex cursor-pointer flex-col items-center gap-1.5 rounded-lg border bg-background/40 px-2 py-3 text-center text-xs font-normal transition-colors hover:bg-accent/50 has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50',
+                  'flex cursor-pointer flex-col items-center gap-1.5 rounded-lg border bg-background/40 px-2 py-3 text-center text-xs font-normal transition-colors hover:bg-accent/50 has-focus-visible:ring-[3px] has-focus-visible:ring-ring',
                   theme === value && 'border-primary/60 bg-primary/8 text-foreground',
                 )}
               >

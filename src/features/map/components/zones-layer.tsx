@@ -11,6 +11,7 @@ import { usePermission, useSession } from '@/shared/auth/hooks';
 import { useMapContext, useMapEvent, useMapLibreLayers, useMapViewport } from '@/shared/map';
 
 import { useLiveMapStore } from '../hooks/use-live-map-store';
+import { useReportFailure } from '../hooks/use-map-data';
 import { zoneLayers, zonesQueryArea, zonesTileUrl, ZONES_TILE_SOURCE } from '../lib/zones-style';
 
 const GLOBAL_SOURCE = 'live-zones-global';
@@ -82,6 +83,9 @@ export function ZonesLayer() {
     [showZones, showPipelines],
   );
   useMapLibreLayers(ORG_SOURCE, any ? orgSource : null, orgLayers);
+
+  // Without the GeoJSON answer the org zones (or, after a tile failure, every zone) are missing.
+  useReportFailure('zones', any && org.isError, org.refetch);
 
   useEffect(
     () => setZonesTruncated(any && !!org.data?.truncated),

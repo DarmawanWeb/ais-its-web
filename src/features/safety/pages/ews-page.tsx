@@ -443,30 +443,54 @@ export function EwsPage() {
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <StatCard
           label={t('ews.stats.danger')}
-          value={statuses.includes(0) ? formatNumber(counts.danger, i18n.language) : '—'}
+          value={
+            statuses.includes(0) && !states.isError
+              ? formatNumber(counts.danger, i18n.language)
+              : '—'
+          }
           icon={OctagonAlert}
           tone="danger"
           loading={states.isPending}
           methodId="ews.pipeline_distance_status"
-          description={t('ews.stats.dangerHint', { meters: thresholds.dangerM })}
+          description={
+            states.isError
+              ? t('ews.stats.unavailable')
+              : t('ews.stats.dangerHint', { meters: thresholds.dangerM })
+          }
         />
         <StatCard
           label={t('ews.stats.warning')}
-          value={statuses.includes(1) ? formatNumber(counts.warning, i18n.language) : '—'}
+          value={
+            statuses.includes(1) && !states.isError
+              ? formatNumber(counts.warning, i18n.language)
+              : '—'
+          }
           icon={TriangleAlert}
           tone="warning"
           loading={states.isPending}
           methodId="ews.pipeline_distance_status"
-          description={t('ews.stats.warningHint', { meters: thresholds.warningM })}
+          description={
+            states.isError
+              ? t('ews.stats.unavailable')
+              : t('ews.stats.warningHint', { meters: thresholds.warningM })
+          }
         />
         <StatCard
           label={t('ews.stats.pipelines')}
-          value={canReadZones ? formatNumber(pipelines.data?.featureCount, i18n.language) : '—'}
+          value={
+            canReadZones && !pipelines.isError
+              ? formatNumber(pipelines.data?.featureCount, i18n.language)
+              : '—'
+          }
           icon={Cable}
           tone="primary"
           loading={canReadZones && pipelines.isPending}
           description={
-            canReadZones ? t('ews.stats.pipelinesHint') : t('ews.stats.pipelinesForbidden')
+            !canReadZones
+              ? t('ews.stats.pipelinesForbidden')
+              : pipelines.isError
+                ? t('ews.stats.unavailable')
+                : t('ews.stats.pipelinesHint')
           }
         />
       </div>

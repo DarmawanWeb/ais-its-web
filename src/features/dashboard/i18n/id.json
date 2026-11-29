@@ -4,17 +4,8 @@
   },
   "title": "Dashboard Armada",
   "description": "Ringkasan operasi: lalu lintas AIS, alert, keselamatan pipa, pengawasan 24 jam serta emisi dan bahan bakar armada Anda.",
-  "refresh": "Perbarui",
   "updatedAt": "Diperbarui {{time}}",
-  "autoRefresh": "Diperbarui otomatis dan secara realtime",
-  "live": {
-    "idle": "Realtime belum aktif",
-    "connecting": "Menghubungkan realtime…",
-    "connected": "Realtime terhubung",
-    "reconnecting": "Menyambung ulang…",
-    "disconnected": "Realtime terputus",
-    "error": "Realtime bermasalah"
-  },
+  "autoRefresh": "otomatis dan realtime",
   "empty": {
     "title": "Belum ada ringkasan untuk peran Anda",
     "description": "Peran Anda tidak memiliki izin data operasional. Hubungi admin organisasi untuk akses."
@@ -36,9 +27,7 @@
     "newAlerts_one": "+{{count}} baru sejak dibuka",
     "newAlerts_other": "+{{count}} baru sejak dibuka",
     "ews": "EWS pipa",
-    "ewsDangerUnit": "bahaya",
-    "ewsWarning_one": "{{count}} kapal waspada",
-    "ewsWarning_other": "{{count}} kapal waspada"
+    "ewsWarning_other": "{{status}}: {{count}} kapal"
   },
   "alertsChart": {
     "title": "Alert 7 hari terakhir",

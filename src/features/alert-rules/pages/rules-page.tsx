@@ -177,6 +177,9 @@ export function RulesPage() {
     } catch (error) {
       toast.error(t('toasts.rotateFailed'), { description: problemMessage(t, error) });
     } finally {
+      // The page keeps this mutation mounted: detach it so the rule with the new secret leaves
+      // the mutation cache now; the secret dialog holds its own copy until it is confirmed.
+      rotate.reset();
       setRotating(null);
     }
   };
@@ -199,7 +202,7 @@ export function RulesPage() {
                   <Webhook /> {t('webhook.open')}
                 </Button>
               </DialogTrigger>
-              <DialogContent className="sm:max-w-2xl" closeLabel={t('common:actions.close')}>
+              <DialogContent className="sm:max-w-2xl">
                 <DialogHeader>
                   <DialogTitle>{t('webhook.dialogTitle')}</DialogTitle>
                   <DialogDescription>{t('webhook.dialogDescription')}</DialogDescription>
@@ -227,6 +230,7 @@ export function RulesPage() {
           icon={BellRing}
           tone="primary"
           loading={rules.isPending}
+          unavailable={rules.isError}
         />
         <StatCard
           label={t('stats.channels')}
@@ -234,6 +238,7 @@ export function RulesPage() {
           description={t('stats.channelsBreakdown', stats.channels)}
           icon={Radio}
           loading={rules.isPending}
+          unavailable={rules.isError}
         />
         <StatCard
           label={t('stats.successRate')}
@@ -252,6 +257,7 @@ export function RulesPage() {
           icon={CircleCheck}
           tone={stats.failed > 0 ? 'warning' : 'success'}
           loading={summary.isPending}
+          unavailable={summary.isError}
         />
         <StatCard
           label={t('stats.lastDelivery')}
@@ -268,6 +274,7 @@ export function RulesPage() {
           description={t('stats.lastDeliveryHint')}
           icon={Webhook}
           loading={summary.isPending}
+          unavailable={summary.isError}
         />
       </section>
 

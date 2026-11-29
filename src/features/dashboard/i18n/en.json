@@ -4,17 +4,8 @@
   },
   "title": "Fleet Dashboard",
   "description": "Operations overview: AIS traffic, alerts, pipeline safety, 24-hour surveillance and your fleet's emissions and fuel.",
-  "refresh": "Refresh",
   "updatedAt": "Updated {{time}}",
-  "autoRefresh": "Refreshed automatically and in realtime",
-  "live": {
-    "idle": "Realtime not started",
-    "connecting": "Connecting realtime…",
-    "connected": "Realtime connected",
-    "reconnecting": "Reconnecting…",
-    "disconnected": "Realtime disconnected",
-    "error": "Realtime problem"
-  },
+  "autoRefresh": "automatic and realtime",
   "empty": {
     "title": "No overview for your role yet",
     "description": "Your role has no permission for operational data. Ask an organization admin for access."
@@ -36,9 +27,8 @@
     "newAlerts_one": "+{{count}} new since opened",
     "newAlerts_other": "+{{count}} new since opened",
     "ews": "Pipeline EWS",
-    "ewsDangerUnit": "danger",
-    "ewsWarning_one": "{{count}} vessel on warning",
-    "ewsWarning_other": "{{count}} vessels on warning"
+    "ewsWarning_one": "{{status}}: {{count}} vessel",
+    "ewsWarning_other": "{{status}}: {{count}} vessels"
   },
   "alertsChart": {
     "title": "Alerts in the last 7 days",

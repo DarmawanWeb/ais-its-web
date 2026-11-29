@@ -35,12 +35,22 @@ export function Section({
       )}
     >
       {(title || actions) && (
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="space-y-1">
-            {title && <h2 className="text-base font-semibold tracking-tight">{title}</h2>}
-            {description && <p className="text-sm text-muted-foreground">{description}</p>}
+        // Two fixed layouts by the card's own width (container query), never by content: wide
+        // cards keep the actions at the top right of the title row; narrow cards (< 28rem) put
+        // them on their own line under the description, left-aligned with the title (a ghost
+        // button's padding is offset so its text lines up).
+        <div className="@container">
+          <div className="flex flex-col items-start gap-2 @md:flex-row @md:justify-between @md:gap-3">
+            <div className="min-w-0 space-y-1 @md:flex-1">
+              {title && <h2 className="text-base font-semibold tracking-tight">{title}</h2>}
+              {description && <p className="text-sm text-muted-foreground">{description}</p>}
+            </div>
+            {actions && (
+              <div className="flex max-w-full flex-wrap items-center gap-2 @md:shrink-0 @md:justify-end @max-md:[&>[data-variant=ghost]:first-child]:-ml-2.5">
+                {actions}
+              </div>
+            )}
           </div>
-          {actions && <div className="flex items-center gap-2">{actions}</div>}
         </div>
       )}
       <div className={contentClassName}>{children}</div>

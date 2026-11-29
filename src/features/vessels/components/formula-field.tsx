@@ -11,6 +11,7 @@ import type { FuelFormulaDto } from '@/shared/api/generated/fleet/model';
 import { isApiProblem } from '@/shared/api/problem';
 import { Can } from '@/shared/auth/guards';
 import { MethodInfo } from '@/shared/domain-ui/method-info';
+import { useScrollRegion } from '@/shared/hooks/use-scroll-region';
 import { formatNumber } from '@/shared/lib/format';
 import { Button } from '@/shared/ui/button';
 import {
@@ -232,9 +233,10 @@ export function FormulaField({ formulas }: { formulas: readonly FuelFormulaDto[]
                   {t('formula.atServiceSpeed')} <Preview formula={formula} speed={speed} />
                 </span>
               </p>
-              <code className="block overflow-x-auto rounded-md border bg-background/60 px-3 py-2 font-mono text-xs whitespace-pre">
-                {formula}
-              </code>
+              <FormulaCode
+                label={role === 'main' ? t('formula.main') : t('formula.auxiliary')}
+                formula={formula}
+              />
             </div>
           ))}
         </div>
@@ -252,5 +254,18 @@ export function FormulaField({ formulas }: { formulas: readonly FuelFormulaDto[]
         onCreated={(formula) => setValue('firstFuelFormulaId', formula.id, { shouldDirty: true })}
       />
     </div>
+  );
+}
+
+/** A formula in a box that scrolls sideways; keyboard focusable while it overflows. */
+function FormulaCode({ label, formula }: { label: string; formula: string }) {
+  const region = useScrollRegion(label, formula);
+  return (
+    <code
+      className="block overflow-x-auto rounded-md border bg-background/60 px-3 py-2 font-mono text-xs whitespace-pre"
+      {...region}
+    >
+      {formula}
+    </code>
   );
 }

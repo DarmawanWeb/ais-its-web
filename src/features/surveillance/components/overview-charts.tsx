@@ -1,4 +1,3 @@
-import { alertTypeLabel } from '@darmawanweb/ais-its-contracts/domain';
 import { BarChart3, Table2 } from 'lucide-react';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -21,14 +20,16 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 
 import type { SeriesRow } from '../lib/series';
 import { totalsByType } from '../lib/series';
+import { useSurveillanceTypeName } from '../hooks/use-type-name';
 import { SURVEILLANCE_TYPES, TYPE_COLOR } from '../lib/types';
 
 function useLabels(daily: boolean) {
   const { i18n } = useTranslation();
   const locale = i18n.language === 'en' ? 'en' : 'id';
+  const typeName = useSurveillanceTypeName();
   return {
     locale,
-    type: (type: (typeof SURVEILLANCE_TYPES)[number]) => alertTypeLabel(type, locale),
+    type: (type: (typeof SURVEILLANCE_TYPES)[number]) => typeName(type),
     bucket: (iso: string) => formatDateTime(iso, i18n.language, daily ? 'dd MMM' : 'dd MMM HH:mm'),
     tick: (iso: string) => formatDateTime(iso, i18n.language, daily ? 'dd MMM' : 'HH:mm'),
     n: (value: number) => formatNumber(value, i18n.language),

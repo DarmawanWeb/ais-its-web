@@ -52,7 +52,7 @@ export function SidebarNav({
                 aria-label={collapsed ? label : undefined}
                 className={({ isActive }) =>
                   cn(
-                    'group relative flex h-9 items-center gap-3 rounded-md px-2.5 text-sm font-medium text-sidebar-foreground/85 transition-colors outline-none hover:bg-sidebar-accent/70 hover:text-sidebar-accent-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50',
+                    'group relative flex h-9 items-center gap-3 rounded-md px-2.5 text-sm font-medium text-sidebar-foreground/85 transition-colors outline-none hover:bg-sidebar-accent/70 hover:text-sidebar-accent-foreground focus-visible:ring-[3px] focus-visible:ring-ring',
                     collapsed && 'justify-center px-0',
                     isActive &&
                       'bg-sidebar-accent text-sidebar-accent-foreground before:absolute before:top-1.5 before:bottom-1.5 before:-left-3 before:w-[3px] before:rounded-r-full before:bg-primary',
@@ -96,6 +96,7 @@ export function Sidebar() {
   const toggle = useUiStore((state) => state.toggleSidebar);
   return (
     <aside
+      aria-label={t('shell.sidebar')}
       className={cn(
         'sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-sidebar-border bg-sidebar transition-[width] duration-200 lg:flex',
         collapsed ? 'w-[68px]' : 'w-[252px]',

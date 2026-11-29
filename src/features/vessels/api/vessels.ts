@@ -133,12 +133,15 @@ const FLEET_MAX_PAGES = 10;
 
 /**
  * CII of the organization's vessels for the current year (`GET /cii/fleet/summary`, ordered
- * by MMSI, 100 per page, at most 10 pages): grade per MMSI for the fleet list.
+ * by MMSI, 100 per page, at most 10 pages): grade per MMSI for the fleet list. `orgId` limits a
+ * platform administrator to one organization (without it the service counts every
+ * organization); other users always get their active organization (CII is tenant-private).
  */
-export function useFleetCiiGrades(enabled: boolean) {
+export function useFleetCiiGrades(enabled: boolean, orgId?: string) {
   const year = currentYear();
+  const scope = orgId ? { orgId } : {};
   const first = useCiiControllerFleetSummary(
-    { year, page: 1, pageSize: FLEET_PAGE_SIZE },
+    { year, ...scope, page: 1, pageSize: FLEET_PAGE_SIZE },
     { query: { enabled, staleTime: 5 * 60_000, retry: false } },
   );
   const pageCount = first.data
@@ -147,7 +150,7 @@ export function useFleetCiiGrades(enabled: boolean) {
   const restByMmsi = useQueries({
     queries: Array.from({ length: Math.max(pageCount - 1, 0) }, (_, index) =>
       getCiiControllerFleetSummaryQueryOptions(
-        { year, page: index + 2, pageSize: FLEET_PAGE_SIZE },
+        { year, ...scope, page: index + 2, pageSize: FLEET_PAGE_SIZE },
         { query: { enabled, staleTime: 5 * 60_000, retry: false } },
       ),
     ),

@@ -99,14 +99,9 @@ export function RuleEditor({
   /** The saved rule as the API answered (new webhook channels carry their secret once). */
   onSaved?: (rule: AlertRuleDto) => void;
 }) {
-  const { t } = useTranslation('alert-rules');
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        className="w-full gap-0 p-0 sm:max-w-2xl"
-        closeLabel={t('common:actions.close')}
-        aria-describedby={undefined}
-      >
+      <SheetContent className="w-full gap-0 p-0 sm:max-w-2xl" aria-describedby={undefined}>
         {open && (
           <RuleEditorForm
             key={rule?.id ?? 'new'}

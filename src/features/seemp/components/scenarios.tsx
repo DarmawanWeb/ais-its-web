@@ -85,7 +85,7 @@ function ScenarioDialog({
               <p className="text-xs font-medium text-muted-foreground">{t('scenarios.measures')}</p>
               <MeasureList codes={scenario.measureCodes} measures={measures} />
             </div>
-            <SimulationResult result={scenario.result} baselineCo2={null} />
+            <SimulationResult result={scenario.result} />
           </>
         )}
       </DialogContent>

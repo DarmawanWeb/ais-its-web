@@ -10,6 +10,7 @@ import {
   Ship,
   Siren,
 } from 'lucide-react';
+import { EWS_STATUS_LABELS } from '@darmawanweb/ais-its-contracts/domain';
 import { lazy, Suspense, useMemo, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -58,6 +59,7 @@ import { RateChart } from '../components/rate-chart';
 import { RecentAlerts } from '../components/recent-alerts';
 import { SurveillanceBreakdown } from '../components/surveillance-card';
 import { useNow } from '@/shared/hooks/use-now';
+import { useAppLanguage } from '@/shared/i18n';
 import { alertSeriesRows } from '../lib/dashboard';
 import { currentYear } from '@/shared/lib/clock';
 
@@ -86,6 +88,7 @@ function Loading({ className = 'h-48' }: { className?: string }) {
  */
 export function DashboardPage() {
   const { t, i18n } = useTranslation('dashboard');
+  const locale = useAppLanguage();
   const queryClient = useQueryClient();
   const { connected, status } = useRealtimeConnection();
   const can = {
@@ -191,10 +194,10 @@ export function DashboardPage() {
                   )}
                 />
               </span>
-              {t(`live.${status}`)}
+              {t(`common:shell.realtime.${status}`)}
             </span>
             <Button variant="outline" size="sm" onClick={refresh}>
-              <RefreshCw /> {t('refresh')}
+              <RefreshCw /> {t('common:actions.refresh')}
             </Button>
             <Button asChild size="sm">
               <Link to="/map">
@@ -300,14 +303,17 @@ export function DashboardPage() {
           <StatCard
             label={t('stats.ews')}
             value={ews.data ? formatNumber(ewsCount.danger, i18n.language) : '—'}
-            unit={t('stats.ewsDangerUnit')}
+            unit={EWS_STATUS_LABELS[0][locale].toLocaleLowerCase(locale)}
             loading={ews.isPending}
             icon={Siren}
             tone={ewsCount.danger > 0 ? 'danger' : 'success'}
             methodId="ews.pipeline_distance_status"
             description={
               ews.data
-                ? t('stats.ewsWarning', { count: ewsCount.warning })
+                ? t('stats.ewsWarning', {
+                    count: ewsCount.warning,
+                    status: EWS_STATUS_LABELS[1][locale],
+                  })
                 : ews.error
                   ? t('stats.unavailable')
                   : undefined

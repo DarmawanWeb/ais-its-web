@@ -68,7 +68,8 @@
       "description": "Server belum mencabut sesi Anda. Sesi tidak akan dipulihkan di peramban ini; kami mencoba lagi otomatis.",
       "retry": "Coba lagi",
       "done": "Sesi sebelumnya telah dicabut di server."
-    }
+    },
+    "sidebar": "Panel samping aplikasi"
   },
   "command": {
     "placeholder": "Ketik perintah, nama halaman, nama kapal atau MMSI…",
@@ -117,7 +118,7 @@
     "loading": "Memuat…",
     "saving": "Menyimpan…",
     "noData": "Tidak ada data",
-    "comingSoon": "Segera hadir"
+    "unavailable": "Data belum tersedia"
   },
   "errors": {
     "generic": "Terjadi kesalahan",
@@ -156,7 +157,9 @@
     "sortDescending": "Urutkan turun",
     "noResults": "Tidak ada data yang cocok.",
     "loadMore": "Muat lebih banyak",
-    "selected": "{{count}} dipilih"
+    "selected": "{{count}} dipilih",
+    "scrollRegion": "Tabel, geser ke samping untuk melihat semua kolom",
+    "rowOpensDetail": "tekan Enter untuk membuka detail"
   },
   "dateRange": {
     "placeholder": "Pilih rentang tanggal",
@@ -189,6 +192,11 @@
       "deg": "°",
       "gkwh": "g/kWh"
     },
+    "duration": {
+      "days": "{{count}} hr",
+      "hours": "{{count}} j",
+      "minutes": "{{count}} mnt"
+    },
     "ciiGradeNone": "Belum ada peringkat CII"
   },
   "method": {
@@ -206,7 +214,8 @@
     "needsCitationDescription": "Nilai berasal dari tesis dan belum memiliki sumber eksternal terverifikasi.",
     "status": "Status",
     "formulaScrollable": "Rumus (geser ke samping untuk melihat semuanya)",
-    "more_other": "+{{count}} metode lain"
+    "more_other": "+{{count}} metode lain",
+    "triggerUnnamed": "Sumber metode perhitungan"
   },
   "map": {
     "basemap": "Peta dasar",
@@ -231,7 +240,15 @@
       "normal": "Normal"
     },
     "noWebgl": "Peta membutuhkan WebGL",
-    "noWebglDescription": "Browser atau perangkat ini tidak mendukung WebGL sehingga peta tidak dapat ditampilkan."
+    "noWebglDescription": "Browser atau perangkat ini tidak mendukung WebGL sehingga peta tidak dapat ditampilkan.",
+    "controls": {
+      "title": "Peta",
+      "resetBearing": "Seret untuk memutar peta, klik untuk kembali ke arah utara",
+      "toggleAttribution": "Tampilkan atau sembunyikan atribusi",
+      "cooperativeWindows": "Tekan Ctrl sambil menggulir untuk memperbesar atau memperkecil peta",
+      "cooperativeMac": "Tekan ⌘ sambil menggulir untuk memperbesar atau memperkecil peta",
+      "cooperativeMobile": "Gunakan dua jari untuk menggeser peta"
+    }
   },
   "attribution": {
     "weather": "Data cuaca oleh Open-Meteo.com",

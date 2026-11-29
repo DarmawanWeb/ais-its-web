@@ -1,6 +1,7 @@
 // Emission service (spec §13.5, services/emission/README.md): CII of the demo fleet, daily
 // curve, annual history with manual records, voyage segments, DCS summary, reduction factors and
 // recomputation jobs. Deterministic data around "now"; shapes follow the emission openapi.json.
+import { vesselIdentityOf } from '../base/fleet.mjs';
 import { randomUUID } from 'node:crypto';
 
 import { assignCiiGrade, ciiGradeBoundaries } from '@darmawanweb/ais-its-contracts/domain';
@@ -355,6 +356,7 @@ function currentOf(mmsi, year) {
     methodIds: current ? CURRENT_IDS : figures.methodIds,
     mmsi,
     vesselId: vesselId(mmsi),
+    vessel: vesselIdentityOf(mmsi),
     capacity: profile.capacity,
     lastMethod: figures.source === 'segments' ? profile.method : null,
     projection: current
@@ -717,16 +719,32 @@ export const routes = [
       const admin = isSuperAdmin(claims);
       const scope = admin ? orgId : claims?.org;
       const vessels = !scope || scope === FLEET_ORG_ID ? fleetItems() : [];
-      const items = vessels.map(([mmsi, name]) => {
+      // emission 0.2 FleetVesselCiiDto: required, zPercent, typeCode and previousYear on every
+      // item (the page then needs no second request for year − 1). `?legacy=1` answers the
+      // 0.1 shape, for the fallback test (the page joins the previous year's page itself).
+      const legacy = url.searchParams.get('legacy') === '1';
+      const items = vessels.map(([mmsi, name, typeCode]) => {
         const figures = yearFigures(mmsi, year);
-        return {
+        const item = {
           mmsi,
           vesselId: vesselId(mmsi),
           name,
+          imo: mmsi === 525005223 ? '9123456' : null,
+          typeCode,
           grade: figures?.grade ?? null,
           rating: figures?.rating ?? null,
           attained: figures?.attained ?? null,
           source: figures?.source ?? null,
+        };
+        if (legacy) return item;
+        const previous = yearFigures(mmsi, year - 1);
+        return {
+          ...item,
+          required: figures?.required ?? null,
+          zPercent: figures?.zPercent ?? factorOf(year)?.zPercent ?? null,
+          previousYear: previous
+            ? { source: previous.source, rating: previous.rating, grade: previous.grade }
+            : null,
         };
       });
       const grades = { A: 0, B: 0, C: 0, D: 0, E: 0 };
@@ -791,7 +809,13 @@ export const routes = [
           detail: `No CII data for MMSI ${mmsi}`,
         });
       }
-      send(200, { mmsi, vesselId: vesselId(mmsi), dVector: TYPES[typeCode].d, years });
+      send(200, {
+        mmsi,
+        vesselId: vesselId(mmsi),
+        vessel: vesselIdentityOf(mmsi),
+        dVector: TYPES[typeCode].d,
+        years,
+      });
     },
   },
   {

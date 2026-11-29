@@ -11,8 +11,11 @@
     "activeCount": "{{active}} dari {{total}} aktif",
     "search": "Cari kapal atau MMSI",
     "noMatch": "Tidak ada kapal yang cocok",
+    "none": "Tidak ada kapal",
     "empty": "Belum ada kapal di armada",
     "emptyHint": "Telemetri tersedia untuk kapal organisasi Anda. Tambahkan kapal terlebih dahulu.",
+    "emptyOrg": "Organisasi aktif belum memiliki kapal",
+    "emptyOrgHint": "Telemetri ditampilkan per organisasi. Beralih ke organisasi pemilik kapal lewat pemilih organisasi di bilah atas untuk melihat pembacaannya.",
     "noReading": "belum ada pembacaan",
     "devices_one": "{{count}} perangkat terdaftar",
     "devices_other": "{{count}} perangkat terdaftar",
@@ -21,6 +24,7 @@
     "choose": "Pilih kapal",
     "loading": "Memuat kapal…",
     "openFleet": "Buka daftar kapal",
+    "openRegistry": "Lihat semua kapal",
     "detail": "Detail kapal"
   },
   "status": {
@@ -41,7 +45,7 @@
     "legend": "Keterangan grafik",
     "empty": "Belum ada pembacaan pada rentang ini",
     "emptyHint": "Pilih rentang lain, periksa perangkat kapal, atau masukkan pembacaan manual.",
-    "truncated": "Grafik dan tabel menampilkan {{count}} titik pertama; persempit rentang atau pilih resolusi yang lebih kasar. Ekspor CSV memuat semua titik."
+    "truncated": "Grafik dan tabel menampilkan {{count}} titik terbaru, sejak {{from}}; persempit rentang atau pilih resolusi yang lebih kasar untuk melihat bagian awal. Ekspor CSV memuat semua titik."
   },
   "buckets": {
     "label": "Resolusi",

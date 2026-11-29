@@ -55,10 +55,21 @@ export function useUpdateName() {
   });
 }
 
-/** POST /api/v2/auth/password/change: 204, the other sessions are revoked. */
+/**
+ * Mutations that carry a secret (passwords in the variables, the TOTP seed in the result, codes)
+ * are dropped from the QueryClient's mutation cache as soon as no component observes them,
+ * instead of after the default 5 minutes.
+ */
+const SECRET_MUTATION = { gcTime: 0 } as const;
+
+/**
+ * POST /api/v2/auth/password/change: 204, the other sessions are revoked. The caller resets
+ * the mutation when it settles: its variables hold both passwords.
+ */
 export function useChangePassword() {
   const queryClient = useQueryClient();
   return useMutation({
+    ...SECRET_MUTATION,
     mutationFn: (body: ChangePasswordDto) => passwordsControllerChange(body),
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: getSessionsControllerListQueryKey() }),
@@ -87,6 +98,8 @@ const NO_REFRESH = { skipAuthRefresh: true } as const;
 /** POST /api/v2/auth/mfa/setup: a pending secret and its otpauth URI (until enabled). */
 export function useMfaSetup() {
   return useMutation<MfaSetupDto>({
+    // The seed is a long-lived second factor: it lives only while the setup dialog is open.
+    ...SECRET_MUTATION,
     mutationFn: () => mfaControllerSetup(),
   });
 }
@@ -95,6 +108,7 @@ export function useMfaSetup() {
 export function useMfaEnable() {
   const invalidate = useInvalidateProfile();
   return useMutation({
+    ...SECRET_MUTATION,
     mutationFn: (code: string) => withoutCodeRetry(() => mfaControllerEnable({ code }, NO_REFRESH)),
     onSuccess: () => invalidate(),
   });
@@ -104,6 +118,7 @@ export function useMfaEnable() {
 export function useMfaDisable() {
   const invalidate = useInvalidateProfile();
   return useMutation({
+    ...SECRET_MUTATION,
     mutationFn: (code: string) =>
       withoutCodeRetry(() => mfaControllerDisable({ code }, NO_REFRESH)),
     onSuccess: () => invalidate(),

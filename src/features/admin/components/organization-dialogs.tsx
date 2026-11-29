@@ -151,7 +151,7 @@ function OrganizationForm({
   });
 
   return (
-    <DialogContent className="sm:max-w-xl" closeLabel={t('common:actions.close')}>
+    <DialogContent className="sm:max-w-xl">
       <DialogHeader>
         <DialogTitle>
           {organization ? t('organizations.form.editTitle') : t('organizations.form.createTitle')}
@@ -310,7 +310,7 @@ export function DeleteOrganizationDialog({
   };
   return (
     <Dialog open={organization !== null} onOpenChange={close}>
-      <DialogContent closeLabel={t('common:actions.close')}>
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>
             {t('organizations.delete.title', { name: organization?.name ?? '' })}

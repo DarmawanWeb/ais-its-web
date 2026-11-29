@@ -39,7 +39,7 @@ import { formatDateTime, formatNumber, formatRelativeTime } from '@/shared/lib/f
 import { useRealtimeConnection } from '@/shared/realtime/hooks';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
-import { DateRangePicker } from '@/shared/ui/date-range-picker';
+import { DateRangePicker, toIsoRange } from '@/shared/ui/date-range-picker';
 import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select';
@@ -49,6 +49,7 @@ import { ToggleGroup, ToggleGroupItem } from '@/shared/ui/toggle-group';
 
 import { AlertActions } from '../components/alert-actions';
 import { AlertStatusBadge, AlertTypeLabel } from '../components/alert-badges';
+import { ResolutionChip } from '../components/alert-resolution';
 import { AlertDetailSheet } from '../components/alert-detail-sheet';
 import { useAlertFilters } from '../hooks/use-alert-filters';
 import { useAppLanguage } from '@/shared/i18n';
@@ -60,23 +61,17 @@ import {
   activeFilterCount,
   ALERT_PAGE_SIZE,
   type AlertFilters,
+  isCompleteMmsi,
   toListParams,
   typeOptions,
 } from '../lib/alert-filters';
 
 const STATUS_OPTIONS = ['open', 'acknowledged', 'resolved', 'all'] as const;
 
-/** A calendar day picked as the end of a range includes the whole day. */
-function endOfDayIfMidnight(date: Date): Date {
-  const midnight =
-    date.getHours() === 0 &&
-    date.getMinutes() === 0 &&
-    date.getSeconds() === 0 &&
-    date.getMilliseconds() === 0;
-  return midnight ? new Date(date.getTime() + 86_399_999) : date;
-}
-
-function useAlertColumns(freshIds: ReadonlySet<string>): ColumnDef<AlertDto>[] {
+function useAlertColumns(
+  freshIds: ReadonlySet<string>,
+  resolvedIds: ReadonlySet<string>,
+): ColumnDef<AlertDto>[] {
   const { t, i18n } = useTranslation('alerts');
   return useMemo<ColumnDef<AlertDto>[]>(
     () => [
@@ -131,7 +126,17 @@ function useAlertColumns(freshIds: ReadonlySet<string>): ColumnDef<AlertDto>[] {
       {
         id: 'status',
         header: t('table.status'),
-        cell: ({ row }) => <AlertStatusBadge status={row.original.status} />,
+        cell: ({ row }) => (
+          <div className="flex flex-col items-start gap-1">
+            <AlertStatusBadge status={row.original.status} />
+            <ResolutionChip alert={row.original} />
+            {resolvedIds.has(row.original.id) && row.original.status === 'resolved' && (
+              <Badge variant="success" data-testid="alert-just-resolved">
+                {t('resolution.justResolved')}
+              </Badge>
+            )}
+          </div>
+        ),
       },
       {
         id: 'occurrences',
@@ -165,13 +170,14 @@ function useAlertColumns(freshIds: ReadonlySet<string>): ColumnDef<AlertDto>[] {
         meta: { className: 'w-[1%] text-right', alwaysVisible: true },
       },
     ],
-    [t, i18n.language, freshIds],
+    [t, i18n.language, freshIds, resolvedIds],
   );
 }
 
 /**
- * MMSI filter: typed locally, committed to the URL after a pause; a change of the URL from
- * elsewhere (reset, navigation) replaces the text unless it is the value just committed.
+ * MMSI filter: typed locally, committed to the URL after a pause once it is a complete 9-digit
+ * MMSI (or cleared) — partial input keeps the previous filter and is never sent; a change of the
+ * URL from elsewhere (reset, navigation) replaces the text unless it is the value just committed.
  */
 function MmsiFilterInput({ value, onCommit }: { value: string; onCommit: (mmsi: string) => void }) {
   const { t } = useTranslation('alerts');
@@ -183,16 +189,23 @@ function MmsiFilterInput({ value, onCommit }: { value: string; onCommit: (mmsi: 
     if (value !== debounced) setText(value);
   }
   const commit = useEffectEvent((mmsi: string) => {
-    if (mmsi !== value) onCommit(mmsi);
+    if (mmsi !== value && (mmsi === '' || isCompleteMmsi(mmsi))) onCommit(mmsi);
   });
   useEffect(() => commit(debounced), [debounced]);
+  const partial = text !== '' && !isCompleteMmsi(text);
   return (
     <div className="relative">
       <Label htmlFor="alert-filter-mmsi" className="sr-only">
         {t('filters.mmsi')}
       </Label>
+      <span id="alert-filter-mmsi-hint" className="sr-only">
+        {t('filters.mmsiHint')}
+      </span>
       <Input
         id="alert-filter-mmsi"
+        aria-describedby="alert-filter-mmsi-hint"
+        aria-invalid={partial && debounced === text ? true : undefined}
+        title={partial ? t('filters.mmsiHint') : undefined}
         inputMode="numeric"
         autoComplete="off"
         placeholder={t('filters.mmsiPlaceholder')}
@@ -318,12 +331,10 @@ function FilterBar({
         <div className="min-w-0">
           <DateRangePicker
             value={range}
-            onChange={(next) =>
-              setFilters({
-                from: next?.from ? next.from.toISOString() : null,
-                to: next?.to ? endOfDayIfMidnight(next.to).toISOString() : null,
-              })
-            }
+            onChange={(next) => {
+              const iso = toIsoRange(next);
+              setFilters({ from: iso.from ?? null, to: iso.to ?? null });
+            }}
             label={t('filters.range')}
             className="w-full"
           />
@@ -356,7 +367,7 @@ export function AlertsPage() {
   const list = useAlertsControllerList(params, { query: { placeholderData: keepPreviousData } });
   const summary = useAlertsControllerSummary({ query: { staleTime: 15_000 } });
   const live = useLiveAlerts({ filters, params, firstPage: cursor.pageIndex === 0 });
-  const columns = useAlertColumns(live.freshIds);
+  const columns = useAlertColumns(live.freshIds, live.resolvedIds);
 
   const exportCsv = async () => {
     setExporting(true);
@@ -460,6 +471,9 @@ export function AlertsPage() {
           {t('page.inbox')}
         </h2>
         <FilterBar filters={filters} setFilters={setFilters} resetFilters={resetFilters} />
+        <p className="sr-only" role="status" aria-live="polite" data-testid="alerts-announcement">
+          {live.announcement ? t('resolution.announce', { title: live.announcement.title }) : ''}
+        </p>
         {live.missed > 0 && (
           <div
             className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary/30 bg-primary/10 px-3 py-2 text-sm"

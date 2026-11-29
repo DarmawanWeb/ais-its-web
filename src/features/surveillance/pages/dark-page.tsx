@@ -5,13 +5,13 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { PageHeader } from '@/shared/domain-ui/page-header';
-import { UnitValue } from '@/shared/domain-ui/values';
+import { DurationText, UnitValue } from '@/shared/domain-ui/values';
 import { useDeckLayers } from '@/shared/map';
 import { formatDateTime, formatNumber } from '@/shared/lib/format';
 import { Badge } from '@/shared/ui/badge';
 
 import { exportEvents, useSurveillanceEvents, useZoneOverlay } from '../api/queries';
-import { ColumnHeading, DurationText } from '../components/bits';
+import { ColumnHeading } from '../components/bits';
 import { DetectorEmptyState, DetectorRuleCard } from '../components/detector-rule';
 import { EventDetailSheet } from '../components/event-detail-sheet';
 import { EventsTable } from '../components/events-table';

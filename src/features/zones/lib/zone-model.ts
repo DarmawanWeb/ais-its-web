@@ -208,12 +208,12 @@ export function suggestedBuffer(geometry: GeoJsonGeometryDto | null, bufferM: nu
   return isPointGeometry(geometry) && !(bufferM > 0) ? 500 : bufferM;
 }
 
-/** The `ETag` of a zone: the response header, else the quoted `updatedAt` (geo README "Versions"). */
-export function etagOf(
-  header: string | null | undefined,
-  zone: Pick<ZoneDto, 'updatedAt'>,
-): string {
-  return header && header.trim() !== '' ? header : `"${zone.updatedAt}"`;
+/**
+ * The `ETag` of a zone: the response header, else the body's `etag` (geo README "Versions":
+ * every zone body carries it, so clients never rebuild it from `updatedAt`).
+ */
+export function etagOf(header: string | null | undefined, zone: Pick<ZoneDto, 'etag'>): string {
+  return header && header.trim() !== '' ? header : zone.etag;
 }
 
 /** Who may change a zone (spec §8.5, geo README "Writes"). */

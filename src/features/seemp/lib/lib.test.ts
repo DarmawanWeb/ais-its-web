@@ -3,7 +3,14 @@ import { describe, expect, it } from 'vitest';
 import type { SeempMeasureDto } from '@/shared/api/generated/emission/model';
 import { ApiProblem } from '@/shared/api/problem';
 
-import { co2Avoided, co2OfFuel, costPerPercent, costPerTonne, reductionPercent } from './economics';
+import {
+  co2Avoided,
+  co2Figures,
+  co2OfFuel,
+  costPerPercent,
+  costPerTonne,
+  reductionPercent,
+} from './economics';
 import { correctiveCount, gradeSteps, seempPriority } from './grade-style';
 import {
   costOf,
@@ -54,6 +61,25 @@ describe('cost–benefit figures', () => {
     expect(co2Avoided(15_000, 10)).toBe(1_500);
     expect(co2Avoided(null, 10)).toBeNull();
     expect(costPerTonne(45_000, 1_500)).toBe(30);
+  });
+
+  it("shows the service's CO2 avoided and cost per tonne, deriving only for older snapshots", () => {
+    const base = { reductionPercent: 6.4, costUsdPerYear: 148_000 };
+    // emission 0.2: the service's figures win (no recomputation from the baseline).
+    expect(
+      co2Figures({ ...base, baselineCo2Ton: 15_120, co2AvoidedTon: 967.7, costPerTonneUsd: 152.9 }),
+    ).toEqual({ avoided: 967.7, perTonne: 152.9 });
+    // Nothing avoided: the service says null, the UI shows no cost per tonne.
+    expect(
+      co2Figures({ ...base, baselineCo2Ton: 15_120, co2AvoidedTon: 0, costPerTonneUsd: null }),
+    ).toEqual({ avoided: 0, perTonne: null });
+    // A snapshot with a baseline but no figures: derived.
+    expect(co2Figures({ ...base, baselineCo2Ton: 15_000 })).toEqual({
+      avoided: 960,
+      perTonne: 148_000 / 960,
+    });
+    // A snapshot saved before 0.2: unknown.
+    expect(co2Figures(base)).toEqual({ avoided: null, perTonne: null });
     expect(costPerTonne(45_000, null)).toBeNull();
     expect(co2OfFuel(10, 2, 3.114)).toBeCloseTo(37.368);
   });

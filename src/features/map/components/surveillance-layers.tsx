@@ -13,6 +13,7 @@ import { usePermission } from '@/shared/auth/hooks';
 import { useDeckLayers, useMapViewport, type MapTooltip } from '@/shared/map';
 
 import { useLiveMapStore } from '../hooks/use-live-map-store';
+import { useReportFailure } from '../hooks/use-map-data';
 import { useNow } from '@/shared/hooks/use-now';
 import {
   eventMarkers,
@@ -47,6 +48,7 @@ export function SurveillanceEventsLayer() {
       },
     },
   );
+  useReportFailure('events', canRead && visible && query.isError, query.refetch);
   const events = useMemo(() => eventMarkers(query.data?.data ?? [], types), [query.data, types]);
   const layers = useMemo(() => {
     if (!visible || events.length === 0) return null;
@@ -116,6 +118,7 @@ export function FishingHeatmapLayer() {
       },
     },
   );
+  useReportFailure('heatmap', canRead && visible && query.isError, query.refetch);
   const cells = query.data?.cells;
   const layers = useMemo(
     () =>

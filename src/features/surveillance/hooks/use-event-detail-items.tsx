@@ -8,7 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { NavstatusLabel } from '@/shared/domain-ui/badges';
 import type { KeyValueItem } from '@/shared/domain-ui/key-value-list';
 import { MethodInfo } from '@/shared/domain-ui/method-info';
-import { UnitValue } from '@/shared/domain-ui/values';
+import { DurationText, UnitValue } from '@/shared/domain-ui/values';
 import { formatDateTime, formatNumber } from '@/shared/lib/format';
 import { Badge } from '@/shared/ui/badge';
 
@@ -21,7 +21,6 @@ import {
   readZoneEventData,
 } from '../lib/event-data';
 import type { SurveillanceEvent } from '../lib/dto';
-import { DurationText } from '../components/bits';
 
 function zoneKindText(kind: string | undefined, locale: 'id' | 'en') {
   return kind && isZoneKind(kind) ? ZONE_KIND_LABELS[kind][locale] : (kind ?? '—');

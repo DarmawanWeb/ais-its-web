@@ -6,12 +6,13 @@ import type { DetectorDescriptionDto, EncounterDto } from '@/shared/api/generate
 
 import { missingNames } from '../hooks/use-vessel-names';
 import {
+  activeEncountersOf,
   bandTicks,
   closestSample,
   compareRiskDesc,
   encounterChartData,
   encounterDurationMin,
-  isEncounterActive,
+  encounterStateOf,
   pairTrackWindow,
   rangeStart,
 } from './encounters';
@@ -118,12 +119,26 @@ describe('encounters', () => {
     ],
   };
 
-  it('finds the closest sample, the duration and the activity', () => {
+  it('finds the closest sample and the duration', () => {
     expect(closestSample(encounter)?.cpaNm).toBe(0.1);
     expect(closestSample({ history: [] })).toBeNull();
     expect(encounterDurationMin(encounter)).toBe(20);
-    expect(isEncounterActive(encounter, Date.parse('2026-11-22T10:22:00.000Z'))).toBe(true);
-    expect(isEncounterActive(encounter, Date.parse('2026-11-22T11:00:00.000Z'))).toBe(false);
+  });
+
+  it("takes the active state from the service's active list, never the wall clock", () => {
+    const active = activeEncountersOf({ data: [{ encounterId: 'a' }], page: { nextCursor: null } });
+    // A recent encounter whose risk cleared (not in active=true) is ended; an old one listed by
+    // the service (AIS lag) is active.
+    expect(encounterStateOf('a', null, active)).toBe('active');
+    expect(encounterStateOf('b', null, active)).toBe('ended');
+    // The list filtered by state answers for its rows.
+    expect(encounterStateOf('b', 'active', active)).toBe('active');
+    expect(encounterStateOf('a', 'ended', null)).toBe('ended');
+    // Not answered yet, failed, or more active pages than one: no guess.
+    expect(encounterStateOf('a', null, null)).toBe('loading');
+    expect(encounterStateOf('a', null, null, true)).toBe('unknown');
+    const partial = activeEncountersOf({ data: [{ encounterId: 'a' }], page: { nextCursor: 'n' } });
+    expect(encounterStateOf('b', null, partial)).toBe('unknown');
   });
 
   it('orders chart points by time', () => {

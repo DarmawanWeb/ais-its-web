@@ -1,5 +1,5 @@
 import type { RealtimePosition } from '@darmawanweb/ais-its-contracts/realtime';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page, type Route } from '@playwright/test';
 
 import {
   axeViolations,
@@ -182,6 +182,46 @@ test.describe('live map (operations)', () => {
     );
     await page.getByRole('complementary').getByRole('button', { name: 'Tutup' }).click();
     await expect(page).not.toHaveURL(/vessel=/);
+  });
+
+  test('a failed seed and failed layers are shown with a retry, never as an empty sea', async ({
+    page,
+  }) => {
+    let failing = true;
+    const fail = (route: Route) =>
+      failing
+        ? route.fulfill({
+            status: 500,
+            contentType: 'application/problem+json',
+            json: { status: 500, code: 'INTERNAL_ERROR', title: 'Internal error' },
+          })
+        : route.fallback();
+    await page.route('**/api/v2/ais/latest?**', fail);
+    await page.route('**/api/v2/zones/geojson?**', fail);
+    await page.route('**/api/v2/safety/encounters?**', fail);
+    await login(page, USERS.admin);
+    await page.goto('/map');
+
+    const status = page.getByTestId('map-status');
+    const seed = page.getByTestId('map-seed-failed');
+    await expect(seed).toContainText('Posisi awal gagal dimuat', { timeout: 15_000 });
+    await expect(seed.getByRole('alert')).toBeVisible();
+    await expect(page.getByTestId('map-layers-failed')).toContainText('2 lapisan gagal dimuat', {
+      timeout: 15_000,
+    });
+    await expect(page.getByTestId('layer-zones-failed')).toBeVisible();
+    await expect(page.getByTestId('layer-encounters-failed')).toBeVisible();
+    expect(await axeViolations(page)).toEqual([]);
+
+    // The services recover: one retry each brings the vessels and the layers back.
+    failing = false;
+    await seed.getByRole('button', { name: 'Coba lagi' }).click();
+    await expect(page.getByTestId('vessel-count')).toHaveText('14');
+    await expect(seed).toHaveCount(0);
+    await page.getByTestId('map-layers-failed').getByRole('button', { name: 'Coba lagi' }).click();
+    await expect(page.getByTestId('map-layers-failed')).toHaveCount(0);
+    await expect(page.getByTestId('layer-zones-failed')).toHaveCount(0);
+    await expect(status).not.toContainText('gagal');
   });
 
   test('layers and filters change the map; zones come from GeoJSON when tiles fail', async ({

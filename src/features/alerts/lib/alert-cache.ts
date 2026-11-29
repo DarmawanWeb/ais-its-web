@@ -1,8 +1,11 @@
 import type { RealtimeAlert } from '@darmawanweb/ais-its-contracts/realtime';
+
+import type { AlertEventKind } from '@/shared/realtime';
 import type { QueryClient } from '@tanstack/react-query';
 
 import {
   getAlertsControllerGetQueryKey,
+  getAlertsControllerGetQueryOptions,
   getAlertsControllerListQueryKey,
 } from '@/shared/api/generated/notification/alerts/alerts';
 import type { AlertDto, AlertPageDto } from '@/shared/api/generated/notification/model';
@@ -23,6 +26,8 @@ export function alertFromRealtime(alert: RealtimeAlert, previous?: AlertDto | nu
     acknowledgedBy: previous?.acknowledgedBy ?? null,
     acknowledgedAt:
       previous?.acknowledgedAt ?? (alert.status === 'acknowledged' ? alert.lastOccurredAt : null),
+    // A resolution push carries neither the resolver nor the end of the condition: placeholders
+    // until the detail is fetched again (`syncAlertPush`).
     resolvedBy: previous?.resolvedBy ?? null,
     resolvedAt: previous?.resolvedAt ?? (alert.status === 'resolved' ? now : null),
     updatedAt: now,
@@ -85,6 +90,36 @@ export function patchAlertCaches(
   queryClient.setQueryData<AlertDto>(getAlertsControllerGetQueryKey(patch.id), (current) =>
     current ? { ...current, ...patch } : current,
   );
+}
+
+/** Whether a push moved the alert to resolved (it was cached unresolved, or not cached). */
+export function resolvedByPush(alert: RealtimeAlert, previous?: AlertDto): boolean {
+  return alert.status === 'resolved' && previous?.status !== 'resolved';
+}
+
+/**
+ * Keeps every cached copy of a pushed alert in step (list pages and detail, spec §9) and, when
+ * the push resolved it, fetches its detail once and patches every copy with it: `alert:updated`
+ * does not carry who resolved it, when the condition ended or why (`resolvedBy`, `resolvedAt`,
+ * `resolutionReason`, …), the REST detail does.
+ */
+export function syncAlertPush(
+  queryClient: QueryClient,
+  alert: RealtimeAlert,
+  kind: AlertEventKind,
+): { previous: AlertDto | undefined; dto: AlertDto; resolved: boolean } {
+  const previous = findCachedAlert(queryClient, alert.id);
+  const dto = alertFromRealtime(alert, previous);
+  if (kind === 'updated' || previous) patchAlertCaches(queryClient, dto);
+  const resolved = kind === 'updated' && resolvedByPush(alert, previous);
+  if (resolved) {
+    // staleTime 0: the cached copy was just patched (it looks fresh) but lacks the resolution.
+    queryClient
+      .fetchQuery({ ...getAlertsControllerGetQueryOptions(alert.id), staleTime: 0 })
+      .then((fresh) => patchAlertCaches(queryClient, fresh))
+      .catch(() => undefined); // the placeholder stays until the next refetch
+  }
+  return { previous, dto, resolved };
 }
 
 /** Puts `alert` first in a cached page (replacing an older copy), keeping the page size. */

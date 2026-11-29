@@ -9,7 +9,9 @@
 #   DOCKER_BUILDKIT=1 docker build --secret id=npmrc,src=$HOME/.npmrc -t ais-its-web .
 #
 # Runtime configuration: VITE_* environment variables of the container are written to
-# /config.js at start (docker/40-runtime-config.sh), so one image serves every environment.
+# /config.js at start (docker/40-runtime-config.sh), so one image serves every environment; the
+# same script derives the Content-Security-Policy from those origins (+ CSP_CONNECT_ORIGINS,
+# CSP_IMG_ORIGINS).
 
 # --- build: dependencies and the static bundle ----------------------------------
 FROM node:24-alpine AS build
@@ -46,7 +48,11 @@ COPY docker/default.conf /etc/nginx/conf.d/default.conf
 COPY docker/security-headers.conf /etc/nginx/snippets/security-headers.conf
 COPY --chmod=0755 docker/40-runtime-config.sh /docker-entrypoint.d/40-runtime-config.sh
 COPY --from=build --chown=nginx:nginx /app/dist /usr/share/nginx/html
-RUN chown -R nginx:nginx /var/cache/nginx /usr/share/nginx/html
+# The CSP include is rewritten at every start from the configured origins; the build writes the
+# default one, so nginx also starts when the entrypoint scripts are skipped.
+RUN mkdir -p /etc/nginx/runtime \
+    && AIS_CONFIG_PATH=/dev/null /docker-entrypoint.d/40-runtime-config.sh \
+    && chown -R nginx:nginx /var/cache/nginx /usr/share/nginx/html /etc/nginx/runtime
 USER nginx
 EXPOSE 8080
 HEALTHCHECK --interval=15s --timeout=3s --start-period=5s --retries=3 \

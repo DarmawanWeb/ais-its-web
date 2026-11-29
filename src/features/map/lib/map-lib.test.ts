@@ -284,6 +284,40 @@ describe('encounter overlays', () => {
     expect(overlay?.cpaPoint[0]).toBeCloseTo(103.0165, 3);
     expect(riskRgba('high')).not.toEqual(riskRgba('medium'));
   });
+
+  it('draws only encounters whose latest band is medium or high, one per pair', () => {
+    const sampleAt = (time: string, risk: string) => ({
+      time,
+      cpaNm: 0.3,
+      tcpaMin: 4,
+      rangeNm: 2,
+      risk,
+      positions: {
+        a: { mmsi: 1, time, lat: 1, lon: 103, sog: 10, cog: 90 },
+        b: { mmsi: 2, time, lat: 1, lon: 103.03, sog: 10, cog: 270 },
+      },
+    });
+    const encounter = (id: string, mmsiA: number, latest: ReturnType<typeof sampleAt>) =>
+      ({
+        encounterId: id,
+        mmsiA,
+        mmsiB: 2,
+        startedAt: '2026-11-22T10:00:00.000Z',
+        lastSampleAt: latest.time,
+        peakRisk: 'high',
+        minCpaNm: 0.05,
+        history: [sampleAt('2026-11-22T10:00:00.000Z', 'high'), latest],
+      }) as EncounterDto;
+    const overlays = encounterOverlays([
+      // Peak high, but the risk has cleared: not drawn.
+      encounter('cleared', 7, sampleAt('2026-11-22T10:05:00.000Z', 'none')),
+      encounter('eased', 8, sampleAt('2026-11-22T10:05:00.000Z', 'low')),
+      // A takeover: the older encounterId of the pair gives way to the newer one.
+      encounter('old', 1, sampleAt('2026-11-22T10:03:00.000Z', 'high')),
+      encounter('new', 1, sampleAt('2026-11-22T10:06:00.000Z', 'medium')),
+    ]);
+    expect(overlays.map((o) => [o.id, o.risk])).toEqual([['new', 'medium']]);
+  });
 });
 
 describe('track helpers', () => {

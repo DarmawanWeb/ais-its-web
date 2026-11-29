@@ -5,7 +5,7 @@
     "transhipment": "Transhipment",
     "fishing": "Illegal Fishing",
     "dark": "Dark Vessels",
-    "anomaly": "Navstatus Anomalies"
+    "anomaly": "Navigational Status Anomalies"
   },
   "live": {
     "connected": "Live updates on",
@@ -14,11 +14,6 @@
   "common": {
     "unknownVessel": "Unnamed vessel",
     "unknownZone": "Unnamed zone"
-  },
-  "duration": {
-    "days": "{{count}} d",
-    "hours": "{{count}} h",
-    "minutes": "{{count}} min"
   },
   "filters": {
     "label": "Event filters",

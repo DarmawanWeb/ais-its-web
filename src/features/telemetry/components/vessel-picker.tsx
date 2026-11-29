@@ -70,8 +70,8 @@ export function VesselPicker({
         <EmptyState
           icon={Ship}
           size="sm"
-          title={vessels.length ? t('vessels.noMatch') : t('vessels.empty')}
-          description={vessels.length ? undefined : t('vessels.emptyHint')}
+          // Without vessels the page's main panel explains why (and what to do).
+          title={vessels.length ? t('vessels.noMatch') : t('vessels.none')}
         />
       ) : (
         <ul
@@ -85,7 +85,7 @@ export function VesselPicker({
                 aria-pressed={vessel.mmsi === selected}
                 onClick={() => onSelect(vessel.mmsi)}
                 className={cn(
-                  'flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none',
+                  'flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none',
                   vessel.mmsi === selected
                     ? 'bg-primary/12 text-foreground ring-1 ring-primary/40'
                     : 'hover:bg-muted/60',

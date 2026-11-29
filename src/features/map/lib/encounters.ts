@@ -48,9 +48,28 @@ export function deadReckon(
   return [lon + dLon, lat + dLat];
 }
 
-export function encounterOverlays(encounters: readonly EncounterDto[]): EncounterOverlay[] {
-  const overlays: EncounterOverlay[] = [];
+/** Bands the live map draws: the latest sample's band, not the peak (legend: medium/high). */
+export const LIVE_ENCOUNTER_BANDS: readonly string[] = ['medium', 'high'];
+
+/**
+ * Overlays of the encounters whose latest sample is in `bands` (an encounter that has eased to
+ * low or none is not drawn, whatever its peak), at most one per pair (the newest sample).
+ */
+export function encounterOverlays(
+  encounters: readonly EncounterDto[],
+  bands: readonly string[] = LIVE_ENCOUNTER_BANDS,
+): EncounterOverlay[] {
+  const newest = new Map<string, EncounterDto>();
   for (const encounter of encounters) {
+    const sample = encounter.history.at(-1);
+    if (!sample || !bands.includes(sample.risk)) continue;
+    const pair = `${encounter.mmsiA}:${encounter.mmsiB}`;
+    const current = newest.get(pair);
+    if (!current || Date.parse(sample.time) > Date.parse(current.history.at(-1)?.time ?? ''))
+      newest.set(pair, encounter);
+  }
+  const overlays: EncounterOverlay[] = [];
+  for (const encounter of newest.values()) {
     const sample = encounter.history.at(-1);
     if (!sample) continue;
     const { a, b } = sample.positions;

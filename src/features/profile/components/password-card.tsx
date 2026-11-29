@@ -101,6 +101,9 @@ export function PasswordCard() {
       if (!applyFieldErrors(t, error, form.setError, ['currentPassword', 'newPassword'])) {
         toast.error(t('password.failed'), { description: problemMessage(t, error) });
       }
+    } finally {
+      // The card stays mounted: drop the passwords held in the mutation's variables now.
+      change.reset();
     }
   });
 

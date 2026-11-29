@@ -11,13 +11,13 @@ import { KeyValueList } from '@/shared/domain-ui/key-value-list';
 import { MethodInfo } from '@/shared/domain-ui/method-info';
 import { PageHeader } from '@/shared/domain-ui/page-header';
 import { Section } from '@/shared/domain-ui/section';
-import { CoordinateText, UnitValue } from '@/shared/domain-ui/values';
+import { CoordinateText, DurationText, UnitValue } from '@/shared/domain-ui/values';
 import { formatDateTime, formatNumber } from '@/shared/lib/format';
 import { Button } from '@/shared/ui/button';
 import { Skeleton } from '@/shared/ui/skeleton';
 
 import { useSurveillanceEvent, useTranshipmentResults } from '../api/queries';
-import { DurationText, EventStatusBadge, VesselCell } from '../components/bits';
+import { EventStatusBadge, VesselCell } from '../components/bits';
 import { EventTimeline } from '../components/event-timeline';
 import { PairReplay } from '../components/pair-replay';
 import { ReviewPanel } from '../components/review-panel';

@@ -73,7 +73,7 @@ function Contents({
 }) {
   const { t } = useTranslation('methodology');
   const link =
-    'flex items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-sm text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none';
+    'flex items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-sm text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none';
   return (
     <nav aria-label={t('contents')} className="print:hidden">
       <p className="mb-2 px-2.5 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
@@ -282,7 +282,7 @@ export function MethodologyPage() {
           </div>
 
           <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[13.5rem_minmax(0,1fr)]">
-            <aside className="lg:sticky lg:top-20 lg:self-start">
+            <aside aria-label={t('contents')} className="lg:sticky lg:top-20 lg:self-start">
               <Contents
                 domains={allDomains}
                 counts={counts}

@@ -1,4 +1,4 @@
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, LoaderCircle, RotateCcw, TriangleAlert, ZoomIn } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useShallow } from 'zustand/react/shallow';
@@ -15,12 +15,16 @@ import {
   SAFETY_RING_STYLES,
   type SafetyRingKind,
 } from '@/shared/theme/tokens';
+import { Button } from '@/shared/ui/button';
 
-import { useLiveMapStore } from '../hooks/use-live-map-store';
+import { type MapDataKey, useLiveMapStore } from '../hooks/use-live-map-store';
 import { riskRgba } from '../lib/encounters';
 import { EVENT_TYPE_STYLE, HEATMAP_COLORS } from '../lib/surveillance';
 import { vesselLod } from '../lib/vessel-layers';
 import { ZONE_KIND_COLORS } from '../lib/zones-style';
+
+/** Overlay layers whose failures the status bar counts (the panel names each one). */
+const LAYER_DATA_KEYS: readonly MapDataKey[] = ['zones', 'encounters', 'events', 'heatmap'];
 
 const RING_KINDS: readonly SafetyRingKind[] = [
   'ewsDanger',
@@ -31,21 +35,37 @@ const RING_KINDS: readonly SafetyRingKind[] = [
 
 /**
  * Status bar of the live map (top centre): live connection, vessels drawn (`vessel-count`,
- * after the filters) out of those in view, and the safety counts with their ring styles.
+ * after the filters) out of those in view, and the safety counts with their ring styles. While
+ * the viewport's REST seed loads it says so; a failed seed (positions or safety states) is an
+ * alert with a retry, and failed overlay layers are counted with one retry for all — so an
+ * empty map never passes for "no vessels".
  */
 export function MapStatusBar({ compact = false }: { compact?: boolean }) {
   const { t, i18n } = useTranslation('map');
   const { status } = useRealtimeConnection();
-  const { stats, inView, zoom } = useLiveMapStore(
-    useShallow((s) => ({ stats: s.stats, inView: s.inView, zoom: s.zoom })),
+  const { stats, inView, zoom, seedPending, seedTruncated, failures } = useLiveMapStore(
+    useShallow((s) => ({
+      stats: s.stats,
+      inView: s.inView,
+      zoom: s.zoom,
+      seedPending: s.seedPending,
+      seedTruncated: s.seedTruncated,
+      failures: s.failures,
+    })),
   );
   const filtered = stats.total !== inView;
   const lod = vesselLod(zoom, stats.total);
+  const seedRetries = [failures.positions, failures.safety].filter((retry) => !!retry);
+  const layerRetries = LAYER_DATA_KEYS.flatMap((key) => failures[key] ?? []);
+  const testId = (id: string) => (compact ? {} : { 'data-testid': id });
   return (
     <div
       className={cn(
         'glass-panel flex max-w-[calc(100vw-2rem)] flex-wrap items-center gap-x-3 gap-y-1 border px-3 py-1.5 text-xs shadow-panel',
-        compact ? 'rounded-xl' : 'rounded-full',
+        // A pill while it fits on one line; failures make it wrap, so it becomes a card.
+        compact || seedRetries.length > 0 || layerRetries.length > 0
+          ? 'rounded-xl'
+          : 'rounded-full',
       )}
       {...(compact ? {} : { 'data-testid': 'map-status' })}
     >
@@ -91,6 +111,57 @@ export function MapStatusBar({ compact = false }: { compact?: boolean }) {
       {lod !== 'icon' && (
         <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
           {t(`status.lod.${lod}`)}
+        </span>
+      )}
+      {seedPending && seedRetries.length === 0 && (
+        <span
+          className="inline-flex items-center gap-1 text-muted-foreground"
+          {...testId('map-seed-loading')}
+        >
+          <LoaderCircle className="size-3 animate-spin" aria-hidden />
+          {t('status.loadingPositions')}
+        </span>
+      )}
+      {seedTruncated && seedRetries.length === 0 && (
+        <span
+          className="inline-flex items-center gap-1 font-medium text-warning"
+          role="status"
+          {...testId('map-seed-truncated')}
+        >
+          <ZoomIn className="size-3.5 shrink-0" aria-hidden />
+          {t('status.seedTruncated', { total: formatNumber(stats.total, i18n.language) })}
+        </span>
+      )}
+      {seedRetries.length > 0 && (
+        <span className="inline-flex items-center gap-1" {...testId('map-seed-failed')}>
+          <span role="alert" className="inline-flex items-center gap-1 font-medium text-danger">
+            <TriangleAlert className="size-3.5 shrink-0" aria-hidden />
+            {failures.positions ? t('status.positionsFailed') : t('status.safetyFailed')}
+          </span>
+          <Button
+            variant="link"
+            size="xs"
+            className="h-6 px-1"
+            onClick={() => seedRetries.forEach((retry) => retry())}
+          >
+            <RotateCcw aria-hidden /> {t('common:actions.retry')}
+          </Button>
+        </span>
+      )}
+      {layerRetries.length > 0 && (
+        <span className="inline-flex items-center gap-1" {...testId('map-layers-failed')}>
+          <span role="alert" className="inline-flex items-center gap-1 font-medium text-warning">
+            <TriangleAlert className="size-3.5 shrink-0" aria-hidden />
+            {t('status.layersFailed', { count: layerRetries.length })}
+          </span>
+          <Button
+            variant="link"
+            size="xs"
+            className="h-6 px-1"
+            onClick={() => layerRetries.forEach((retry) => retry())}
+          >
+            <RotateCcw aria-hidden /> {t('common:actions.retry')}
+          </Button>
         </span>
       )}
       {RING_KINDS.some((kind) => stats[kind] > 0) && (

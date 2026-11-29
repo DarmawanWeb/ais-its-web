@@ -9,6 +9,7 @@ import { useViewportPositions } from '@/shared/realtime/hooks';
 import type { VesselLiveRecord } from '@/shared/realtime/vessel-store';
 
 import { useLiveMapStore } from '../hooks/use-live-map-store';
+import { useViewportSeed } from '../hooks/use-map-data';
 import { filterVessels, vesselStats } from '../lib/vessel-filters';
 import {
   buildVesselBuffers,
@@ -19,14 +20,17 @@ import {
 } from '../lib/vessel-layers';
 
 /**
- * Live vessels of the viewport (inside <MapView>): REST seed + realtime tile rooms (spec §9) →
+ * Live vessels of the viewport (inside <MapView>): REST seed (`useViewportSeed`) + realtime
+ * tile rooms (spec §9) →
  * normalized store → throttled snapshot → filters → typed-array buffers → deck.gl layers at the
  * zoom's level of detail. Publishes the counts for the status bar.
  */
 export function LiveVesselLayer() {
   const { map } = useMapContext();
   const viewport = useMapViewport();
-  const { vessels } = useViewportPositions(viewport.bbox, viewport.zoom);
+  // The seed is the map's own (loading and failures in the status bar), not the hook's silent one.
+  const { vessels } = useViewportPositions(viewport.bbox, viewport.zoom, { seed: false });
+  useViewportSeed(viewport.bbox);
   const { layers, sources, categories, navstatus, safety, selectedMmsi } = useLiveMapStore(
     useShallow((state) => ({
       layers: state.layers,

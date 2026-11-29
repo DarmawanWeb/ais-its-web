@@ -1,4 +1,4 @@
-import { keepPreviousData, useQueries, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQueryClient } from '@tanstack/react-query';
 
 import { usePositionsControllerPairTrack } from '@/shared/api/generated/ais-processor/ais/ais';
 import type { PositionsControllerPairTrackParams } from '@/shared/api/generated/ais-processor/model';
@@ -15,10 +15,13 @@ import {
 } from '@/shared/api/generated/surveillance/events/events';
 import {
   fishingViolationsControllerList,
+  useFishingViolationsControllerHeatmap,
   useFishingViolationsControllerList,
+  useFishingViolationsControllerYears,
 } from '@/shared/api/generated/surveillance/fishing-violations/fishing-violations';
 import type {
   EventsControllerListParams,
+  FishingViolationsControllerHeatmapParams,
   FishingViolationsControllerListParams,
   StatisticsControllerHeatmapParams,
   TranshipmentsControllerListParams,
@@ -103,23 +106,19 @@ export function useFishingViolations(params: FishingViolationsControllerListPara
   });
 }
 
-/** Every historical violation of a year (map layer): pages of 100 collected, at most 2 000. */
-export function useAllFishingViolations(year: number | undefined) {
-  const [query] = useQueries({
-    queries: [
-      {
-        queryKey: ['surveillance', 'fishing-violations', 'all', { year }],
-        queryFn: () =>
-          collectPages(
-            (page) =>
-              fishingViolationsControllerList({ page, pageSize: 100, ...(year ? { year } : {}) }),
-            2_000,
-          ),
-        staleTime: 5 * 60_000,
-      },
-    ],
+/** `GET /surveillance/fishing-violations/years`: the years of the dataset with their counts. */
+export function useFishingViolationYears() {
+  return useFishingViolationsControllerYears({ query: { staleTime: 5 * 60_000 } });
+}
+
+/**
+ * `GET /surveillance/fishing-violations/heatmap`: apprehensions of a year (or of every year)
+ * counted per grid cell by the service — every record, no page limit.
+ */
+export function useFishingViolationHeatmap(params: FishingViolationsControllerHeatmapParams) {
+  return useFishingViolationsControllerHeatmap(params, {
+    query: { placeholderData: keepPreviousData, staleTime: 5 * 60_000 },
   });
-  return query;
 }
 
 /** `GET /surveillance/stats` of a range. */

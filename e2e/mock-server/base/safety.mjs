@@ -20,7 +20,7 @@ const STATES = [
 export function safetyStates() {
   const time = nowIso();
   return STATES.map(([mmsi, ewsStatus, pipelineDistanceM, collisionRisk, closestEncounter]) => {
-    const [, name, , lat, lon, hdg, sog] = VESSELS.find(([m]) => m === mmsi);
+    const [, name, typeCode, lat, lon, hdg, sog] = VESSELS.find(([m]) => m === mmsi);
     return {
       mmsi,
       time,
@@ -35,10 +35,14 @@ export function safetyStates() {
       ewsStatus,
       pipelineDistanceM,
       nearestPipelineZoneId: pipelineDistanceM === null ? null : PIPELINE_ZONE_ID,
+      nearestPipeline:
+        pipelineDistanceM === null
+          ? null
+          : { id: PIPELINE_ZONE_ID, code: 'PGB-01', name: 'Pipa Gas Batam' },
       collisionRisk,
       closestEncounter,
       methodIds: ['ews.pipeline_distance_status', 'collision.cpa_tcpa'],
-      vessel: { id: vesselId(mmsi), name },
+      vessel: { id: vesselId(mmsi), name, typeCode },
       updatedAt: time,
     };
   });

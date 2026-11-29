@@ -1,5 +1,6 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 
 import { renderApp } from '@/test/render';
@@ -85,6 +86,41 @@ describe('SeempVesselPage', () => {
     await user.click(screen.getByRole('button', { name: 'Simulasikan 1 langkah' }));
     expect(await screen.findByText('Hasil simulasi', undefined, APP)).toBeInTheDocument();
     expect(screen.getAllByText('6,4%').length).toBeGreaterThan(0);
+    // CO2 avoided as the service computed it (co2AvoidedTon), no annual CII request needed.
+    expect(screen.getByText('967,7 t')).toBeInTheDocument();
+  });
+
+  it('shows the stored CO2 figures of a saved scenario, and says when an old one has none', async () => {
+    const {
+      co2AvoidedTon: _avoided,
+      costPerTonneUsd: _perTonne,
+      baselineCo2Ton: _co2,
+      ...legacy
+    } = SCENARIO.result;
+    const OLD = {
+      ...SCENARIO,
+      id: `${SCENARIO.id.slice(0, -2)}02`,
+      name: 'Skenario lama',
+      result: legacy,
+    };
+    mockSeemp({
+      scenarios: () =>
+        HttpResponse.json({ data: [SCENARIO, OLD], meta: { page: 1, pageSize: 10, total: 2 } }),
+    });
+    const user = userEvent.setup();
+    renderApp({ route: '/seemp?tab=scenarios', session: { roles: ['viewer'] } });
+    await user.click(
+      await screen.findByRole('button', { name: `Lihat skenario ${SCENARIO.name}` }, APP),
+    );
+    const dialog = await screen.findByRole('dialog', { name: SCENARIO.name });
+    expect(within(dialog).getByText('967,7 t')).toBeInTheDocument();
+    expect(
+      within(dialog).queryByText('Tidak tersimpan pada skenario lama'),
+    ).not.toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    await user.click(screen.getByRole('button', { name: 'Lihat skenario Skenario lama' }));
+    const old = await screen.findByRole('dialog', { name: 'Skenario lama' });
+    expect(within(old).getByText('Tidak tersimpan pada skenario lama')).toBeInTheDocument();
   });
 
   it('is read-only for viewers: no simulation, no scenario deletion', async () => {

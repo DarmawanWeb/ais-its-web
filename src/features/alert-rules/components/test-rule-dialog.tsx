@@ -103,7 +103,7 @@ export function TestRuleDialog({
 
   return (
     <Dialog open={rule !== null} onOpenChange={close}>
-      <DialogContent closeLabel={t('common:actions.close')}>
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>{t('test.title')}</DialogTitle>
           <DialogDescription>

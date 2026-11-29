@@ -33,6 +33,14 @@ export interface TrackState {
   speed: number;
 }
 
+/**
+ * Live map data that can fail to load: the REST seed of the viewport (`positions` =
+ * `/ais/latest`, `safety` = `/safety/vessels`) and the overlay layers (`zones` covers zones and
+ * pipelines). Each failure keeps its retry for the status bar and the layer panel.
+ */
+export type MapDataKey = 'positions' | 'safety' | 'zones' | 'encounters' | 'events' | 'heatmap';
+export type MapFailures = Readonly<Partial<Record<MapDataKey, () => void>>>;
+
 export interface FlyToRequest {
   id: number;
   /** [lon, lat] */
@@ -58,6 +66,11 @@ interface LiveMapState {
   flyTo: FlyToRequest | null;
   /** Org zones truncated by the geo service budgets (notice in the layer panel). */
   zonesTruncated: boolean;
+  /** The REST seed of the current viewport is loading (no answer yet). */
+  seedPending: boolean;
+  /** The REST seed hit a service limit: the viewport holds more vessels than were loaded. */
+  seedTruncated: boolean;
+  failures: MapFailures;
 
   initFromUrl: (state: MapUrlState) => void;
   toggleLayer: (key: MapLayerKey, on?: boolean) => void;
@@ -73,6 +86,10 @@ interface LiveMapState {
   setTrack: (patch: Partial<TrackState>) => void;
   requestFlyTo: (center: [number, number], zoom?: number) => void;
   setZonesTruncated: (value: boolean) => void;
+  setSeedPending: (value: boolean) => void;
+  setSeedTruncated: (value: boolean) => void;
+  /** Records (`retry`) or clears (`null`) the failure of one data source. */
+  setFailure: (key: MapDataKey, retry: (() => void) | null) => void;
 }
 
 const minute = () => Math.ceil(Date.now() / 60_000) * 60_000;
@@ -103,6 +120,9 @@ export const useLiveMapStore = create<LiveMapState>()((set, get) => ({
   track: defaultTrack(),
   flyTo: null,
   zonesTruncated: false,
+  seedPending: false,
+  seedTruncated: false,
+  failures: {},
 
   initFromUrl: (state) =>
     set({
@@ -184,5 +204,19 @@ export const useLiveMapStore = create<LiveMapState>()((set, get) => ({
   },
   setZonesTruncated: (zonesTruncated) => {
     if (get().zonesTruncated !== zonesTruncated) set({ zonesTruncated });
+  },
+  setSeedPending: (seedPending) => {
+    if (get().seedPending !== seedPending) set({ seedPending });
+  },
+  setSeedTruncated: (seedTruncated) => {
+    if (get().seedTruncated !== seedTruncated) set({ seedTruncated });
+  },
+  setFailure: (key, retry) => {
+    const failures = get().failures;
+    if ((failures[key] ?? null) === retry) return;
+    const next = { ...failures };
+    if (retry) next[key] = retry;
+    else delete next[key];
+    set({ failures: next });
   },
 }));

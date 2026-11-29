@@ -1,6 +1,7 @@
 import {
   ArrowUpRight,
   BellRing,
+  Bot,
   CheckCheck,
   Eye,
   Mail,
@@ -38,12 +39,15 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '
 import { Skeleton } from '@/shared/ui/skeleton';
 
 import { findCachedAlert } from '../lib/alert-cache';
+import { alertResolution } from '../lib/resolution';
 import { shortId } from '../lib/format';
 import { dataEntries, type DataEntry } from '../lib/alert-data';
 import { localizeProblem } from '@/shared/api/problem-copy';
 import { alertProblemCopies } from '../lib/problems';
 import { AlertActions } from './alert-actions';
 import { AlertStatusBadge, AlertTypeLabel } from './alert-badges';
+import { AlertResolutionSummary } from './alert-resolution';
+import { useResolutionReason } from '../hooks/use-resolution-reason';
 
 const AlertMiniMap = lazy(() =>
   import('./alert-mini-map').then((module) => ({ default: module.AlertMiniMap })),
@@ -148,6 +152,8 @@ const OCCURRENCE_LIMIT = 20;
 function AlertTimeline({ alert }: { alert: AlertDto }) {
   const { t } = useTranslation('alerts');
   const who = useWho();
+  const resolution = alertResolution(alert);
+  const reason = useResolutionReason(resolution);
   const occurrences = useAlertsControllerOccurrences(
     alert.id,
     { limit: OCCURRENCE_LIMIT },
@@ -224,18 +230,24 @@ function AlertTimeline({ alert }: { alert: AlertDto }) {
       ),
     });
   }
-  if (alert.resolvedAt) {
+  if (alert.resolvedAt && resolution) {
     events.push({
       key: 'resolved',
       at: alert.resolvedAt,
       node: (
         <TimelineItem
           key="resolved"
-          icon={CheckCheck}
+          icon={resolution.by === 'detector' ? Bot : CheckCheck}
           tone="success"
           title={t('detail.timeline.resolved')}
           time={alert.resolvedAt}
-          detail={alert.resolvedBy ? t('detail.by', { who: who(alert.resolvedBy) }) : null}
+          detail={
+            resolution.by === 'detector'
+              ? [t('resolution.byDetector'), reason?.text].filter(Boolean).join(' · ')
+              : resolution.by === 'user'
+                ? t('detail.by', { who: who(alert.resolvedBy) })
+                : null
+          }
         />
       ),
     });
@@ -347,6 +359,7 @@ function AlertDetailBody({ alert }: { alert: AlertDto }) {
   return (
     <div className="space-y-6 px-4 pb-6 sm:px-6">
       <AlertActions alert={alert} variant="detail" />
+      <AlertResolutionSummary alert={alert} />
       <section className="space-y-3" aria-labelledby="alert-detail-facts">
         <SectionTitle>
           <span id="alert-detail-facts">{t('detail.facts')}</span>
@@ -502,7 +515,6 @@ export function AlertDetailSheet({
       <SheetContent
         side="right"
         className="w-full gap-0 overflow-y-auto p-0 sm:max-w-xl"
-        closeLabel={t('common:actions.close')}
         data-testid="alert-detail"
       >
         <SheetHeader className="gap-3 border-b px-4 py-5 sm:px-6">

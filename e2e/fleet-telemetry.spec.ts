@@ -108,6 +108,17 @@ test.describe('fleet: telemetry', () => {
     await expect(table.getByRole('cell', { name: 'Manual' })).toBeVisible();
   });
 
+  test('a platform administrator learns that telemetry follows the active organization', async ({
+    page,
+  }) => {
+    await login(page, USERS.admin);
+    await openTelemetry(page);
+    await expect(page.getByText('Organisasi aktif belum memiliki kapal')).toBeVisible();
+    await expect(page.getByText(/Tambahkan kapal terlebih dahulu/)).toHaveCount(0);
+    await page.getByRole('link', { name: 'Lihat semua kapal' }).click();
+    await expect(page).toHaveURL(/\/vessels\?scope=all/);
+  });
+
   test('organization admins see the devices of a vessel with a link to manage them', async ({
     page,
   }) => {

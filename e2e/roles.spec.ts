@@ -5,8 +5,9 @@ import { login, navigationPaths, resetMockGateway, USERS } from './fixtures';
 
 /**
  * Role walkthrough (spec §8.4): every role signs in, opens every sidebar entry and the command
- * palette, and must never meet a 403 page, an action it cannot perform, a console error or a
- * missing translation (`[i18n] missing key …`, reported by e2e builds).
+ * palette, and must never meet a 403 page, a link to a page it cannot open, an action it cannot
+ * perform, a console error or a missing translation (`[i18n] missing key …`, reported by e2e
+ * builds).
  */
 
 /** Sidebar entries and the permission of each (`nav` of the features' routes.tsx). */
@@ -46,6 +47,35 @@ const GATED_ACTIONS: readonly { path: string; name: RegExp; permission: Permissi
   { path: '/zones', name: /^Impor GeoJSON$/, permission: 'zone:write' },
   { path: '/telemetry', name: /^Input manual$/, permission: 'telemetry:write' },
   { path: '/admin/reference-data', name: /^Tipe kapal baru$/, permission: 'reference:write' },
+  // the open alerts of the inbox: acknowledge buttons of every row
+  { path: '/alerts', name: /^Terima: /, permission: 'alert:ack' },
+];
+
+/**
+ * Route permissions (`handle.permission` in the features' routes.tsx), most specific first:
+ * every in-app link on a visited page must lead to a route the role may open.
+ */
+const ROUTES: readonly { pattern: RegExp; permission?: Permission }[] = [
+  { pattern: /^\/vessels\/new$/, permission: 'vessel:write' },
+  { pattern: /^\/vessels\/[^/]+\/edit$/, permission: 'vessel:write' },
+  { pattern: /^\/zones\/new$/, permission: 'zone:write' },
+  { pattern: /^\/admin\/organizations$/, permission: 'org:manage' },
+  { pattern: /^\/admin\/members$/, permission: 'user:manage' },
+  { pattern: /^\/admin\/api-keys$/, permission: 'api_key:manage' },
+  { pattern: /^\/admin\/reference-data$/, permission: 'vessel:read' },
+  { pattern: /^\/admin\/devices$/, permission: 'device:manage' },
+  { pattern: /^\/admin\/audit-log$/, permission: 'audit:read' },
+  { pattern: /^\/map$/, permission: 'ais:read' },
+  { pattern: /^\/alerts$/, permission: 'alert:read' },
+  { pattern: /^\/safety\/(ews|collision)$/, permission: 'safety:read' },
+  { pattern: /^\/surveillance(\/[^/]+)*$/, permission: 'surveillance:read' },
+  { pattern: /^\/(dashboard|vessels(\/[^/]+)?)$/, permission: 'vessel:read' },
+  { pattern: /^\/cii(\/reduction-factors|\/vessels\/[^/]+)?$/, permission: 'cii:read' },
+  { pattern: /^\/seemp(\/vessels\/[^/]+)?$/, permission: 'seemp:read' },
+  { pattern: /^\/telemetry$/, permission: 'telemetry:read' },
+  { pattern: /^\/zones(\/[^/]+)?$/, permission: 'zone:read' },
+  { pattern: /^\/alert-rules$/, permission: 'alert_rule:write' },
+  { pattern: /^\/(methodology|profile)?$/ },
 ];
 
 /** Feature commands of the palette (`commands` of routes.tsx) and where they lead. */
@@ -98,6 +128,21 @@ function watchProblems(page: Page): string[] {
   return problems;
 }
 
+/**
+ * In-app links of the page (content and top bar) that lead to a route the role cannot open
+ * (403) or to no route at all (404).
+ */
+async function forbiddenLinks(page: Page, role: Role): Promise<string[]> {
+  const hrefs = await page
+    .locator('main a[href^="/"], header a[href^="/"]')
+    .evaluateAll((links) => links.map((link) => link.getAttribute('href') ?? ''));
+  return [...new Set(hrefs)].filter((href) => {
+    const { pathname } = new URL(href, 'http://localhost');
+    const route = ROUTES.find((entry) => entry.pattern.test(pathname));
+    return !route || !can(role, route.permission);
+  });
+}
+
 async function expectPageReady(page: Page, path: string) {
   await expect(page).toHaveURL(new RegExp(`${path.replace(/\//g, '\\/')}(\\?.*)?$`));
   await expect(page.locator('h1')).toHaveCount(1);
@@ -131,6 +176,7 @@ test.describe('role walkthrough', () => {
         await test.step(path, async () => {
           await sidebar.locator(`a[href="${path}"]`).click();
           await expectPageReady(page, path);
+          expect(await forbiddenLinks(page, account.role), `links on ${path}`).toEqual([]);
           for (const action of GATED_ACTIONS.filter((item) => item.path === path)) {
             const control = page
               .getByRole('main')
@@ -167,6 +213,7 @@ test.describe('role walkthrough', () => {
           }
           await option.click();
           await expectPageReady(page, command.path);
+          expect(await forbiddenLinks(page, account.role), `links on ${command.path}`).toEqual([]);
           palette = await openPalette();
         }
         await page.keyboard.press('Escape');

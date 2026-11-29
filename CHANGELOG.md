@@ -6,6 +6,50 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Backend upgrade (contracts 0.4.1, the services' 0.2.0 releases)
+
+- `@darmawanweb/ais-its-contracts` `^0.4.1` (the release the upgraded services and kit 0.3.1
+  use). `pnpm api:generate` over the services' current `openapi.json` produces no change to the
+  committed clients.
+- **Alert resolution** (notification resolves an inbox alert when its detector publishes
+  `alert.resolved.v1` and pushes `alert:updated`): the detail drawer shows who resolved the alert
+  (its detector or a user), when (for a detector the end of the condition) and why — the
+  producer's `resolutionMessageKey` translated (safety EWS and collision keys with their values,
+  e.g. "risiko rendah (CPA 1,02 nm, TCPA 11,8 menit)"), surveillance reasons translated from
+  their resolution codes, other reasons in the detector's English words; the timeline names the
+  detector and the reason. The inbox keeps a resolved row in place, marked "Baru selesai" and
+  "Otomatis" (detector) with the reason as its accessible name, and announces it politely; the
+  top bar keeps every cached copy of the alert in step (inbox, map vessel panel, vessel alert
+  tab, detail), fetches the detail once per resolution (the push carries no resolver or reason),
+  and replaces the toast of a critical alert by "Alert selesai: …".
+- Illegal fishing, historical violations: the map's heat layer and the year filter use
+  `GET /surveillance/fishing-violations/heatmap` (every record counted per grid cell by the
+  service) and `/fishing-violations/years` instead of collecting up to 2 000 records twice in
+  the browser; the note under the map counts every record.
+- Methodology: the JSON fallback labels the `notification` and `security` domains and the
+  `not_implemented` status like the contracts vocabulary (a test compares every value).
+- Mock gateway faithful to the 0.2.0 documents: `e2e/mock-server/conformance.test.mjs` (in
+  `pnpm test`) calls every documented GET the mock serves and checks the body against the
+  service's `openapi.json`. Fixed with it: alert `messageKey` / `messageParams` and the
+  resolution fields, reference data `referenceIds`, the live map's vessel type, safety
+  `nearestPipeline`, vessel identities (`typeCode`, `vessel`, `relatedVessel`, `vesselA/B`),
+  encounter `messageKey` / `messageParams` and `cpaPositions`, real resolution reasons, CII and
+  SEEMP `vessel` identities, `baselineCo2Ton`, `includeAll` / `recommended`, scenario
+  `vesselName` / `updatedAt`, `search` / `sort` and the rename route (`PATCH
+/seemp/scenarios/:id`), surveillance detector `thresholds`, event `messageKey` /
+  `messageParams` and resolution `code`, and the fishing-violation `years` / `heatmap` routes.
+- Mock gateway platform events: modules may export `events` (consumers of contracts event types,
+  e.g. `alert.resolved.v1`), fed by `POST /__mock/events` (`publishMockEvent` in
+  `e2e/fixtures.ts`; payload validated with the contracts schema). The alerts module resolves the
+  unresolved alert of the `dedupKey` like notification (later occurrence wins, idempotent by
+  event id) and pushes `alert:updated`; seeded alerts include detector resolutions.
+- Tests: resolution helpers, the pushed resolution in the inbox and the open drawer, a user
+  resolution, the bell's resolution toast, fishing-violation years and heatmap, the mock's
+  `events` validation, and the e2e flow "a detector resolution shows live in the detail, inbox
+  and bell" (plus redelivery ignored). `@/test/realtime` `pushAlert()` delivers a push to the
+  stream handlers in component tests.
+- Screenshots: `alerts-resolved-{dark,light}`, `surveillance-fishing-history-*`.
+
 ### Added
 
 - Every feature module of the first release (see the README feature table): live map, alerts
@@ -17,7 +61,16 @@ All notable changes to this project are documented in this file. The format foll
 - Role walkthrough `e2e/roles.spec.ts`: super_admin, org_admin, fleet_manager, authority and
   viewer open every sidebar entry and the command palette; no 403, no action the role cannot
   perform, no console error, failed API call or missing translation. Mock accounts
-  `orgadmin@pelni.test`, `petugas@ksop-batam.test`, `viewer@pelni.test` (`ROLE_USERS`).
+  `orgadmin@pelni.test`, `petugas@ksop-batam.test`, `viewer@pelni.test` (`ROLE_USERS`). Every
+  in-app link of a visited page (content and top bar) must lead to a route the role can open, and
+  the inbox's acknowledge buttons appear exactly for `alert:ack`.
+- Top bar bell: the badge counts the user's unread open alerts (notification 0.2
+  `GET /alerts/unread-count`); the popover lists open alerts and moves the read mark
+  (`POST /alerts/read`, server time) only when it shows every unread alert, otherwise it says
+  how many unread alerts are not shown and offers "Tandai semua dibaca"; without read marks
+  (an older notification service) it counts the open alerts as before.
+- Shared `DurationText` / `useFormatDuration` / `durationParts` (`common:domain.duration`):
+  durations as days, hours and minutes; collision encounters use it instead of plain minutes.
 - Quality gates: `pnpm i18n:check` (also in `pnpm test`), `pnpm bundle:report`,
   `pnpm perf:map` (10 000 vessels); development and e2e builds warn on i18n keys that exist in
   no language.
@@ -46,7 +99,9 @@ All notable changes to this project are documented in this file. The format foll
   `GET /ais/latest?mmsi=…` per 100 vessels instead of one request per row; surveillance overview:
   one `GET /surveillance/stats/series` (local hours or days) instead of one `GET /stats` per
   bucket; alert rules: delivery success rate and last delivery from
-  `GET /notifications/deliveries/summary` (30 days) instead of the latest 50 deliveries.
+  `GET /notifications/deliveries/summary` (30 days) instead of the latest 50 deliveries; zones:
+  the "Global" scope asks geo for `global=true` (list and map) instead of paging every zone
+  (up to 30 pages) and filtering in the browser.
 - Shared: `downloadServerFile` / `saveTextFile` / `attachmentFilename` (`@/shared/api/download`,
   service CSV exports through the axios instance), `@/shared/lib/fuel-formula` (the contracts
   0.4 grammar with translatable issue codes), `CopyText` (`@/shared/ui/copy-text`),
@@ -110,7 +165,8 @@ All notable changes to this project are documented in this file. The format foll
   built; the `topbar.alerts` slot renders nothing without an owner), and the feature copies of
   the shared helpers above (five `localizeProblem`, three `problemMessage`, six contracts
   locale hooks, six copy buttons, three method chip lists, two grade styles, two map fonts,
-  three clocks, the map's `useNow` and layer workaround, three date-range name workarounds).
+  three clocks, the map's `useNow` and layer workaround, three date-range name workarounds),
+  and the surveillance `DurationText` / `durationParts` with its `duration` strings.
 
 ### Fixed
 
@@ -127,6 +183,74 @@ All notable changes to this project are documented in this file. The format foll
   (`ScrollRestoration getKey`).
 - CII grade badges use near-black text on B, C and D (white failed WCAG AA on those colours).
 - The smoke test's methodology selector matched every "N metode" text.
+
+- Final review (shared): overlays opened without a `DialogTrigger` (controlled `open` from a
+  button, a table row, a menu item or a shortcut) returned keyboard focus to `<body>`; the
+  shared `DialogContent`, `SheetContent`, `DrawerContent` and `AlertDialogContent` now return
+  it to the opener (or, when a menu item opened it, the menu's trigger). Their close buttons
+  are named with `common:actions.close` by default (ten dialogs announced "Close").
+- Maps embedded in scrolling pages (dashboard, zones, surveillance, vessel live tab, alert and
+  collision maps) captured the mouse wheel and one-finger drags: `MapView` defaults to
+  `interaction="embedded"` (MapLibre cooperative gestures: Ctrl/⌘ + scroll zooms, two fingers
+  pan, localized hint) outside full-bleed routes. MapLibre's own UI strings (zoom, compass,
+  attribution, canvas label) follow the UI language and are rebuilt on a language switch.
+- Live map seed: `GET /ais/latest` asked for 5 000 vessels and ignored `X-Truncated`, and both
+  seed requests used the services' 24-hour default although the store prunes after 30 minutes
+  (vessels flickered in and out on every pan). The seed now asks for the services' maximum
+  (50 000 positions, 10 000 safety states) with `since` = the store's window, and a cut list
+  shows "Perbesar peta: lebih dari N kapal…" in the status bar (`useViewportPositions` returns
+  `truncated`). `pnpm perf:map` also serves the 10 000 vessels through `GET /ais/latest`.
+- Date ranges picked in the calendar excluded their last day (the end was that day's 00:00; a
+  single-day pick returned nothing): the picker and `toIsoRange()` end a date-only range at the
+  end of that local day (`inclusiveRange`); the audit log and CII segments get whole days and
+  the alerts page's own workaround is gone. The calendar's buttons are labelled in the UI
+  language (react-day-picker `id` / `enUS` locales).
+- Accessibility: tables and fuel-formula code blocks that scroll sideways at 390 px are
+  focusable named regions (`useScrollRegion`, shared `Table`); interactive `DataTable` rows
+  answer Enter and Space on the row itself only, expose the selected row as `aria-current` and
+  tell screen readers what activating them does (`rowActionLabel`, default "tekan Enter untuk
+  membuka detail"); the 404 page, the shell's 403 and the route error pages have their h1
+  (`titleAs` on `EmptyState` / `ErrorState` / `ForbiddenState`); the sidebar, the map side
+  panel, the methodology contents and the vessel editor column are named landmarks; the mobile
+  map drawer has a close button and no duplicate description; `MethodInfo` prefetches the
+  catalog, so its buttons carry the method name (never a raw id) before the first open.
+- Contrast: focus indicators use the full-strength `--ring` (the base rule drew it at 50 %,
+  1.9:1 in the light theme; the light ring is also darker, ≥ 3.3:1 on every surface and the
+  selected row), `ring-ring/50` utilities became `ring-ring`; the error trace line and the
+  method id use `text-muted-foreground` at 12 px; semantic badges use opaque tints and the
+  selected row a lighter tint plus an inset bar, so badges keep AA on selected and hovered rows.
+- Collision risk badges use the magenta / pink (dashed) of the map rings and the legend
+  (`--collision-high`, `--collision-medium`, badge variants `collisionHigh` /
+  `collisionMedium` with the ring glyph) instead of the EWS red and amber.
+- `StatCard` labels wrap to two lines and descriptions wrap (390 px KPI grids cut them);
+  `Section` headers have two fixed layouts by card width (container query): actions in the title
+  row on wide cards, under the description and aligned with the title on narrow ones.
+- `StatCard unavailable`: a tile whose query failed shows "—" and "Data belum tersedia"
+  instead of 0 (organizations, members, devices and alert-rules tiles; the safety pages and
+  the dashboard already did). The vessel live panel says "Arah gerak (COG)" / "Haluan (HDG)"
+  like the map, and its empty state names the 30-minute live window.
+- Changing the user, organization or roles also clears the mutation cache (variables and
+  results of the previous session, e.g. a one-time secret), not only the query cache.
+- Mock fidelity: `GET /cii/fleet/summary` answers the emission 0.2 item (`required`,
+  `zPercent`, `typeCode`, `imo`, `previousYear`; `?legacy=1` keeps the 0.1 shape), so `/cii`
+  sends one request; the mock `GET /ais/latest` honours `since`.
+
+### Security
+
+- Client-built CSV exports (`downloadCsv`: surveillance overview, transhipment events and
+  results, fishing, dark, anomaly, zones) neutralise text cells starting with `=`, `+`, `-`,
+  `@`, TAB or CR with a leading `'`, the services' rule (numbers stay numbers).
+- The production CSP no longer reports a violation on every page load: zod runs `jitless`
+  (`src/shared/lib/zod-setup.ts`, imported before any schema parses), and `e2e/csp.spec.ts`
+  serves the image's CSP on every document and fails on any `securitypolicyviolation`.
+- The image's Content-Security-Policy is generated at container start from the configured
+  origins (`docker/40-runtime-config.sh` → `/etc/nginx/runtime/csp.conf`): `connect-src` and
+  `img-src` allow only the API, realtime (https + wss), Martin tiles, basemap style and raster
+  tile hosts plus `CSP_CONNECT_ORIGINS` / `CSP_IMG_ORIGINS` (e.g. the vessel photo storage),
+  instead of every `https:` / `wss:` / `ws:` host; `docker/smoke-test.sh` checks it.
+- `pnpm audit --prod` is clean: overrides for `fflate` ≥ 0.7.5 and `image-size` ≥ 2.0.3
+  (transitive through `@deck.gl/geo-layers` → `@loaders.gl/3d-tiles`, never bundled); CI runs
+  the audit.
 
 ### Changed (foundation, before the features)
 

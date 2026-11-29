@@ -132,11 +132,11 @@ test('segments, DCS report and CSV download', async ({ page }) => {
   await expect(segments.getByText('Holtrop + cuaca').first()).toBeVisible();
   await expect(page.getByRole('link', { name: 'Data cuaca oleh Open-Meteo.com' })).toBeVisible();
   // 24 h hold one page (48 segments of 30 min): the last 7 days need the cursor.
-  await expect(page.getByRole('button', { name: 'Berikutnya' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Berikutnya', exact: true })).toBeDisabled();
   await page.getByRole('button', { name: /^Rentang segmen: / }).click();
   await page.getByRole('button', { name: '7 hari terakhir' }).click();
-  await page.getByRole('button', { name: 'Berikutnya' }).click();
-  await expect(page.getByRole('button', { name: 'Sebelumnya' })).toBeEnabled();
+  await page.getByRole('button', { name: 'Berikutnya', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Sebelumnya', exact: true })).toBeEnabled();
   await expect(segments.getByRole('row')).not.toHaveCount(1);
 
   await page.getByRole('tab', { name: 'Laporan DCS' }).click();

@@ -97,14 +97,15 @@ const problem = (status: number, code: string, extra: Record<string, unknown> = 
 function useZonesApi(zones: ZoneDto[] | 'error' = [makeZone(), globalZone]) {
   const deletes: { id: string; ifMatch: string | null }[] = [];
   server.use(
-    http.get('*/api/v2/zones', () =>
-      zones === 'error'
-        ? problem(500, 'INTERNAL_ERROR')
-        : HttpResponse.json({
-            data: zones.map(summaryOf),
-            meta: { page: 1, pageSize: 20, total: zones.length },
-          }),
-    ),
+    http.get('*/api/v2/zones', ({ request }) => {
+      if (zones === 'error') return problem(500, 'INTERNAL_ERROR');
+      const global = new URL(request.url).searchParams.get('global');
+      const rows = zones.filter((zone) => global === null || String(zone.global) === global);
+      return HttpResponse.json({
+        data: rows.map(summaryOf),
+        meta: { page: 1, pageSize: 20, total: rows.length },
+      });
+    }),
     http.get('*/api/v2/zones/geojson', () =>
       HttpResponse.json({
         type: 'FeatureCollection',
@@ -144,7 +145,7 @@ describe('zone registry', () => {
     expect(screen.queryByRole('button', { name: /Impor GeoJSON/ })).not.toBeInTheDocument();
   });
 
-  it('filters the global scope on the client', async () => {
+  it('asks the geo service for the global zones only (global=true)', async () => {
     useZonesApi();
     renderApp({ route: '/zones?scope=global', session: { roles: ['org_admin'] } });
     const table = await screen.findByRole('table', { name: 'Daftar zona' });
@@ -153,7 +154,8 @@ describe('zone registry', () => {
   });
 
   it('deletes an organization zone with If-Match after a confirmation', async () => {
-    const deletes = useZonesApi();
+    // An opaque version: the row's `etag` is sent as is, never rebuilt from `updatedAt`.
+    const deletes = useZonesApi([makeZone({ etag: '"v-2026-11-20-a"' }), globalZone]);
     renderApp({ route: '/zones', session: { roles: ['org_admin'] } });
     expect(await screen.findByRole('link', { name: /Zona baru/ })).toBeInTheDocument();
     // a global zone is not writable by an organization admin: no delete action
@@ -169,7 +171,7 @@ describe('zone registry', () => {
     const dialog = await screen.findByRole('alertdialog');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Hapus' }));
     await waitFor(() =>
-      expect(deletes).toEqual([{ id: makeZone().id, ifMatch: '"2026-11-20T10:00:00.000Z"' }]),
+      expect(deletes).toEqual([{ id: makeZone().id, ifMatch: '"v-2026-11-20-a"' }]),
     );
     expect(await screen.findByText('Zona Geofence armada Sekupang dihapus')).toBeInTheDocument();
   });

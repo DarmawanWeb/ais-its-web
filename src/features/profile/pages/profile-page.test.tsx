@@ -1,20 +1,47 @@
+import type { QueryClient } from '@tanstack/react-query';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import type {
   ChangePasswordDto,
   MeDto,
   MfaCodeDto,
+  MfaSetupDto,
   SessionDto,
   SessionsControllerList200,
 } from '@/shared/api/generated/auth/model';
+import type * as QueryClientModule from '@/shared/api/query-client';
 import { server } from '@/test/msw/server';
 import { renderApp } from '@/test/render';
 import { TEST_IDS } from '@/test/tokens';
 
 const APP = { timeout: 10_000 };
+
+// The QueryClients the test renders create, to inspect their mutation cache.
+const clients = vi.hoisted(() => [] as QueryClient[]);
+vi.mock('@/shared/api/query-client', async (importOriginal) => {
+  const actual = await importOriginal<typeof QueryClientModule>();
+  return {
+    ...actual,
+    createQueryClient: () => {
+      const client = actual.createQueryClient();
+      clients.push(client);
+      return client;
+    },
+  };
+});
+
+/** Everything the current QueryClient's mutation cache holds (variables, data, errors). */
+const cachedMutations = () =>
+  JSON.stringify(
+    clients
+      .at(-1)
+      ?.getMutationCache()
+      .getAll()
+      .map((mutation) => mutation.state) ?? [],
+  );
 
 function problem(status: number, code: string, title: string, extra: Record<string, unknown> = {}) {
   return HttpResponse.json(
@@ -187,6 +214,32 @@ describe('profile page', { timeout: 30_000 }, () => {
     await user.click(screen.getByRole('button', { name: /Ganti kata sandi/ }));
     expect(await screen.findByText('Kata sandi saat ini salah')).toBeInTheDocument();
     expect(bodies).toEqual([{ currentPassword: 'Lama12345', newPassword: 'Selat-Malaka-2026' }]);
+    // The card stays mounted, but the passwords do not stay in the mutation cache.
+    await waitFor(() => expect(cachedMutations()).not.toContain('Selat-Malaka-2026'));
+    expect(cachedMutations()).not.toContain('Lama12345');
+  });
+
+  it('keeps no copy of the TOTP seed once the setup dialog is dismissed', async () => {
+    mockProfile();
+    server.use(
+      http.post('*/api/v2/auth/mfa/setup', () =>
+        HttpResponse.json({
+          secret: 'OZ2ZMMKG3EUGQLYMPQXJHWJ2KIHJ44OF',
+          otpauthUrl:
+            'otpauth://totp/AIS%20Maritime%20Intelligence:nakhoda%40pelni.test?secret=OZ2ZMMKG3EUGQLYMPQXJHWJ2KIHJ44OF&issuer=AIS%20Maritime%20Intelligence',
+        } satisfies MfaSetupDto),
+      ),
+    );
+    const user = userEvent.setup();
+    renderApp({ route: '/profile' });
+    await user.click(await screen.findByRole('button', { name: /Aktifkan MFA/ }, APP));
+    const dialog = await screen.findByRole('dialog', { name: /Aktifkan autentikasi dua langkah/ });
+    expect(await within(dialog).findByTestId('mfa-secret')).toHaveTextContent('OZ2Z');
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await waitFor(() =>
+      expect(cachedMutations()).not.toContain('OZ2ZMMKG3EUGQLYMPQXJHWJ2KIHJ44OF'),
+    );
   });
 
   it('enables MFA with the QR code, the manual secret and a code', async () => {

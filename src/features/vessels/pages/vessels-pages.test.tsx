@@ -8,7 +8,7 @@ import { renderApp } from '@/test/render';
 import { server } from '@/test/msw/server';
 import { TEST_IDS } from '@/test/tokens';
 
-import { VESSEL_DETAIL, VESSEL_SUMMARY } from '../test/fixtures';
+import { FLEET_SUMMARY, VESSEL_DETAIL, VESSEL_SUMMARY } from '../test/fixtures';
 import { mockFleet } from '../test/handlers';
 
 // MapLibre needs WebGL (not in jsdom): the live tab's mini map is replaced.
@@ -41,6 +41,29 @@ describe('vessel list', { timeout: 30_000 }, () => {
     );
   });
 
+  it('counts CII D/E in the scope of the other tiles for platform administrators', async () => {
+    mockFleet();
+    const ciiParams: URLSearchParams[] = [];
+    server.use(
+      http.get('*/api/v2/cii/fleet/summary', ({ request }) => {
+        ciiParams.push(new URL(request.url).searchParams);
+        return HttpResponse.json(FLEET_SUMMARY);
+      }),
+    );
+    const user = userEvent.setup();
+    renderApp({ route: '/vessels', session: { roles: ['super_admin'] } });
+    // "My fleet": the active organization only, like the vessel counts.
+    await waitFor(() => expect(ciiParams.at(-1)?.get('orgId')).toBe(TEST_IDS.orgA));
+    expect(await screen.findByText('Peringkat D/E tahun ini', {}, APP)).toBeInTheDocument();
+    // "All vessels": every organization, said so under the figure.
+    await user.click(screen.getByRole('radio', { name: 'Semua kapal' }));
+    await waitFor(() => expect(ciiParams.at(-1)?.has('orgId')).toBe(false));
+    expect(
+      await screen.findByText('Semua organisasi, peringkat D/E tahun ini'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Tidak beroperasi (laid up)')).toBeInTheDocument();
+  });
+
   it('hides the create action and the CII column without the permissions', async () => {
     mockFleet();
     renderApp({ route: '/vessels', session: { roles: ['authority'] } });
@@ -50,10 +73,16 @@ describe('vessel list', { timeout: 30_000 }, () => {
     expect(within(table).queryByRole('columnheader', { name: /CII/ })).not.toBeInTheDocument();
   });
 
-  it('explains an empty fleet', async () => {
+  it('explains an active organization without vessels and offers the whole registry', async () => {
     mockFleet({ vessels: [] });
-    renderApp({ route: '/vessels' });
-    expect(await screen.findByText('Belum ada kapal di armada Anda', {}, APP)).toBeInTheDocument();
+    const user = userEvent.setup();
+    const { router } = renderApp({ route: '/vessels' });
+    expect(
+      await screen.findByText('Organisasi aktif belum memiliki kapal', {}, APP),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Lihat semua kapal/ }));
+    await waitFor(() => expect(router.state.location.search).toContain('scope=all'));
+    expect(await screen.findByText('Belum ada kapal terdaftar', {}, APP)).toBeInTheDocument();
   });
 
   it('shows the problem of a failed list with a retry', async () => {

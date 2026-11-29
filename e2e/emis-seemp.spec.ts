@@ -68,6 +68,10 @@ test('vessel: ranked recommendations, simulation with cost/benefit, save, compar
   await expect(result).toBeVisible();
   await expect(result).toContainText('Reduksi CII');
   await expect(result).toContainText('Biaya per tahun');
+  // CO2 avoided and cost per tonne come from the service (emission 0.2), never "unknown".
+  await expect(result).toContainText('CO₂ dihindari/tahun');
+  await expect(result).not.toContainText('Tidak tersimpan pada skenario lama');
+  await expect(result.getByText(/^[\d.,]+ t$/)).toBeVisible();
 
   await page.getByLabel('Nama skenario').fill('Uji e2e LNG + lambung');
   await page.getByRole('button', { name: 'Simpan skenario' }).click();
@@ -81,6 +85,20 @@ test('vessel: ranked recommendations, simulation with cost/benefit, save, compar
   const compare = page.getByRole('dialog', { name: 'Perbandingan skenario' });
   await expect(compare.getByText('Uji e2e LNG + lambung')).toBeVisible();
   await expect(compare.getByText('Transisi LNG')).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  // A saved scenario shows the CO2 figures stored in its snapshot; one saved before emission
+  // 0.2 says it has none.
+  await page.getByRole('button', { name: 'Lihat skenario Transisi LNG' }).click();
+  const view = page.getByRole('dialog', { name: 'Transisi LNG' });
+  await expect(view.getByText('5.032,3 t')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Lihat skenario Paket teknis hemat' }).click();
+  await expect(
+    page
+      .getByRole('dialog', { name: 'Paket teknis hemat' })
+      .getByText('Tidak tersimpan pada skenario lama'),
+  ).toBeVisible();
   await page.keyboard.press('Escape');
 
   await page.getByRole('button', { name: 'Hapus skenario Uji e2e LNG + lambung' }).click();

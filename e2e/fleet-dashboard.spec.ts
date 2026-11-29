@@ -75,7 +75,7 @@ test.describe('fleet: dashboard', () => {
     await waitForRealtimeRoom(FLEET_ORG_ROOM);
     await pushRealtime({ kind: 'alert', alert: raisedAlert() });
     await expect(page.getByTestId('new-alerts')).toHaveText('+1 baru sejak dibuka');
-    await page.getByRole('button', { name: 'Perbarui' }).click();
+    await page.getByRole('button', { name: 'Muat ulang' }).click();
     await expect(page.getByTestId('new-alerts')).toHaveCount(0);
 
     expect(await axeViolations(page)).toEqual([]);

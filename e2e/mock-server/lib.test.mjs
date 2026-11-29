@@ -117,6 +117,22 @@ describe('validateModule', () => {
       /realtime\.start must be a function/,
     );
   });
+
+  it('accepts event consumers of known event types only', () => {
+    const knownEvents = ['alert.resolved.v1'];
+    const consume = () => ({ outcome: 'resolved' });
+    const module = validateModule({ events: { 'alert.resolved.v1': consume } }, 'routes/a.mjs', {
+      knownEvents,
+    });
+    expect(module.events['alert.resolved.v1']).toBe(consume);
+    expect(module.routes).toEqual([]);
+    expect(() =>
+      validateModule({ events: { 'alert.resolved.v2': consume } }, 'routes/a.mjs', { knownEvents }),
+    ).toThrow(/unknown event type "alert\.resolved\.v2"/);
+    expect(() =>
+      validateModule({ events: { 'alert.resolved.v1': 1 } }, 'routes/a.mjs', { knownEvents }),
+    ).toThrow(/events\["alert\.resolved\.v1"\] must be a function/);
+  });
 });
 
 describe('lists and permissions', () => {

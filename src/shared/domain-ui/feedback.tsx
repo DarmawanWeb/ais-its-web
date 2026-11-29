@@ -23,7 +23,14 @@ export interface EmptyStateProps {
   className?: string;
   /** Compact variant for cards and table bodies. */
   size?: 'default' | 'sm';
+  /**
+   * Element of the title: `h1` when the state is the whole page (404, the shell's 403, route
+   * errors: exactly one h1 per page), a heading level inside a section, else a paragraph.
+   */
+  titleAs?: TitleElement;
 }
+
+export type TitleElement = 'p' | 'h1' | 'h2' | 'h3';
 
 /** Placeholder for "nothing here yet" (no data, no results, feature pending). */
 export function EmptyState({
@@ -33,6 +40,7 @@ export function EmptyState({
   action,
   className,
   size = 'default',
+  titleAs: Title = 'p',
 }: EmptyStateProps) {
   return (
     <div
@@ -51,7 +59,7 @@ export function EmptyState({
         <Icon className={size === 'default' ? 'size-5' : 'size-4'} aria-hidden />
       </div>
       <div className="max-w-md space-y-1">
-        <p className={cn('font-semibold', size === 'sm' && 'text-sm')}>{title}</p>
+        <Title className={cn('font-semibold', size === 'sm' && 'text-sm')}>{title}</Title>
         {description && <p className="text-sm text-muted-foreground">{description}</p>}
       </div>
       {action}
@@ -68,6 +76,8 @@ export interface ErrorStateProps {
   className?: string;
   size?: 'default' | 'sm';
   action?: ReactNode;
+  /** Element of the title (see `EmptyStateProps.titleAs`). */
+  titleAs?: TitleElement;
 }
 
 function problemCopy(
@@ -142,6 +152,7 @@ export function ErrorState({
   className,
   size = 'default',
   action,
+  titleAs: Title = 'p',
 }: ErrorStateProps) {
   const { t } = useTranslation();
   const problem =
@@ -170,7 +181,9 @@ export function ErrorState({
         <Icon className={size === 'default' ? 'size-5' : 'size-4'} aria-hidden />
       </div>
       <div className="max-w-md space-y-1">
-        <p className={cn('font-semibold', size === 'sm' && 'text-sm')}>{title ?? copy.title}</p>
+        <Title className={cn('font-semibold', size === 'sm' && 'text-sm')}>
+          {title ?? copy.title}
+        </Title>
         {(description ?? copy.description) && (
           <p className="text-sm text-muted-foreground">{description ?? copy.description}</p>
         )}
@@ -187,7 +200,7 @@ export function ErrorState({
         {problem &&
           (problem.code || problem.traceId || problem.requestId) &&
           problem.kind === 'http' && (
-            <p className="pt-1 font-mono text-[11px] text-muted-foreground/80">
+            <p className="pt-1 font-mono text-xs break-all text-muted-foreground">
               {problem.code}
               {problem.traceId && ` · ${t('errors.traceId')} ${problem.traceId}`}
               {!problem.traceId &&
@@ -209,7 +222,14 @@ export function ErrorState({
 }
 
 /** 403: the user lacks the permission for a page or section. */
-export function ForbiddenState({ className }: { className?: string }) {
+export function ForbiddenState({
+  className,
+  titleAs,
+}: {
+  className?: string;
+  /** `h1` when the 403 replaces the whole page (the shell's route check). */
+  titleAs?: TitleElement;
+}) {
   const { t } = useTranslation();
   return (
     <EmptyState
@@ -217,6 +237,7 @@ export function ForbiddenState({ className }: { className?: string }) {
       title={t('errors.forbidden')}
       description={t('errors.forbiddenDescription')}
       className={className}
+      titleAs={titleAs}
     />
   );
 }

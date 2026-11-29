@@ -1,5 +1,9 @@
 import AxeBuilder from '@axe-core/playwright';
-import type { CiiUpdatedV1 } from '@darmawanweb/ais-its-contracts/events';
+import type {
+  CiiUpdatedV1,
+  EventPayloadMap,
+  EventType,
+} from '@darmawanweb/ais-its-contracts/events';
 import type {
   RealtimeAlert,
   RealtimePosition,
@@ -105,6 +109,25 @@ export async function pushRealtime(message: MockRealtimeMessage): Promise<void> 
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(message),
   });
+}
+
+/**
+ * Delivers a platform event (contracts payload, validated by the mock) to the mock modules that
+ * consume it, as NATS delivers it to a service: `alert.resolved.v1` resolves the inbox alert of
+ * its `dedupKey` and pushes `alert:updated` (routes/alerts.mjs). Returns each consumer's result,
+ * e.g. `[{ source: 'routes/alerts.mjs', result: { outcome: 'resolved', alertId } }]`.
+ */
+export async function publishMockEvent<Type extends EventType>(
+  type: Type,
+  payload: EventPayloadMap[Type],
+): Promise<{ source: string; result: unknown }[]> {
+  const response = await mockGateway('/__mock/events', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ type, payload }),
+  });
+  return ((await response.json()) as { consumers: { source: string; result: unknown }[] })
+    .consumers;
 }
 
 /** Realtime connections of the mock gateway and their rooms. */

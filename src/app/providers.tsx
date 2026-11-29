@@ -39,6 +39,9 @@ function SessionCacheGuard({ client }: { client: QueryClient }) {
             state.claims?.sub !== previous.claims?.sub ||
             rolesKey(state.claims?.roles) !== rolesKey(previous.claims?.roles))
         ) {
+          // Mutations of the previous user/organization (their variables and results, e.g. a
+          // one-time secret) must not survive the switch either.
+          client.getMutationCache().clear();
           void client.resetQueries();
         }
       }),

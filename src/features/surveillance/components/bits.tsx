@@ -8,8 +8,6 @@ import { MmsiText } from '@/shared/domain-ui/values';
 import { cn } from '@/shared/lib/utils';
 import { Badge } from '@/shared/ui/badge';
 
-import { durationParts } from '../lib/event-data';
-
 const STATUS_STYLE = {
   open: { variant: 'info', icon: CircleDot },
   confirmed: { variant: 'danger', icon: ShieldCheck },
@@ -69,31 +67,6 @@ export function VesselCell({
       <MmsiText mmsi={mmsi} className="text-xs text-muted-foreground" />
     </span>
   );
-}
-
-/** A duration in minutes as "1 h 4 j 12 mnt" / "1 d 4 h 12 min". */
-export function DurationText({
-  minutes,
-  className,
-}: {
-  minutes: number | null | undefined;
-  className?: string;
-}) {
-  const { t } = useTranslation('surveillance');
-  if (minutes === null || minutes === undefined || Number.isNaN(minutes)) {
-    return <span className="text-muted-foreground">—</span>;
-  }
-  const parts = durationParts(minutes);
-  const text = [
-    parts.days > 0 ? t('duration.days', { count: parts.days }) : null,
-    parts.hours > 0 ? t('duration.hours', { count: parts.hours }) : null,
-    parts.minutes > 0 || (parts.days === 0 && parts.hours === 0)
-      ? t('duration.minutes', { count: parts.minutes })
-      : null,
-  ]
-    .filter(Boolean)
-    .join(' ');
-  return <span className={cn('font-mono tabular-nums', className)}>{text}</span>;
 }
 
 /** Label + value pair for compact metric rows inside cards. */

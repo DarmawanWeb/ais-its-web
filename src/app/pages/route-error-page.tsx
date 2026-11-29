@@ -32,6 +32,7 @@ export function RouteErrorBoundary() {
       <ErrorState
         title={t('errors.boundaryTitle')}
         description={t('errors.boundaryDescription')}
+        titleAs="h1"
         onRetry={() => window.location.reload()}
         action={
           <Button variant="ghost" size="sm" asChild>
@@ -56,6 +57,7 @@ export function RootErrorPage() {
       <ErrorState
         title={t('errors.boundaryTitle')}
         description={t('errors.genericDescription')}
+        titleAs="h1"
         action={
           <Button size="sm" onClick={() => window.location.assign('/')}>
             <RefreshCw /> {t('actions.retry')}

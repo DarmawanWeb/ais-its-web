@@ -234,6 +234,9 @@ describe('EwsPage', { timeout: 30_000 }, () => {
     expect(
       (await screen.findAllByRole('button', { name: 'Coba lagi' }, APP)).length,
     ).toBeGreaterThan(0);
+    // The KPIs never read "0 vessels in danger" while the service is down.
+    expect(screen.getAllByText('Data belum tersedia')).toHaveLength(2);
+    expect(screen.queryByText('Berlabuh jangkar < 500 m dari pipa')).not.toBeInTheDocument();
   });
 
   it('filters by EWS status through the URL', async () => {
@@ -312,5 +315,57 @@ describe('CollisionPage', { timeout: 30_000 }, () => {
     renderApp({ route: '/safety/collision' });
     expect(await screen.findByText('Filter tidak dapat diproses', {}, APP)).toBeInTheDocument();
     expect(screen.getByText(/maksimal 31 hari/)).toBeInTheDocument();
+  });
+
+  it("shows the service's active state, not the browser clock's", async () => {
+    const requests: string[] = [];
+    mockSafety();
+    server.use(
+      http.get('*/api/v2/safety/encounters', ({ request }) => {
+        const active = new URL(request.url).searchParams.get('active');
+        requests.push(active ?? 'none');
+        // The pair's risk has cleared: the service no longer lists it as active although its
+        // latest sample is a minute old.
+        const data = active === 'true' ? [] : [ENCOUNTER];
+        return HttpResponse.json({ data, page: { nextCursor: null, limit: 20 } });
+      }),
+    );
+    renderApp({ route: '/safety/collision' });
+    const table = await screen.findByRole('table', { name: 'Pertemuan kapal' }, APP);
+    expect(await within(table).findByText('Selesai')).toBeInTheDocument();
+    expect(within(table).queryByText('Aktif')).not.toBeInTheDocument();
+    expect(requests).toContain('true');
+  });
+
+  it('filters by the service state through the URL', async () => {
+    let active: string | null = null;
+    mockSafety();
+    server.use(
+      http.get('*/api/v2/safety/encounters', ({ request }) => {
+        active = new URL(request.url).searchParams.get('active');
+        return HttpResponse.json({ data: [ENCOUNTER], page: { nextCursor: null, limit: 20 } });
+      }),
+    );
+    renderApp({ route: '/safety/collision?state=active' });
+    const table = await screen.findByRole('table', { name: 'Pertemuan kapal' }, APP);
+    expect(await within(table).findByText('Aktif')).toBeInTheDocument();
+    expect(active).toBe('true');
+  });
+
+  it('shows unavailable KPIs, not zero pairs, when the safety service fails', async () => {
+    mockSafety();
+    const failure = () =>
+      HttpResponse.json(
+        { status: 500, code: 'INTERNAL_ERROR', title: 'Internal error' },
+        { status: 500 },
+      );
+    server.use(
+      http.get('*/api/v2/safety/vessels', failure),
+      http.get('*/api/v2/safety/encounters', failure),
+    );
+    renderApp({ route: '/safety/collision' });
+    await vi.waitFor(() => expect(screen.getAllByText('Data belum tersedia')).toHaveLength(3), APP);
+    expect(screen.queryByText('Status terkini dari detektor')).not.toBeInTheDocument();
+    expect(screen.getAllByText('—').length).toBeGreaterThanOrEqual(3);
   });
 });

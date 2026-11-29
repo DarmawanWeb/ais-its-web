@@ -35,11 +35,17 @@ export function RecentAlerts({ alerts }: { alerts: readonly AlertDto[] }) {
             <SeverityBadge severity={alert.severity} className="mt-0.5 shrink-0" />
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-medium">{alert.title}</span>
-              <span className="block truncate text-xs text-muted-foreground">
-                {alertTypeLabel(alert.type, locale)} ·{' '}
+              {/* Only the type label is shortened: the time always stays readable. */}
+              <span className="flex min-w-0 items-baseline gap-1 text-xs text-muted-foreground">
+                <span className="truncate">
+                  {alertTypeLabel(alert.type, locale)}
+                  <span className="sr-only">, </span>
+                </span>
+                <span aria-hidden>·</span>
                 <time
                   dateTime={alert.lastOccurredAt}
                   title={formatDateTime(alert.lastOccurredAt, i18n.language)}
+                  className="shrink-0 whitespace-nowrap"
                 >
                   {formatRelativeTime(alert.lastOccurredAt, i18n.language)}
                 </time>

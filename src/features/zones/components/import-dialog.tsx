@@ -91,7 +91,7 @@ export function ImportDialog({
         <div
           {...dropzone.getRootProps({
             className: cn(
-              'flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed px-4 py-8 text-center transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none',
+              'flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed px-4 py-8 text-center transition-colors focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none',
               dropzone.isDragActive
                 ? 'border-primary bg-primary/8'
                 : 'border-border hover:border-primary/50 hover:bg-muted/40',

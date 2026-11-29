@@ -8,11 +8,11 @@ import {
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { useFormatDuration } from '@/shared/hooks/use-format-duration';
 import { formatDateTime, formatNumber } from '@/shared/lib/format';
 
 import type { SurveillanceEvent } from '../lib/dto';
 import {
-  durationParts,
   readAnomalyData,
   readDarkData,
   readTranshipmentData,
@@ -38,6 +38,7 @@ type EventLike = Pick<
  */
 export function useEventText() {
   const { t, i18n } = useTranslation('surveillance');
+  const formatDuration = useFormatDuration();
   const lang = i18n.language;
   const locale = lang === 'en' ? 'en' : 'id';
   return useMemo(() => {
@@ -48,19 +49,8 @@ export function useEventText() {
       event.relatedVesselName ?? (event.relatedMmsi === null ? '—' : String(event.relatedMmsi));
     const zone = (event: EventLike) =>
       event.zoneName ?? readZoneEventData(event.data).zoneName ?? t('common.unknownZone');
-    const duration = (minutes: number | undefined) => {
-      if (minutes === undefined) return '—';
-      const parts = durationParts(minutes);
-      return [
-        parts.days > 0 ? t('duration.days', { count: parts.days }) : null,
-        parts.hours > 0 ? t('duration.hours', { count: parts.hours }) : null,
-        parts.minutes > 0 || (parts.days === 0 && parts.hours === 0)
-          ? t('duration.minutes', { count: parts.minutes })
-          : null,
-      ]
-        .filter(Boolean)
-        .join(' ');
-    };
+    const duration = (minutes: number | undefined) =>
+      minutes === undefined ? '—' : formatDuration(minutes);
 
     const title = (event: EventLike): string => {
       switch (event.type) {
@@ -135,5 +125,5 @@ export function useEventText() {
     };
 
     return { title, description };
-  }, [t, lang, locale]);
+  }, [t, lang, locale, formatDuration]);
 }

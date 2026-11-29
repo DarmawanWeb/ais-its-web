@@ -26,20 +26,22 @@ export function MethodInfo({
   const { t, i18n } = useTranslation();
   const locale = i18n.language === 'en' ? 'en' : 'id';
   const [open, setOpen] = useState(false);
-  const catalogQuery = useMethodCatalog(open);
+  // Prefetched (small, cached forever): the button is named after the method before the
+  // first open; until the catalog arrives it has a generic name, never the raw method id.
+  const catalogQuery = useMethodCatalog();
   const catalog = catalogQuery.data;
   const method = catalog?.getMethod(methodId);
   const references = method ? (catalog?.referencesOfMethod(methodId) ?? []) : [];
-  const name = method?.name[locale] ?? methodId;
+  const name = method?.name[locale];
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <button
           type="button"
-          aria-label={t('method.trigger', { name })}
+          aria-label={name ? t('method.trigger', { name }) : t('method.triggerUnnamed')}
           className={cn(
-            'inline-flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-primary/12 hover:text-primary focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none',
+            'inline-flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-primary/12 hover:text-primary focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none',
             className,
           )}
         >
@@ -81,7 +83,7 @@ export function MethodInfo({
                 </div>
                 <h3 className="text-sm leading-snug font-semibold">{method.name[locale]}</h3>
                 <p className="text-xs text-muted-foreground">{method.summary[locale]}</p>
-                <p className="font-mono text-[10px] text-muted-foreground/80">{method.id}</p>
+                <p className="font-mono text-xs break-all text-muted-foreground">{method.id}</p>
               </div>
 
               {method.formulaLatex && (

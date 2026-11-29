@@ -322,6 +322,7 @@ export function DevicesPage() {
           icon={Cpu}
           tone="primary"
           loading={overview.isPending}
+          unavailable={overview.isError}
         />
         <StatCard
           label={t('devices.stats.active')}
@@ -329,6 +330,7 @@ export function DevicesPage() {
           description={t('devices.stats.activeHint')}
           icon={Power}
           loading={overview.isPending}
+          unavailable={overview.isError}
         />
         <StatCard
           label={t('devices.stats.online')}
@@ -337,6 +339,7 @@ export function DevicesPage() {
           icon={Wifi}
           tone="success"
           loading={overview.isPending}
+          unavailable={overview.isError}
         />
         <StatCard
           label={t('devices.stats.transport')}
@@ -344,6 +347,7 @@ export function DevicesPage() {
           description={t('devices.stats.transportHint')}
           icon={Radio}
           loading={overview.isPending}
+          unavailable={overview.isError}
         />
       </section>
       <section aria-labelledby="devices-title" className="min-w-0">

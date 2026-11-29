@@ -21,22 +21,29 @@ export function useTelemetryVessels() {
   );
 }
 
-const PAGE_LIMIT = 500;
-/** At most 4 pages (2 000 points) are loaded for the chart, the table and the CSV export. */
+export const SERIES_PAGE_LIMIT = 500;
+/** At most 4 pages (2 000 points) are loaded for the chart and the table (the CSV has all). */
 export const SERIES_MAX_PAGES = 4;
 
+/** Oldest first, from pages read newest first (`order=desc`). */
+export function chronological<T>(pages: readonly { data: readonly T[] }[] | undefined): T[] {
+  return (pages ?? []).flatMap((page) => page.data).reverse();
+}
+
 /**
- * Readings of a vessel in a range (`GET /telemetry/vessels/:mmsi/readings`, ascending cursor
- * pages of 500), loading the following pages up to {@link SERIES_MAX_PAGES}.
+ * Readings of a vessel in a range (`GET /telemetry/vessels/:mmsi/readings`), returned oldest
+ * first for the chart. The pages are read newest first (`order=desc`, 500 per page, up to
+ * {@link SERIES_MAX_PAGES}): when a long range holds more points than that, what is shown is the
+ * most recent part of the range (from `shownFrom`), the readings an operator needs.
  */
 export function useSeries(mmsi: number | null, range: TimeRange, bucket: Bucket) {
-  const params = { from: range.from, to: range.to, bucket };
+  const params = { from: range.from, to: range.to, bucket, order: 'desc' as const };
   const query = useInfiniteQuery({
     queryKey: [...getReadingsControllerSeriesQueryKey(String(mmsi ?? 0), params), 'pages'],
     queryFn: ({ pageParam, signal }) =>
       readingsControllerSeries(
         String(mmsi ?? 0),
-        { ...params, limit: PAGE_LIMIT, ...(pageParam ? { cursor: pageParam } : {}) },
+        { ...params, limit: SERIES_PAGE_LIMIT, ...(pageParam ? { cursor: pageParam } : {}) },
         undefined,
         signal,
       ),
@@ -54,11 +61,14 @@ export function useSeries(mmsi: number | null, range: TimeRange, bucket: Bucket)
     }
   }, [hasNextPage, isFetchingNextPage, isError, loaded, fetchNextPage]);
   const pages = query.data?.pages;
-  const points = useMemo(() => pages?.flatMap((page) => page.data) ?? [], [pages]);
+  const points = useMemo(() => chronological(pages), [pages]);
+  const truncated = loaded >= SERIES_MAX_PAGES && Boolean(hasNextPage);
   return {
     query,
     points,
-    truncated: loaded >= SERIES_MAX_PAGES && Boolean(hasNextPage),
+    truncated,
+    /** Time of the oldest point shown when the range is cut (the newest points are kept). */
+    shownFrom: truncated ? (points[0]?.time ?? null) : null,
     loadingMore: Boolean(hasNextPage) && loaded < SERIES_MAX_PAGES,
   };
 }

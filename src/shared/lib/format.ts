@@ -76,3 +76,13 @@ export function formatCoordinates(
   const lonText = `${Math.abs(lon).toFixed(precision)}° ${lon >= 0 ? 'E' : 'W'}`;
   return `${latText}, ${lonText}`;
 }
+
+/** Whole days, hours and minutes of a duration in minutes (for "1 hr 4 j 12 mnt" labels). */
+export function durationParts(minutes: number): { days: number; hours: number; minutes: number } {
+  const total = Math.max(0, Math.round(minutes));
+  return {
+    days: Math.floor(total / 1440),
+    hours: Math.floor((total % 1440) / 60),
+    minutes: total % 60,
+  };
+}

@@ -73,9 +73,13 @@ export const routes = [
       const limit = Number(url.searchParams.get('limit') ?? 10_000);
       // `mmsi=a,b,c`: batch lookup of up to 100 vessels ("last seen" of the fleet list).
       const only = url.searchParams.get('mmsi')?.split(',').map(Number) ?? null;
+      // `since` (default 24 h; no default for the batch lookup), as the processor does.
+      const sinceParam = url.searchParams.get('since');
+      const since = sinceParam ? Date.parse(sinceParam) : only ? null : Date.now() - 86_400_000;
       const inside = latestPositions().filter(
-        ({ lat, lon, mmsi }) =>
+        ({ lat, lon, mmsi, time }) =>
           (!only || only.includes(mmsi)) &&
+          (since === null || Date.parse(time) >= since) &&
           (!bbox || (lon >= bbox[0] && lat >= bbox[1] && lon <= bbox[2] && lat <= bbox[3])),
       );
       send(200, inside.slice(0, limit), inside.length > limit ? { 'X-Truncated': 'true' } : {});

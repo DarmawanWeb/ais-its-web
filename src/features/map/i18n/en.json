@@ -18,7 +18,13 @@
     "lod": {
       "cluster": "Clusters",
       "dot": "Dots"
-    }
+    },
+    "loadingPositions": "Loading positions…",
+    "positionsFailed": "Initial positions failed to load",
+    "safetyFailed": "Safety states failed to load",
+    "layersFailed_one": "{{count}} layer failed to load",
+    "layersFailed_other": "{{count}} layers failed to load",
+    "seedTruncated": "Zoom in: more than {{total}} vessels in this area, not all are loaded"
   },
   "search": {
     "label": "Search vessels by name or MMSI",
@@ -53,7 +59,8 @@
     "eventsHint": "Events of the last 24 hours by type",
     "eventTypes": "Event types",
     "heatmap": "Fishing heatmap",
-    "heatmapHint": "Density of fishing events over 30 days"
+    "heatmapHint": "Density of fishing events over 30 days",
+    "failed": "Layer data failed to load"
   },
   "sources": {
     "primary": "Primary",
@@ -124,8 +131,8 @@
     "kinematics": "Live kinematics",
     "position": "Position",
     "sog": "Speed (SOG)",
-    "cog": "Course (COG)",
-    "heading": "Heading",
+    "cog": "Course over ground (COG)",
+    "heading": "Heading (HDG)",
     "updated": "Latest data",
     "navstatus": "Navigational status",
     "noData": "Waiting for this vessel's position…",

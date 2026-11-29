@@ -44,7 +44,7 @@ export function ListPage() {
   const { t, i18n } = useTranslation('vessels');
   const locale = useAppLanguage();
   const navigate = useNavigate();
-  const { orgId } = useSession();
+  const { orgId, isPlatformAdmin } = useSession();
   const canReadCii = usePermission('cii:read');
   const wide = useMediaQuery('(min-width: 768px)');
   const { state, update } = useVesselListState(Boolean(orgId));
@@ -71,7 +71,13 @@ export function ListPage() {
   const total = useVesselCount(scopeParams);
   const active = useVesselCount({ ...scopeParams, status: 'active' });
   const laidUp = useVesselCount({ ...scopeParams, status: 'laid_up' });
-  const fleetCii = useFleetCiiGrades(canReadCii && Boolean(orgId));
+  // CII D/E follows the list scope like the other tiles: a platform administrator's "my fleet"
+  // is the active organization, "all vessels" every organization. Other users only ever see
+  // their own organization's CII (tenant-private), also in the "all vessels" scope.
+  const fleetCii = useFleetCiiGrades(
+    canReadCii && Boolean(orgId),
+    isPlatformAdmin ? scopeOrg : undefined,
+  );
 
   const vessels = list.data?.data;
   const mmsis = useMemo(() => (vessels ?? []).map((vessel) => vessel.mmsi), [vessels]);
@@ -92,6 +98,25 @@ export function ListPage() {
     update({ search: '', typeCode: '', status: '' });
   };
 
+  const ciiHint =
+    state.scope === 'fleet'
+      ? t('stats.ciiAttentionHint')
+      : isPlatformAdmin
+        ? t('stats.ciiAttentionAllHint')
+        : t('stats.ciiAttentionOwnHint');
+  const addVessel = (
+    <Can
+      permission="vessel:write"
+      fallback={<p className="text-xs text-muted-foreground">{t('list.emptyNoWrite')}</p>}
+    >
+      <Button asChild size="sm">
+        <Link to="/vessels/new">
+          <Plus /> {t('actions.create')}
+        </Link>
+      </Button>
+    </Can>
+  );
+
   const emptyState = filtered ? (
     <EmptyState
       icon={Search}
@@ -104,24 +129,31 @@ export function ListPage() {
         </Button>
       }
     />
+  ) : state.scope === 'fleet' ? (
+    // "My fleet" is the active organization's: say so, and offer the whole registry.
+    <EmptyState
+      icon={Ship}
+      size="sm"
+      title={t('list.emptyFleet')}
+      description={
+        isPlatformAdmin ? t('list.emptyFleetAdminDescription') : t('list.emptyFleetDescription')
+      }
+      action={
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          <Button variant="outline" size="sm" onClick={() => update({ scope: 'all' })}>
+            <Ship /> {t('list.showAll')}
+          </Button>
+          {isPlatformAdmin ? null : addVessel}
+        </div>
+      }
+    />
   ) : (
     <EmptyState
       icon={Ship}
       size="sm"
-      title={state.scope === 'fleet' ? t('list.emptyFleet') : t('list.emptyAll')}
+      title={t('list.emptyAll')}
       description={t('list.emptyDescription')}
-      action={
-        <Can
-          permission="vessel:write"
-          fallback={<p className="text-xs text-muted-foreground">{t('list.emptyNoWrite')}</p>}
-        >
-          <Button asChild size="sm">
-            <Link to="/vessels/new">
-              <Plus /> {t('actions.create')}
-            </Link>
-          </Button>
-        </Can>
-      }
+      action={addVessel}
     />
   );
 
@@ -159,7 +191,9 @@ export function ListPage() {
           tone="success"
         />
         <StatCard
-          label={t('stats.laidUp')}
+          // The contracts label is long ("Tidak beroperasi (laid up)"): wrap it on a phone
+          // instead of cutting it off.
+          label={<span className="whitespace-normal">{VESSEL_STATUS_LABELS.laid_up[locale]}</span>}
           value={formatNumber(laidUp.data ?? null, i18n.language)}
           loading={laidUp.isPending}
           icon={Anchor}
@@ -173,7 +207,7 @@ export function ListPage() {
             icon={TriangleAlert}
             tone="danger"
             methodId="cii.rating_grade"
-            description={fleetCii.error ? t('stats.ciiUnavailable') : t('stats.ciiAttentionHint')}
+            description={fleetCii.error ? t('stats.ciiUnavailable') : ciiHint}
           />
         ) : null}
       </div>

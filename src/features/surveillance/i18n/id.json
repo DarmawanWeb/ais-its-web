@@ -3,9 +3,9 @@
     "section": "Navigasi pengawasan",
     "overview": "Ringkasan",
     "transhipment": "Transhipment",
-    "fishing": "Illegal Fishing",
-    "dark": "Dark Vessel",
-    "anomaly": "Anomali Navstatus"
+    "fishing": "Penangkapan Ikan Ilegal",
+    "dark": "Kapal Gelap",
+    "anomaly": "Anomali Status Navigasi"
   },
   "live": {
     "connected": "Pembaruan langsung aktif",
@@ -14,11 +14,6 @@
   "common": {
     "unknownVessel": "Kapal tanpa nama",
     "unknownZone": "Zona tanpa nama"
-  },
-  "duration": {
-    "days": "{{count}} hr",
-    "hours": "{{count}} j",
-    "minutes": "{{count}} mnt"
   },
   "filters": {
     "label": "Filter kejadian",
@@ -79,9 +74,9 @@
     "loiterDuration": "Durasi loitering",
     "positions": "Jumlah posisi",
     "meanSog": "SOG rata-rata",
-    "courseChangeRate": "Laju perubahan haluan",
+    "courseChangeRate": "Laju perubahan arah gerak",
     "degPerMin": "{{value}} °/mnt",
-    "totalCourseChange": "Total perubahan haluan",
+    "totalCourseChange": "Total perubahan arah gerak",
     "vesselName": "Nama kapal",
     "flag": "Bendera",
     "year": "Tahun",
@@ -94,7 +89,7 @@
     "methods": "Metode",
     "disabled": "Detektor tidak aktif",
     "transhipment": "Pasangan kapal dari sumber AIS {{sources}} atau di dalam {{zoneKinds}} yang berjarak ≤ {{radius}} m dalam {{window}} menit dinilai dengan prioritas kecepatan × lokasi × haluan. Pasangan dengan prioritas terakumulasi dianalisis ulang dengan interpolasi rute dan jendela geser 30 menit; transhipment dinyatakan bila skor ≥ {{threshold}} % (kritis ≥ {{critical}} %).",
-    "fishing": "Pola loitering khas penangkapan ikan: minimal {{minDuration}} menit dan {{minPositions}} posisi pada kecepatan {{minSog}}–{{maxSog}} kn dengan perubahan haluan rata-rata ≥ {{rate}} °/menit, di dalam {{kinds}}.",
+    "fishing": "Pola loitering khas penangkapan ikan: minimal {{minDuration}} menit dan {{minPositions}} posisi pada kecepatan {{minSog}}–{{maxSog}} kn dengan perubahan arah gerak rata-rata ≥ {{rate}} °/menit, di dalam {{kinds}}.",
     "dark": "Kapal berhenti mengirim AIS lebih dari {{gap}} menit, padahal terakhir berlayar di atas {{sog}} kn dan berada lebih dari {{distance}} km dari zona global {{kinds}}. Kejadian berakhir saat kapal muncul kembali; celah lebih dari {{maxGap}} jam tidak dilaporkan.",
     "anomaly": "Status navigasi yang dilaporkan bertentangan dengan status prediksi dari pergerakan kapal, selama {{minPositions}} posisi berturut-turut. Kejadian berakhir pada posisi pertama yang konsisten.",
     "geofence": "Kapal memasuki zona aktif {{kinds}} yang memicu alert saat dimasuki (buffer zona termasuk)."
@@ -166,7 +161,7 @@
     "zoneKind": "jenis_zona",
     "durationMin": "durasi_menit",
     "meanSogKn": "sog_rata_rata_kn",
-    "courseChangeRate": "laju_perubahan_haluan_deg_per_menit",
+    "courseChangeRate": "laju_perubahan_arah_gerak_deg_per_menit",
     "lastSeenAt": "terakhir_terlihat",
     "gapMin": "lama_terputus_menit",
     "lastSogKn": "sog_terakhir_kn",
@@ -332,7 +327,7 @@
   "fishing": {
     "title": "Penangkapan Ikan Ilegal",
     "description": "Deteksi pola loitering di daerah penangkapan ikan dan area terlarang, beserta catatan historis penangkapan kapal ikan ilegal.",
-    "tabs": "Tampilan illegal fishing",
+    "tabs": "Tampilan penangkapan ikan ilegal",
     "tabEvents": "Deteksi loitering",
     "tabHistory": "Pelanggaran historis",
     "tableLabel": "Kejadian dugaan penangkapan ikan ilegal",
@@ -386,7 +381,7 @@
     },
     "fishing": {
       "title": "Dugaan penangkapan ikan oleh {{vessel}} di {{zone}}",
-      "description": "Loitering {{sog}} kn dengan perubahan haluan rata-rata {{rate}} °/mnt selama {{duration}} di {{zone}}."
+      "description": "Loitering {{sog}} kn dengan perubahan arah gerak rata-rata {{rate}} °/mnt selama {{duration}} di {{zone}}."
     },
     "dark": {
       "title": "AIS {{vessel}} terputus",

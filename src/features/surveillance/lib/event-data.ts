@@ -150,13 +150,3 @@ export function darkGapMinutes(
   if (data.lastSeenAt) return minutesBetween(data.lastSeenAt, now) ?? data.gapMin;
   return data.gapMin;
 }
-
-/** Whole days, hours and minutes of a duration (for `2 h 5 j 10 mnt`-style labels). */
-export function durationParts(minutes: number): { days: number; hours: number; minutes: number } {
-  const total = Math.max(0, Math.round(minutes));
-  return {
-    days: Math.floor(total / 1440),
-    hours: Math.floor((total % 1440) / 60),
-    minutes: total % 60,
-  };
-}

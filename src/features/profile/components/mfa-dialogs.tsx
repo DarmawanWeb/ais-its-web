@@ -171,7 +171,7 @@ function MfaSetupContent({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <DialogContent className="sm:max-w-xl" closeLabel={t('common:actions.close')}>
+    <DialogContent className="sm:max-w-xl">
       <DialogHeader>
         <DialogTitle className="flex items-center gap-2">
           <Smartphone className="size-5 text-primary" aria-hidden /> {t('mfa.setupTitle')}
@@ -251,7 +251,7 @@ function MfaDisableContent({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <DialogContent closeLabel={t('common:actions.close')}>
+    <DialogContent>
       <DialogHeader>
         <DialogTitle className="flex items-center gap-2">
           <ShieldOff className="size-5 text-danger" aria-hidden /> {t('mfa.disableTitle')}

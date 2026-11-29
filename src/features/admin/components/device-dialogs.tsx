@@ -193,7 +193,7 @@ function DeviceForm({
   });
 
   return (
-    <DialogContent className="sm:max-w-xl" closeLabel={t('common:actions.close')}>
+    <DialogContent className="sm:max-w-xl">
       <DialogHeader>
         <DialogTitle>
           {device ? t('devices.form.editTitle') : t('devices.form.createTitle')}
@@ -406,7 +406,7 @@ export function ConnectionSheet({
   const broker = connection.data;
   return (
     <Sheet open={device !== null} onOpenChange={onOpenChange}>
-      <SheetContent className="w-full gap-0 p-0 sm:max-w-xl" closeLabel={t('common:actions.close')}>
+      <SheetContent className="w-full gap-0 p-0 sm:max-w-xl">
         <SheetHeader className="border-b p-5 pr-12">
           <SheetTitle className="flex items-center gap-2">
             <Cable className="size-5 text-primary" aria-hidden /> {t('devices.connection.title')}

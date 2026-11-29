@@ -152,10 +152,7 @@ function ReferenceDialog({
 }) {
   const { t } = useTranslation('admin');
   return (
-    <DialogContent
-      className={wide ? 'sm:max-w-2xl' : 'sm:max-w-xl'}
-      closeLabel={t('common:actions.close')}
-    >
+    <DialogContent className={wide ? 'sm:max-w-2xl' : 'sm:max-w-xl'}>
       <DialogHeader>
         <DialogTitle>{title}</DialogTitle>
         <DialogDescription>{description}</DialogDescription>

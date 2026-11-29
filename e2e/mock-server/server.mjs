@@ -8,12 +8,16 @@
 //   /ws           socket.io realtime server of spec §9 (realtime.mjs), fed by the modules'
 //                 realtime hooks, their HTTP handlers and the test controls
 //   /__mock/*     test controls (not proxied to the app): push realtime events, list realtime
-//                 connections, reset module state (e2e/fixtures.ts)
+//                 connections, publish platform events to the modules' consumers (what NATS
+//                 delivers to a service, e.g. alert.resolved.v1), reset module state
+//                 (e2e/fixtures.ts)
 // Every other /api/v2 route answers 404 problem details, like a service that is not deployed yet.
 import { randomBytes, randomUUID } from 'node:crypto';
 import { existsSync, readdirSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { pathToFileURL } from 'node:url';
+
+import { EVENT_SCHEMAS } from '@darmawanweb/ais-its-contracts/events';
 
 import {
   buildRouteTable,
@@ -52,7 +56,11 @@ async function loadModules(dir, prefix, { features = false } = {}) {
         `${source}: there is no feature "${id}" (src/features/${id}/routes.tsx); name the module after its feature id`,
       );
     }
-    modules.push(validateModule(await import(new URL(file, dir).href), source));
+    modules.push(
+      validateModule(await import(new URL(file, dir).href), source, {
+        knownEvents: Object.keys(EVENT_SCHEMAS),
+      }),
+    );
   }
   return modules;
 }
@@ -239,6 +247,36 @@ export async function startMockGateway({
         });
       }
       return send(res, 200, { ok: true, connections: rt.connections().length });
+    }
+    if (method === 'POST' && path === '/__mock/events') {
+      const { type, payload } = await readBody(req);
+      const schema = EVENT_SCHEMAS[type];
+      if (!schema) {
+        throw new MockHttpError(400, 'VALIDATION_FAILED', 'Unknown event type', {
+          detail: `type must be a contracts event type, got ${JSON.stringify(type)}`,
+        });
+      }
+      const parsed = schema.safeParse(payload);
+      if (!parsed.success) {
+        throw new MockHttpError(400, 'VALIDATION_FAILED', `Invalid ${type} payload`, {
+          errors: parsed.error.issues.map((issue) => ({
+            field: issue.path.join('.'),
+            message: issue.message,
+          })),
+        });
+      }
+      const consumers = modules.filter((module) => module.events[type]);
+      if (consumers.length === 0) {
+        throw new MockHttpError(404, 'NOT_FOUND', `No mock module consumes ${type}`);
+      }
+      const results = [];
+      for (const module of consumers) {
+        results.push({
+          source: module.source,
+          result: (await module.events[type](parsed.data, { realtime: rt })) ?? null,
+        });
+      }
+      return send(res, 200, { ok: true, consumers: results });
     }
     if (method === 'POST' && path === '/__mock/reset') {
       for (const module of modules) module.reset?.();

@@ -121,8 +121,12 @@ export const feature = defineFeature({
   the `{{placeholders}}` of a key differ between the languages, or a namespace is never used.
   Development and e2e builds warn `[i18n] missing key <ns>:<key>` for keys that exist in no
   language (optional lookups pass a `defaultValue`); the role walkthrough fails on them.
+- Shared components translate their own strings: the close (X) button of `DialogContent` /
+  `SheetContent` is `common:actions.close` (no `closeLabel` needed), the calendar's buttons and
+  MapLibre's controls follow the UI language.
 - Numbers/dates: `formatNumber`, `formatDateTime`, `formatRelativeTime` (`@/shared/lib/format`),
-  `<UnitValue unit="knots" />`, `<CoordinateText />`, `<MmsiText />`.
+  `<UnitValue unit="knots" />`, `<DurationText minutes={…} />`, `<CoordinateText />`,
+  `<MmsiText />`.
 
 ## 4. Data: generated clients, queries, errors
 
@@ -196,7 +200,9 @@ onRetry={query.refetch} />`; map form errors with `problem.fieldErrors()` →
 6. Lists: page-based (`{ data, meta }`) → `usePageState()`; cursor-based
    (`{ data, page: { nextCursor } }`) → `useCursorState()`; both plug into `<DataTable
 pagination={…} />` (see `src/shared/domain-ui/data-table`). CSV export: `downloadCsv()`
-   (`@/shared/lib/csv`).
+   (`@/shared/lib/csv`) — formula-safe like the services' exports: text cells starting with
+   `=`, `+`, `-`, `@`, TAB or CR get a leading `'`, so pass figures (coordinates, counts) as
+   numbers, never as preformatted strings.
 7. Tenancy: the cache is cleared on logout and reset when the user, the active organization or
    the roles change — do not keep tenant data in Zustand/localStorage.
 8. Prefer the services' aggregates over browser-side joins: time series (`/ais/stats/series`,
@@ -288,6 +294,13 @@ export function EwsPage() {
   show weather-derived values add `<DataAttribution provider="open-meteo" />`.
 - Basemap: user choice (persisted); dark vector when `VITE_MAP_STYLE_URL` is set, OSM raster
   fallback, Esri satellite. Default centre Batam (1.143238, 103.856406).
+- Gestures: `<MapView>` defaults to `interaction="embedded"` outside full-bleed routes — the
+  page keeps the mouse wheel and one-finger drags (Ctrl/⌘ + scroll zooms, two fingers pan,
+  with a localized hint) — and to `"full"` on full-bleed routes. Pass `interaction` only to
+  override that.
+- A new external host the map needs (another basemap, a tile CDN) must also be allowed by the
+  image's CSP: the configured basemap and tile URLs are added automatically, anything else
+  through `CSP_CONNECT_ORIGINS` / `CSP_IMG_ORIGINS` (README, Docker).
 - E2E: the Playwright build exposes the live maps as `window.__AIS_E2E_MAPS__` (MapLibre `Map`
   instances, newest last) to assert MapLibre layers with `queryRenderedFeatures`
   (`e2e/map.spec.ts`); deck.gl layers are asserted through the UI (counts, panels).
@@ -305,8 +318,23 @@ export function EwsPage() {
 | `useAlertStream((alert, kind) => …)`        | `alert:raised` / `alert:updated`                                         |
 | `useCiiUpdates((update) => …)`              | `cii:updated` of the active organization                                 |
 
+`alert:updated` also announces a **resolution**: notification resolves the inbox alert when its
+detector publishes `alert.resolved.v1` (`status: 'resolved'`), or a user resolves it. The push is
+a `RealtimeAlert` without the resolver or the reason: the top bar bell (mounted for every user
+with `alert:read`) patches every cached copy of the alert (`syncAlertPush`, list pages and
+detail) and fetches `GET /alerts/:id` once, so lists that show an alert's status update without
+work in your feature. Show the resolution with the alerts feature's fields (`resolvedBy` null +
+`resolutionEventId` = its detector; `resolutionMessageKey` / `resolutionMessageParams` for the
+text, `resolutionReason` in English otherwise); do not derive "resolved by the detector" from a
+push alone. Handlers must not rely on another handler having patched the cache first: compare
+`kind === 'updated' && alert.status === 'resolved'` with your own state.
+
 Records merge position and safety state per MMSI, ignore out-of-order messages and are pruned
-after 30 minutes without data. The store only holds what this tab subscribed to: for platform
+after 30 minutes without data. The REST seed uses the same window (`since` = now − 30 min,
+`seedSince()`) and the services' maximum page (`SEED_POSITION_LIMIT`, `SEED_SAFETY_LIMIT`);
+`useViewportPositions()` returns `truncated` when a service cut the list (tell the user to zoom
+in), and a page that seeds through TanStack Query uses `fetchSeedPositions` /
+`fetchSeedSafety` (`@/shared/realtime`), which report the same. The store only holds what this tab subscribed to: for platform
 counts use the REST API (e.g. `GET /ais/stats` `activeVessels`). Invalidate queries from the
 stream handlers (e.g. `useAlertStream(() => invalidateQueries({ queryKey:
 getAlertsControllerSummaryQueryKey() }))`) instead of keeping a second copy of server state.
@@ -318,7 +346,7 @@ viewport/vessel subscriptions replayed after every reconnect.
 
 | Slot             | Owners                                                                                                                                  |
 | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `topbar.alerts`  | single owner — the `alerts` feature replaces the placeholder bell; a second feature claiming it fails at start-up                       |
+| `topbar.alerts`  | single owner — the `alerts` feature's bell (nothing renders without an owner); a second feature claiming it fails at start-up           |
 | `topbar.actions` | any number of features: `{ component, order }` (or a list of them), rendered left of the bell by `order` (default 100), then feature id |
 | `sidebar.footer` | same as `topbar.actions`, rendered above the desktop sidebar footer                                                                     |
 
@@ -349,8 +377,28 @@ A slot component renders in every page of the shell: keep it light (no heavy que
   `DataTable` (+ `DataTableColumnHeader`, `usePageState`, `useCursorState`), `EmptyState`,
   `ErrorState`, `ForbiddenState`, `ConfirmDialog`, `CiiGradeBadge`, `EwsStatusBadge`,
   `CollisionRiskBadge`, `SeverityBadge`, `NavstatusLabel`, `MmsiText`, `CoordinateText`,
-  `UnitValue`, `MethodInfo`, `MethodChips` (named method chips with their popovers, `limit` for a
-  "+N" toggle, `label`, `nameOf` for names the catalog lacks), `DataAttribution`.
+  `UnitValue`, `DurationText` (minutes as "1 hr 4 j 12 mnt" / "1 d 4 h 12 min";
+  `useFormatDuration()` in `@/shared/hooks/use-format-duration` for the same text in strings),
+  `MethodInfo`, `MethodChips` (named method chips with their popovers, `limit` for a "+N"
+  toggle, `label`, `nameOf` for names the catalog lacks), `DataAttribution`.
+- Overlays: `DialogContent`, `SheetContent`, `DrawerContent` and `AlertDialogContent` return
+  focus to the element that opened them (a button, a table row, the trigger of the menu whose
+  item opened them) — controlled `open` state is fine, no `DialogTrigger` needed. Call
+  `event.preventDefault()` in your `onCloseAutoFocus` only to send focus elsewhere.
+- `DataTable onRowClick`: the row is focusable and opens with Enter or Space (on the row
+  itself, not on a button inside it), the selected row is `aria-current`, and screen readers
+  hear "…, tekan Enter untuk membuka detail" after the cells (`rowActionLabel` to say more).
+- Content that scrolls sideways (wide tables, code, formulas) must be keyboard reachable: the
+  shared `Table` and `<Formula>` do it; for your own `overflow-x-auto` box spread
+  `useScrollRegion(label, content)` (`@/shared/hooks/use-scroll-region`) on it.
+- Full-page states: `EmptyState`, `ErrorState` and `ForbiddenState` take `titleAs` (`h1` when
+  the state replaces the page — the page still has exactly one h1; `h2`/`h3` inside sections).
+- Date ranges: `DateRangePicker` and `toIsoRange()` are end-inclusive — a picked end day lasts
+  until the end of that local day (`inclusiveRange`); never add your own end-of-day fix.
+- `StatCard unavailable={query.isError}`: a failed figure shows "—" and "Data belum tersedia",
+  never a misleading 0.
+- `CollisionRiskBadge` uses the collision ring colours (magenta, pink dashed), never the EWS
+  red/amber; badge tints are opaque, so badges keep AA on selected/hovered rows.
 - Small shared helpers: `CopyButton` (`@/shared/ui/copy-button`: icon button with tooltip, or
   a text button with `children`; check icon and "Disalin" feedback, optional `successMessage`
   toast, failure toast), `CopyText` (`@/shared/ui/copy-text`: a monospace value — topic, URL,
@@ -385,7 +433,8 @@ A slot component renders in every page of the shell: keep it light (no heavy que
   `chart-1…8`, `font-mono` for MMSI/coordinates/numbers). The semantic colours meet WCAG AA as
   text in both themes (on the background, surfaces and their own `/15` tint, and white text on
   the solid fill), so `text-warning`, `<Badge variant="warning">` and `<Alert variant>` are
-  safe; do not lighten them with opacity (`text-warning/60`) for text. No hard-coded hex colours
+  safe; do not lighten them with opacity (`text-warning/60`, `text-muted-foreground/80`) for
+  text, and keep focus indicators at full strength (`ring-ring`, never `ring-ring/50`). No hard-coded hex colours
   except in deck.gl layers (use `SAFETY_COLORS`, `CII_GRADE_COLORS` from
   `@/shared/theme/tokens`). Charts: recharts with `var(--chart-n)` colours. Both themes must
   look right.
@@ -406,7 +455,8 @@ A slot component renders in every page of the shell: keep it light (no heavy que
   single component; `server.use(http.get('*/api/v2/...', () => HttpResponse.json(…)))` (MSW 2)
   to mock your endpoints — unknown `/api/v2/*` requests answer 404 problem details;
   `problemResponse(status, code, title?, extra?)` (`@/test/msw/problem`) answers RFC 9457
-  problem details;
+  problem details; `pushAlert(alert, kind)` (`@/test/realtime`) delivers an `alert:raised` /
+  `alert:updated` push to the stream handlers without a socket;
   `makeAccessToken()` builds test tokens. Type MSW fixtures with the generated DTOs
   (`satisfies VesselDetailDto`) so contract changes fail the typecheck.
 - Do not render `<MapView>` in jsdom (no WebGL): test layer factories (`createVesselLayers`
@@ -417,8 +467,9 @@ A slot component renders in every page of the shell: keep it light (no heavy que
   `*screenshots.spec.ts`, against the production build (`vite preview`) and the mock gateway.
   `e2e/roles.spec.ts` walks every role of spec §8.4 (super_admin, org_admin, fleet_manager,
   authority, viewer — `USERS` in `e2e/fixtures.ts`) through every sidebar entry and the palette:
-  no 403, no action the role lacks (`GATED_ACTIONS`), no console error, failed API call or
-  missing translation. Add a row to `NAV` / `GATED_ACTIONS` there with a new entry or action.
+  no 403, no in-app link to a route the role cannot open (`ROUTES`), no action the role lacks
+  (`GATED_ACTIONS`), no console error, failed API call or missing translation. Add a row to
+  `NAV` / `ROUTES` / `GATED_ACTIONS` there with a new entry, route or action.
   - Add `e2e/<feature>.spec.ts`; use `login(page, USERS.manager)`, `axeViolations(page)` and
     `navigationPaths(page)` from `e2e/fixtures.ts`.
   - Mock endpoints and realtime events go in **`e2e/mock-server/routes/<feature>.mjs`** (one
@@ -426,9 +477,11 @@ A slot component renders in every page of the shell: keep it light (no heavy que
     `e2e/mock-server/routes/README.md`, template `routes/_example.mjs`). Shapes follow the
     service's `openapi.json`. Use `page.route()` for failures and delays of a single test.
   - Automatic checks of every sidebar page: axe WCAG 2.1 A/AA in the dark and the light theme
-    (`e2e/a11y.spec.ts`), exactly one h1 and no horizontal page scroll at 1280 and 390 px
-    (`e2e/layout.spec.ts`). A page is covered as soon as it has a nav entry; pages without one
-    (details, dialogs) need a check in your spec.
+    and at 390 px (`e2e/a11y.spec.ts`), exactly one h1 and no horizontal page scroll at 1280
+    and 390 px (`e2e/layout.spec.ts`), no CSP violation under the image's policy
+    (`e2e/csp.spec.ts`). A page is covered as soon as it has a nav entry; pages without one
+    (details, dialogs, open drawers and popovers, error states) need a check in your spec —
+    `e2e/ux.spec.ts` shows axe on an open drawer, a popover and an `ErrorState`.
 - Screenshots (`pnpm screenshots`) run every `e2e/*screenshots.spec.ts` and refresh
   `docs/screenshots/*.png`; add yours to `docs/SCREENSHOTS.md` (gallery by menu section).
 - Quality gates: `pnpm bundle:report` after `pnpm build` (initial load and per-page sizes; fails
@@ -483,6 +536,24 @@ export function reset() {
 }
 ```
 
+A module may also export **`events`**: consumers of platform events, keyed by contracts event
+type, called with the payload (validated with the contracts schema) and `{ realtime }` when a
+test publishes it — what a service does when NATS delivers the event:
+
+```js
+// e2e/mock-server/routes/alerts.mjs
+export const events = {
+  'alert.resolved.v1': (event, { realtime }) => consumeResolution(event, realtime),
+};
+```
+
+```ts
+// e2e/<feature>.spec.ts
+expect(await publishMockEvent('alert.resolved.v1', resolution)).toEqual([
+  { source: 'routes/alerts.mjs', result: { outcome: 'resolved', alertId } },
+]);
+```
+
 Handlers get `{ url, params, claims, user, body(), send, problem, realtime }` (push
 `alert:updated` from an acknowledge handler with `realtime.alert(alert, { kind: 'updated' })`).
 `send(status, object)` answers JSON; a string body with a `Content-Type` header is sent as is
@@ -494,6 +565,14 @@ change mock data — one gateway serves the whole run), `waitForRealtimeRoom(/^t
 `realtimeConnections()`, `expectRealtimeConnected(page)`. Nothing streams on a timer in e2e
 unless a module does it: push from the test for deterministic maps
 (`MOCK_REALTIME_SIMULATE=true pnpm e2e:mock` moves the demo vessels for development).
+**Faithful mocks.** `e2e/mock-server/conformance.test.mjs` (part of `pnpm test` where the service
+checkouts are next to the app) starts the mock gateway, calls every documented GET of every
+service's `openapi.json` that the mock serves (path parameters: the demo MMSI 525005223, the year,
+or the first id of the path's list) and fails on a body that misses a required member, carries an
+undocumented one, or has the wrong type or enum value. After `pnpm api:generate` brings new
+fields, add them to your module's data; a new query parameter, pagination or problem code goes
+into its handler as the service's README describes it.
+
 The foundation specs rely on the base data and on the live map's `map-canvas` and
 `vessel-count` test ids: keep them working when you override or rebuild those parts.
 

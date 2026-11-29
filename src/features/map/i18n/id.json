@@ -16,7 +16,12 @@
     "lod": {
       "cluster": "Kluster",
       "dot": "Titik"
-    }
+    },
+    "loadingPositions": "Memuat posisi…",
+    "positionsFailed": "Posisi awal gagal dimuat",
+    "safetyFailed": "Status keselamatan gagal dimuat",
+    "layersFailed_other": "{{count}} lapisan gagal dimuat",
+    "seedTruncated": "Perbesar peta: lebih dari {{total}} kapal di area ini, tidak semua dimuat"
   },
   "search": {
     "label": "Cari kapal berdasarkan nama atau MMSI",
@@ -50,7 +55,8 @@
     "eventsHint": "Kejadian 24 jam terakhir menurut tipe",
     "eventTypes": "Tipe kejadian",
     "heatmap": "Heatmap penangkapan ikan",
-    "heatmapHint": "Kepadatan kejadian penangkapan ikan 30 hari"
+    "heatmapHint": "Kepadatan kejadian penangkapan ikan 30 hari",
+    "failed": "Data lapisan gagal dimuat"
   },
   "sources": {
     "primary": "Utama",
@@ -121,8 +127,8 @@
     "kinematics": "Kinematika live",
     "position": "Posisi",
     "sog": "Kecepatan (SOG)",
-    "cog": "Haluan (COG)",
-    "heading": "Heading",
+    "cog": "Arah gerak (COG)",
+    "heading": "Haluan (HDG)",
     "updated": "Data terakhir",
     "navstatus": "Status navigasi",
     "noData": "Menunggu data posisi kapal ini…",

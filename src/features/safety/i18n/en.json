@@ -18,7 +18,8 @@
       "warningHint": "At anchor < {{meters}} m from a pipeline",
       "pipelines": "Monitored pipelines",
       "pipelinesHint": "Active pipeline zones (global and your organization's)",
-      "pipelinesForbidden": "The zone:read permission is needed to see pipelines"
+      "pipelinesForbidden": "The zone:read permission is needed to see pipelines",
+      "unavailable": "Data not available yet"
     },
     "vessels": {
       "title": "Vessels near pipelines",
@@ -98,7 +99,8 @@
       "high": "High-risk pairs",
       "medium": "Medium-risk pairs",
       "liveHint": "Current state from the detector",
-      "encounters": "Recorded encounters"
+      "encounters": "Recorded encounters",
+      "unavailable": "Data not available yet"
     },
     "ranges": {
       "1h": "Last hour",
@@ -113,7 +115,13 @@
       "range": "Time range",
       "mmsi": "MMSI of either vessel",
       "mmsiPlaceholder": "Vessel MMSI…",
-      "reset": "Reset"
+      "reset": "Reset",
+      "state": "Encounter state",
+      "states": {
+        "all": "All states",
+        "active": "Active",
+        "ended": "Ended"
+      }
     },
     "bands": {
       "title": "Collision risk bands",
@@ -143,7 +151,9 @@
       "empty": "No risky encounters",
       "emptyHint": "No vessel pair came close to the risk limits in this time range.",
       "emptyFiltered": "No encounters match",
-      "emptyFilteredHint": "Widen the time range, add risk bands or clear the MMSI filter."
+      "emptyFilteredHint": "Widen the time range, add risk bands or clear the MMSI filter.",
+      "unknown": "Unknown",
+      "unknownHint": "The safety service’s list of active encounters is not available"
     },
     "chart": {
       "cpaTitle": "CPA (nm) against the risk bands",

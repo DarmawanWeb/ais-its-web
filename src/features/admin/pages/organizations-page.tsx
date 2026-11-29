@@ -198,24 +198,28 @@ export function OrganizationsPage() {
           icon={Building2}
           tone="primary"
           loading={stats.isPending}
+          unavailable={stats.isError}
         />
         <StatCard
           label={t('orgKinds.shipping_company')}
           value={formatNumber(counts.shipping, i18n.language)}
           icon={Ship}
           loading={stats.isPending}
+          unavailable={stats.isError}
         />
         <StatCard
           label={t('orgKinds.authority')}
           value={formatNumber(counts.authority, i18n.language)}
           icon={Landmark}
           loading={stats.isPending}
+          unavailable={stats.isError}
         />
         <StatCard
           label={t('orgKinds.research')}
           value={formatNumber(counts.research, i18n.language)}
           icon={FlaskConical}
           loading={stats.isPending}
+          unavailable={stats.isError}
         />
       </section>
       <Tabs defaultValue="organizations" className="gap-4">

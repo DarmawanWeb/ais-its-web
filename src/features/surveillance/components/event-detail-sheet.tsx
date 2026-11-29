@@ -48,10 +48,7 @@ export function EventDetailSheet({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        className="w-full gap-0 overflow-y-auto sm:max-w-lg"
-        closeLabel={t('common:actions.close')}
-      >
+      <SheetContent className="w-full gap-0 overflow-y-auto sm:max-w-lg">
         {event ? (
           <>
             <SheetHeader className="gap-2 border-b pr-12">

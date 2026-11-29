@@ -11,7 +11,6 @@ import {
   getZonesControllerListQueryKey,
   useZonesControllerGeojson,
   useZonesControllerList,
-  zonesControllerList,
 } from '@/shared/api/generated/geo/zones/zones';
 import type {
   CreateZoneDto,
@@ -19,7 +18,6 @@ import type {
   ZoneDto,
   ZonesControllerGeojsonParams,
   ZonesControllerListParams,
-  ZoneSummaryDto,
 } from '@/shared/api/generated/geo/model';
 import { http } from '@/shared/api/http';
 import { serviceKeys } from '@/shared/api/query-keys';
@@ -97,33 +95,6 @@ export function useZonesList(params: ZonesControllerListParams, enabled = true) 
   return useZonesControllerList(params, {
     query: { placeholderData: keepPreviousData, staleTime: 15_000, enabled },
     request: REPEATED,
-  });
-}
-
-/**
- * Every zone summary matching the filters (pages of 100, at most the per-owner quota of
- * 1 000 per scope): the list has no "global only" filter, so the global scope filters these.
- */
-export function useAllZones(
-  params: Omit<ZonesControllerListParams, 'page' | 'pageSize'>,
-  enabled: boolean,
-) {
-  return useQuery({
-    queryKey: [...geoKeys.list(params), 'all'],
-    enabled,
-    staleTime: 15_000,
-    queryFn: async ({ signal }) => {
-      const items: ZoneSummaryDto[] = [];
-      for (let page = 1; page <= 30; page += 1) {
-        const result = await zonesControllerList(
-          { ...params, page, pageSize: 100 },
-          { ...REPEATED, signal },
-        );
-        items.push(...result.data);
-        if (items.length >= result.meta.total || result.data.length === 0) break;
-      }
-      return items;
-    },
   });
 }
 

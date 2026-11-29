@@ -183,7 +183,7 @@ test.describe('admin console', () => {
       .getByRole('alertdialog', { name: 'Hapus Diesel / gas oil?' })
       .getByRole('button', { name: 'Hapus' })
       .click();
-    await expect(page.getByText('Masih dipakai kapal')).toBeVisible();
+    await expect(page.getByText('Masih dipakai kapal', { exact: true })).toBeVisible();
   });
 
   test('devices: register an MQTT gateway, read its connection guide, deactivate and delete it', async ({

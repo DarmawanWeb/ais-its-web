@@ -222,7 +222,7 @@ describe('DashboardPage', { timeout: 30_000 }, () => {
     expect(await screen.findByText('Posisi AIS dalam 30 menit terakhir')).toBeInTheDocument();
     expect(screen.getByText('14')).toBeInTheDocument();
     expect(await screen.findByText('1 kritis')).toBeInTheDocument();
-    expect(await screen.findByText('1 kapal waspada')).toBeInTheDocument();
+    expect(await screen.findByText('Peringatan: 1 kapal')).toBeInTheDocument();
     expect(await screen.findByText('Bahaya EWS: KM Bahari Nusantara')).toBeInTheDocument();
     const surveillance = (
       await screen.findByRole('heading', { name: 'Pengawasan 24 jam' })

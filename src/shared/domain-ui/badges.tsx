@@ -129,14 +129,18 @@ export function SeverityBadge({
   );
 }
 
-const RISK_VARIANT: Record<CollisionRisk, 'muted' | 'info' | 'warning' | 'danger'> = {
-  none: 'muted',
-  low: 'info',
-  medium: 'warning',
-  high: 'danger',
-};
+const RISK_VARIANT: Record<CollisionRisk, 'muted' | 'info' | 'collisionMedium' | 'collisionHigh'> =
+  {
+    none: 'muted',
+    low: 'info',
+    medium: 'collisionMedium',
+    high: 'collisionHigh',
+  };
 
-/** Collision risk band from CPA/TCPA. */
+/**
+ * Collision risk band from CPA/TCPA. Medium and high use the colours and line styles of the
+ * map rings and the band legend (pink dashed, magenta solid), never the EWS red/amber.
+ */
 export function CollisionRiskBadge({
   risk,
   className,
@@ -146,8 +150,18 @@ export function CollisionRiskBadge({
 }) {
   const locale = useLocale();
   if (!risk) return <span className="text-muted-foreground">—</span>;
+  const ring = risk === 'high' || risk === 'medium';
   return (
     <Badge variant={RISK_VARIANT[risk]} className={className}>
+      {ring && (
+        <span
+          aria-hidden
+          className={cn(
+            'size-2.5 shrink-0 rounded-full border-current',
+            risk === 'high' ? 'border-[2.5px]' : 'border-[1.5px] border-dashed',
+          )}
+        />
+      )}
       {COLLISION_RISK_LABELS[risk][locale]}
     </Badge>
   );

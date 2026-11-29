@@ -4,7 +4,6 @@ import type { PairTrackDto } from '@/shared/api/generated/ais-processor/model';
 
 import {
   darkGapMinutes,
-  durationParts,
   readAnomalyData,
   readDarkData,
   readResolutionReason,
@@ -98,12 +97,6 @@ describe('event data readers', () => {
     };
     expect(darkGapMinutes(resolvedWithoutGap)).toBe(60);
     expect(darkGapMinutes({ data: {}, resolution: null, resolvedAt: null })).toBeUndefined();
-  });
-
-  it('splits durations', () => {
-    expect(durationParts(0)).toEqual({ days: 0, hours: 0, minutes: 0 });
-    expect(durationParts(1505)).toEqual({ days: 1, hours: 1, minutes: 5 });
-    expect(durationParts(59.6)).toEqual({ days: 0, hours: 1, minutes: 0 });
   });
 });
 

@@ -55,7 +55,12 @@ export interface DataTableProps<TData> {
   onRetry?: () => void;
   getRowId?: (row: TData, index: number) => string;
   onRowClick?: (row: TData) => void;
-  /** Highlights the row with this id. */
+  /**
+   * What activating a row does, read by screen readers after the row's cells (rows with
+   * `onRowClick`; default "Enter opens the details").
+   */
+  rowActionLabel?: (row: TData) => string;
+  /** Highlights the row with this id (`aria-current` for assistive technology). */
   selectedRowId?: string | null;
   /** Controlled sorting; set manualSorting when the server sorts. */
   sorting?: SortingState;
@@ -89,6 +94,7 @@ export function DataTable<TData>({
   onRetry,
   getRowId,
   onRowClick,
+  rowActionLabel,
   selectedRowId,
   sorting: sortingProp,
   onSortingChange,
@@ -172,31 +178,47 @@ export function DataTable<TData>({
         </TableRow>
       );
     }
-    return rows.map((row: Row<TData>) => (
-      <TableRow
-        key={row.id}
-        data-state={selectedRowId === row.id ? 'selected' : undefined}
-        className={cn(onRowClick && 'cursor-pointer')}
-        onClick={onRowClick ? () => onRowClick(row.original) : undefined}
-        onKeyDown={
-          onRowClick
-            ? (event) => {
-                if (event.key === 'Enter') onRowClick(row.original);
-              }
-            : undefined
-        }
-        tabIndex={onRowClick ? 0 : undefined}
-      >
-        {row.getVisibleCells().map((cell) => (
-          <TableCell
-            key={cell.id}
-            className={cn(cellPadding, cell.column.columnDef.meta?.className)}
-          >
-            {flexRender(cell.column.columnDef.cell, cell.getContext())}
-          </TableCell>
-        ))}
-      </TableRow>
-    ));
+    return rows.map((row: Row<TData>) => {
+      const selected = selectedRowId === row.id;
+      const cells = row.getVisibleCells();
+      return (
+        <TableRow
+          key={row.id}
+          data-state={selected ? 'selected' : undefined}
+          aria-current={onRowClick && selected ? 'true' : undefined}
+          className={cn(onRowClick && 'cursor-pointer')}
+          onClick={onRowClick ? () => onRowClick(row.original) : undefined}
+          onKeyDown={
+            onRowClick
+              ? (event) => {
+                  // Only the row itself: Enter/Space on a button or link inside keeps its own action.
+                  if (event.target !== event.currentTarget) return;
+                  if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    onRowClick(row.original);
+                  }
+                }
+              : undefined
+          }
+          tabIndex={onRowClick ? 0 : undefined}
+        >
+          {cells.map((cell, index) => (
+            <TableCell
+              key={cell.id}
+              className={cn(cellPadding, cell.column.columnDef.meta?.className)}
+            >
+              {flexRender(cell.column.columnDef.cell, cell.getContext())}
+              {onRowClick && index === cells.length - 1 && (
+                <span className="sr-only">
+                  {', '}
+                  {rowActionLabel?.(row.original) ?? t('table.rowOpensDetail')}
+                </span>
+              )}
+            </TableCell>
+          ))}
+        </TableRow>
+      );
+    });
   };
 
   const hideableColumns = table

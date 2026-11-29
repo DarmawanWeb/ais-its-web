@@ -231,7 +231,8 @@ export function AuditLogPage() {
             </Button>
           )}
         </div>
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+        {/* The time range gets the widest column: its trigger shows both dates in full. */}
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(15.5rem,1.5fr)_repeat(4,minmax(0,1fr))]">
           <div className="space-y-1.5">
             <span className="text-xs font-medium text-muted-foreground">
               {t('auditLog.filters.time')}

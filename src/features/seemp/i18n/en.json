@@ -170,7 +170,7 @@
     "amortization": "Amortization",
     "costPerPercent": "Cost per 1% reduction",
     "co2Avoided": "CO₂ avoided/year",
-    "co2Unknown": "Baseline CO₂ unknown",
+    "co2Unknown": "Not stored in older scenarios",
     "costPerTonne": "Cost per t CO₂",
     "fuelAfter": "Fuel after the measures",
     "readOnlyTitle": "Simulation is not available for your role",

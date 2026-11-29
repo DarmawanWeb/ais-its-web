@@ -224,10 +224,13 @@ function bboxOf(geometry) {
   return [Math.min(...lons), Math.min(...lats), Math.max(...lons), Math.max(...lats)];
 }
 
+const etagOf = (zone) => `"${zone.updatedAt}"`;
+// Every zone body carries its version as `etag` (geo README "Versions"), list rows included.
 const summaryOf = (zone) => {
   const { geometry, ...rest } = zone;
   return {
     ...rest,
+    etag: etagOf(zone),
     global: zone.orgId === null,
     geometryType: geometry.type,
     vertexCount: positionsOf(geometry).length,
@@ -235,7 +238,6 @@ const summaryOf = (zone) => {
   };
 };
 const dtoOf = (zone) => ({ ...summaryOf(zone), geometry: zone.geometry });
-const etagOf = (zone) => `"${zone.updatedAt}"`;
 
 function kindsOf(url) {
   return url.searchParams
@@ -260,6 +262,13 @@ function filtered(url, claims, { activeDefault } = {}) {
   const kinds = kindsOf(url);
   const active = url.searchParams.get('active') ?? activeDefault;
   const orgId = url.searchParams.get('orgId');
+  // geo 0.2: true = global zones only, false = organization zones only, both when absent
+  const global = url.searchParams.get('global');
+  if (global === 'true' && orgId) {
+    throw new MockHttpError(400, 'VALIDATION_FAILED', 'Validation failed', {
+      errors: [{ field: 'global', message: 'global=true cannot be combined with orgId' }],
+    });
+  }
   const search = (url.searchParams.get('search') ?? '').toLowerCase();
   const bboxText = url.searchParams.get('bbox');
   const bbox = bboxText ? bboxText.split(',').map(Number) : null;
@@ -275,6 +284,8 @@ function filtered(url, claims, { activeDefault } = {}) {
         (kinds.length === 0 || kinds.includes(zone.kind)) &&
         (active === undefined || active === null || String(zone.active) === active) &&
         (!orgId || zone.orgId === orgId) &&
+        (global !== 'true' || zone.orgId === null) &&
+        (global !== 'false' || zone.orgId !== null) &&
         (!search ||
           zone.name.toLowerCase().includes(search) ||
           zone.code.toLowerCase().includes(search)) &&

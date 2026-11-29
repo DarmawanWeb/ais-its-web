@@ -4,7 +4,7 @@ import type { FleetVesselCiiDto, SegmentDto } from '@/shared/api/generated/emiss
 import { ApiProblem } from '@/shared/api/problem';
 
 import { parseDecimal, toInputNumber } from './decimal';
-import { toFleetRows } from './fleet-rows';
+import { needsPreviousYearPage, toFleetRows } from './fleet-rows';
 import {
   domainBands,
   domainPosition,
@@ -137,6 +137,31 @@ describe('grades and trends', () => {
     expect(rows[0]?.required).toBeCloseTo(10);
     expect(rows[0]?.previous?.rating).toBe(1);
     expect(rows[1]).toMatchObject({ required: null, previous: null });
+  });
+
+  it('uses the 0.2 fields and needs no previous-year page; only legacy items do', () => {
+    const current = {
+      mmsi: 1,
+      vesselId: 'v1',
+      name: 'Vessel 1',
+      grade: 'B',
+      rating: 0.9,
+      attained: 9,
+      source: 'segments',
+      imo: null,
+      typeCode: 'bulk_carrier',
+      required: 10,
+      zPercent: 9,
+      previousYear: { source: 'manual', rating: 1.02, grade: 'C' },
+    } satisfies FleetVesselCiiDto;
+    expect(needsPreviousYearPage([current])).toBe(false);
+    expect(toFleetRows([current], undefined)[0]).toMatchObject({
+      required: 10,
+      previous: { rating: 1.02 },
+    });
+    // emission 0.1 (no `previousYear`, no `required`): the page joins year − 1 itself.
+    const { previousYear: _previous, required: _required, ...legacy } = current;
+    expect(needsPreviousYearPage([legacy as unknown as FleetVesselCiiDto])).toBe(true);
   });
 });
 

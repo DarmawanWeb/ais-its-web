@@ -20,3 +20,12 @@ export {
   type VesselIdentity,
   type VesselLiveRecord,
 } from './vessel-store';
+export {
+  fetchSeedPositions,
+  fetchSeedSafety,
+  SEED_POSITION_LIMIT,
+  SEED_SAFETY_LIMIT,
+  seedSince,
+  type SeedPage,
+  type ViewportSeedResult,
+} from './seed';

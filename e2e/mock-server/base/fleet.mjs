@@ -12,6 +12,26 @@ export const vesselTypeOf = (code) => ({
   icon: null,
 });
 
+/**
+ * Vessel identity embedded by the analytics services (`VesselIdentityDto` of emission,
+ * `VesselRefDto` of safety: the FLEET projection), `null` for a vessel the fleet does not know.
+ */
+export function vesselIdentityOf(mmsi) {
+  const vessel = VESSELS.find(([value]) => value === mmsi);
+  if (!vessel) return null;
+  const [, name, typeCode] = vessel;
+  const type = vesselTypeOf(typeCode);
+  return {
+    vesselId: vesselId(mmsi),
+    mmsi,
+    imo: mmsi === 525005223 ? '9123456' : null,
+    name,
+    flag: String(mmsi).startsWith('525') ? 'ID' : String(mmsi).startsWith('563') ? 'SG' : null,
+    typeCode,
+    typeName: type.name,
+  };
+}
+
 /** `VesselSummaryDto` of a demo vessel. */
 export const vesselSummaryOf = ([mmsi, name, typeCode]) => ({
   view: 'summary',

@@ -8,6 +8,7 @@ import { KeyValueList, type KeyValueItem } from '@/shared/domain-ui/key-value-li
 import { MethodInfo } from '@/shared/domain-ui/method-info';
 import { Section } from '@/shared/domain-ui/section';
 import { MmsiText, UnitValue } from '@/shared/domain-ui/values';
+import { useScrollRegion } from '@/shared/hooks/use-scroll-region';
 import { formatDateTime, formatNumber } from '@/shared/lib/format';
 import { Badge } from '@/shared/ui/badge';
 
@@ -222,10 +223,14 @@ function EnginesSection({ vessel }: { vessel: VesselDetailDto }) {
 function FormulaLine({ label, formula, vs }: { label: string; formula: string; vs: number }) {
   const { t, i18n } = useTranslation('vessels');
   const value = evaluateFuelFormula(formula, vs);
+  const region = useScrollRegion(label, formula);
   return (
     <div className="space-y-1.5">
       <p className="text-xs font-medium text-muted-foreground">{label}</p>
-      <code className="block overflow-x-auto rounded-md border bg-muted/40 px-3 py-2 font-mono text-xs whitespace-pre">
+      <code
+        className="block overflow-x-auto rounded-md border bg-muted/40 px-3 py-2 font-mono text-xs whitespace-pre"
+        {...region}
+      >
         {formula}
       </code>
       <p className="text-xs text-muted-foreground">

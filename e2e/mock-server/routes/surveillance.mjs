@@ -1,6 +1,6 @@
 // Mock endpoints of the surveillance service (feature `surveillance`, spec §13.8):
 // GET /surveillance/events[/:id], PATCH /surveillance/events/:id (review), GET /transhipments,
-// /heatmap, /fishing-violations, /stats, /detectors — and GET /ais/pairs/track (ais-processor) as
+// /heatmap, /fishing-violations[/years|/heatmap], /stats, /detectors — and GET /ais/pairs/track (ais-processor) as
 // a RegExp *fallback* route, so a feature that owns the ais-processor mocks can declare the
 // literal path without a start-up conflict (literal routes rank before RegExps).
 // Shapes follow services/surveillance/openapi.json; tenancy follows the service README:
@@ -57,6 +57,29 @@ function random(seed) {
 
 const iso = (ms) => new Date(ms).toISOString();
 
+/** `messageKey` of each event type (surveillance README "Localizable texts"). */
+const MESSAGE_KEY = {
+  transhipment: 'surveillance.transhipment.suspected',
+  anomaly: 'surveillance.anomaly.navstatus_mismatch',
+  dark: 'surveillance.dark.ais_gap',
+  geofence: 'surveillance.geofence.entered',
+  fishing: 'surveillance.fishing.loitering',
+};
+
+/** Flat `messageParams` of an event: identities and the primitive detector values. */
+function messageParamsOf(mmsi, relatedMmsi, data) {
+  const params = { mmsi, vesselName: nameOf(mmsi) ?? String(mmsi) };
+  if (relatedMmsi !== null) {
+    params.relatedMmsi = relatedMmsi;
+    params.relatedVesselName = nameOf(relatedMmsi) ?? String(relatedMmsi);
+  }
+  for (const [key, value] of Object.entries(data ?? {})) {
+    if (['string', 'number', 'boolean'].includes(typeof value) && key !== 'methodId')
+      params[key] = value;
+  }
+  return params;
+}
+
 function baseEvent(
   n,
   type,
@@ -85,7 +108,11 @@ function baseEvent(
       relatedMmsi === null
         ? `${type}:${mmsi}`
         : `${type}:${Math.min(mmsi, relatedMmsi)}:${Math.max(mmsi, relatedMmsi)}`,
-    data,
+    data: {
+      ...data,
+      messageKey: MESSAGE_KEY[type],
+      messageParams: messageParamsOf(mmsi, relatedMmsi, data),
+    },
     status: 'open',
     openedAt: iso(at + 2 * MINUTE),
     lastSeenAt: iso(at + 2 * MINUTE),
@@ -103,6 +130,20 @@ function distribution(rand) {
   const medium = Math.round((100 - high) * (0.5 + rand() * 0.3));
   return { low: 100 - high - medium, medium, high };
 }
+
+/** `resolution.code` of the English reasons (surveillance README "Resolution codes"). */
+const RESOLUTION_CODES = {
+  escalated: 'escalated',
+  'AIS reports resumed': 'ais_resumed',
+  'navigational status consistent again': 'navstatus_consistent',
+  'left the zone': 'left_zone',
+  'loitering pattern ended': 'loitering_ended',
+  'analysis no longer positive': 'analysis_negative',
+  'pair no longer observed together': 'pair_separated',
+  'zone deleted': 'zone_deleted',
+  'zone no longer alerts on entry': 'zone_no_longer_alerts',
+  legacy_import: 'legacy_import',
+};
 
 /** Builds the demo dataset relative to `now`. */
 function buildData(now = Date.now()) {
@@ -220,7 +261,10 @@ function buildData(now = Date.now()) {
     event.createdAt = event.openedAt;
     if (pair.resolved) {
       event.resolvedAt = iso(end + 85 * MINUTE);
-      event.resolution = { reason: 'pair not observed together', expiredAfterMin: 60 };
+      event.resolution = {
+        reason: 'pair no longer observed together',
+        lastSeenAt: event.lastSeenAt,
+      };
     }
     if (pair.status !== 'open') {
       event.status = pair.status;
@@ -454,6 +498,11 @@ function buildData(now = Date.now()) {
 
   events.sort((a, b) => Date.parse(b.time) - Date.parse(a.time));
   results.sort((a, b) => Date.parse(b.startTimestamp) - Date.parse(a.startTimestamp));
+  // surveillance 0.2 "Resolution codes": every resolution carries the code of its reason.
+  for (const event of events) {
+    if (event.resolution && !event.resolution.code)
+      event.resolution.code = RESOLUTION_CODES[event.resolution.reason] ?? 'unknown';
+  }
   return { events, results };
 }
 
@@ -707,6 +756,72 @@ function syntheticTrack(mmsi, { from, to, meet, windowStart, windowEnd, side }) 
   };
 }
 
+/** Unit of a detector configuration key, by its suffix (surveillance 0.2 `thresholds`). */
+function thresholdUnit(key, value) {
+  if (Array.isArray(value) || typeof value === 'boolean') return null;
+  if (/_KM$/.test(key)) return 'km';
+  if (/_M$/.test(key)) return 'm';
+  if (/_MIN$/.test(key)) return 'min';
+  if (/_S$/.test(key)) return 's';
+  if (/_H$/.test(key)) return 'h';
+  if (/_KN$/.test(key)) return 'kn';
+  if (/DEG_PER_MIN$/.test(key)) return 'deg_per_min';
+  if (/ACCURACY|PERCENT/.test(key)) return 'percent';
+  if (/POSITIONS|STREAK|COUNT/.test(key)) return 'count';
+  return null;
+}
+
+/** `SurveillanceDetectorDto` with `thresholds`: its active configuration with units. */
+function withThresholds(detector) {
+  const entries = detector.enabled && detector.config ? Object.entries(detector.config) : [];
+  return {
+    ...detector,
+    thresholds: entries.map(([key, value]) => ({
+      key,
+      value,
+      unit: thresholdUnit(key, value),
+      description: key
+        .toLowerCase()
+        .replaceAll('_', ' ')
+        .replace(/^\w/, (c) => c.toUpperCase()),
+    })),
+  };
+}
+
+/** `cellKm` of the heatmap endpoints (0.5–500 km, default 10). */
+function parseCellKm(url) {
+  const cellKm = Number(url.searchParams.get('cellKm') ?? 10);
+  if (!(cellKm >= 0.5 && cellKm <= 500)) {
+    throw new MockHttpError(400, 'VALIDATION_FAILED', 'Validation failed', {
+      errors: [{ field: 'cellKm', message: 'must be between 0.5 and 500' }],
+    });
+  }
+  return cellKm;
+}
+
+/** Counts of `points` ({ lat, lon }) per grid cell (ST_SnapToGrid), densest first. */
+function gridCells(points, cellKm) {
+  const cellDeg = cellKm / 111.32;
+  const cells = new Map();
+  for (const { lat: pointLat, lon: pointLon } of points) {
+    const lat = Math.round(pointLat / cellDeg) * cellDeg;
+    const lon = Math.round(pointLon / cellDeg) * cellDeg;
+    const key = `${lat.toFixed(5)}:${lon.toFixed(5)}`;
+    const cell = cells.get(key) ?? {
+      lat: Number(lat.toFixed(5)),
+      lon: Number(lon.toFixed(5)),
+      count: 0,
+    };
+    cell.count += 1;
+    cells.set(key, cell);
+  }
+  return {
+    cells: [...cells.values()].sort((a, b) => b.count - a.count),
+    cellDeg,
+    total: points.length,
+  };
+}
+
 /** @type {import('../lib.mjs').MockRoute[]} */
 export const routes = [
   {
@@ -805,35 +920,16 @@ export const routes = [
       const { from, to } = parseRange(url);
       const bbox = parseBBox(url);
       const type = url.searchParams.get('type');
-      const cellKm = Number(url.searchParams.get('cellKm') ?? 10);
-      if (!(cellKm >= 0.5 && cellKm <= 500)) {
-        throw new MockHttpError(400, 'VALIDATION_FAILED', 'Validation failed', {
-          errors: [{ field: 'cellKm', message: 'must be between 0.5 and 500' }],
-        });
-      }
-      const cellDeg = cellKm / 111.32;
-      const cells = new Map();
-      let total = 0;
-      for (const event of data.events) {
+      const cellKm = parseCellKm(url);
+      const points = data.events.filter((event) => {
         const time = Date.parse(event.time);
         if (!visible(claims, event) || time < from || time > to || (type && event.type !== type))
-          continue;
-        if (event.lat === null || event.lon === null || !inBBox(bbox, event.lat, event.lon))
-          continue;
-        const lat = Math.round(event.lat / cellDeg) * cellDeg;
-        const lon = Math.round(event.lon / cellDeg) * cellDeg;
-        const key = `${lat.toFixed(5)}:${lon.toFixed(5)}`;
-        const cell = cells.get(key) ?? {
-          lat: Number(lat.toFixed(5)),
-          lon: Number(lon.toFixed(5)),
-          count: 0,
-        };
-        cell.count += 1;
-        cells.set(key, cell);
-        total += 1;
-      }
+          return false;
+        return event.lat !== null && event.lon !== null && inBBox(bbox, event.lat, event.lon);
+      });
+      const { cells, cellDeg, total } = gridCells(points, cellKm);
       send(200, {
-        cells: [...cells.values()],
+        cells,
         cellKm,
         cellDeg,
         from: iso(from),
@@ -853,6 +949,41 @@ export const routes = [
         (item) => (!year || item.year === Number(year)) && inBBox(bbox, item.lat, item.lon),
       );
       send(200, pageOf(items, url));
+    },
+  },
+  {
+    method: 'GET',
+    path: '/api/v2/surveillance/fishing-violations/years',
+    permission: 'surveillance:read',
+    handler: ({ send }) => {
+      const counts = new Map();
+      for (const item of violations) counts.set(item.year, (counts.get(item.year) ?? 0) + 1);
+      send(200, {
+        years: [...counts.entries()]
+          .sort(([a], [b]) => a - b)
+          .map(([year, count]) => ({ year, count })),
+        total: violations.length,
+      });
+    },
+  },
+  {
+    method: 'GET',
+    path: '/api/v2/surveillance/fishing-violations/heatmap',
+    permission: 'surveillance:read',
+    handler: ({ url, send }) => {
+      const yearParam = url.searchParams.get('year');
+      const year = yearParam ? Number(yearParam) : null;
+      if (year !== null && !Number.isInteger(year)) {
+        throw new MockHttpError(400, 'VALIDATION_FAILED', 'Validation failed', {
+          errors: [{ field: 'year', message: 'year must be an integer number' }],
+        });
+      }
+      const bbox = parseBBox(url);
+      const cellKm = parseCellKm(url);
+      const points = violations.filter(
+        (item) => (year === null || item.year === year) && inBBox(bbox, item.lat, item.lon),
+      );
+      send(200, { ...gridCells(points, cellKm), cellKm, year });
     },
   },
   {
@@ -934,7 +1065,7 @@ export const routes = [
     method: 'GET',
     path: '/api/v2/surveillance/detectors',
     permission: 'surveillance:read',
-    handler: ({ send }) => send(200, DETECTORS),
+    handler: ({ send }) => send(200, DETECTORS.map(withThresholds)),
   },
   {
     // ais-processor; RegExp = fallback (a literal route of another module wins).

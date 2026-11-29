@@ -16,7 +16,7 @@ export function PasswordInput({ className, ...props }: ComponentProps<'input'>) 
         onClick={() => setVisible((value) => !value)}
         aria-label={visible ? t('login.hidePassword') : t('login.showPassword')}
         aria-pressed={visible}
-        className="absolute inset-y-0 right-0 flex w-10 cursor-pointer items-center justify-center rounded-r-md text-muted-foreground hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+        className="absolute inset-y-0 right-0 flex w-10 cursor-pointer items-center justify-center rounded-r-md text-muted-foreground hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none"
       >
         {visible ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
       </button>

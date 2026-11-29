@@ -1,45 +1,61 @@
 import type { PickingInfo } from '@deck.gl/core';
 import { PathStyleExtension } from '@deck.gl/extensions';
 import { LineLayer, PathLayer, ScatterplotLayer, TextLayer } from '@deck.gl/layers';
+import { keepPreviousData } from '@tanstack/react-query';
 import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useEncountersControllerList } from '@/shared/api/generated/safety/encounters/encounters';
 import { usePermission } from '@/shared/auth/hooks';
-import { useDeckLayers, type MapTooltip } from '@/shared/map';
+import { useDeckLayers, useMapViewport, type MapTooltip } from '@/shared/map';
 import type { Rgba } from '@/shared/theme/tokens';
 
 import { useLiveMapStore } from '../hooks/use-live-map-store';
+import { useReportFailure } from '../hooks/use-map-data';
 import { useNow } from '@/shared/hooks/use-now';
 import { encounterOverlays, riskRgba, type EncounterOverlay } from '../lib/encounters';
+import { snappedBbox } from '../lib/surveillance';
 import { MAP_FONT } from '@/shared/map/constants';
 
-/** Encounters with a sample in the last minutes count as active on the live map. */
-const ACTIVE_WINDOW_MS = 10 * 60_000;
+/** Samples of the drawn encounters: only the latest one is used (a short history is enough). */
+const HISTORY_WINDOW_MS = 10 * 60_000;
 
 /**
  * Active collision encounters (safety API, spec §13.7) inside <MapView>: the pair line between
  * the vessels, their predicted courses to the closest point of approach (dashed) and the CPA
- * point with its CPA/TCPA label. Refreshed every 30 s.
+ * point with its CPA/TCPA label. "Active" is the service's (`active=true`: the newest encounter
+ * of the pair, latest band above none, within 180 s of the detector's event clock), never the
+ * browser clock; of those, the ones whose latest band is medium or high are drawn. Refreshed
+ * every 30 s.
  */
 export function EncountersLayer() {
   const { t, i18n } = useTranslation('map');
   const canRead = usePermission('safety:read');
   const visible = useLiveMapStore((state) => state.layers.has('encounters'));
+  const viewport = useMapViewport({ debounceMs: 400 });
+  const bbox = useMemo(
+    () => snappedBbox(viewport.bbox, viewport.zoom),
+    [viewport.bbox, viewport.zoom],
+  );
   const now = useNow(60_000);
   const query = useEncountersControllerList(
-    { risk: 'medium,high', from: new Date(now - ACTIVE_WINDOW_MS).toISOString(), limit: 200 },
-    { query: { enabled: canRead && visible, refetchInterval: 30_000, staleTime: 15_000 } },
+    {
+      active: true,
+      bbox,
+      from: new Date(now - HISTORY_WINDOW_MS).toISOString(),
+      limit: 200,
+    },
+    {
+      query: {
+        enabled: canRead && visible,
+        refetchInterval: 30_000,
+        staleTime: 15_000,
+        placeholderData: keepPreviousData,
+      },
+    },
   );
-  const overlays = useMemo(
-    () =>
-      encounterOverlays(
-        (query.data?.data ?? []).filter(
-          (e) => now - Date.parse(e.lastSampleAt) <= ACTIVE_WINDOW_MS,
-        ),
-      ),
-    [query.data, now],
-  );
+  useReportFailure('encounters', canRead && visible && query.isError, query.refetch);
+  const overlays = useMemo(() => encounterOverlays(query.data?.data ?? []), [query.data]);
   const format = useMemo(
     () =>
       new Intl.NumberFormat(i18n.language === 'en' ? 'en-GB' : 'id-ID', {

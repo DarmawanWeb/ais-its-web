@@ -68,7 +68,8 @@
       "description": "The server has not revoked your session yet. It will not be restored in this browser; we keep retrying.",
       "retry": "Retry",
       "done": "The previous session was revoked on the server."
-    }
+    },
+    "sidebar": "Application sidebar"
   },
   "command": {
     "placeholder": "Type a command, page, vessel name or MMSI…",
@@ -117,7 +118,7 @@
     "loading": "Loading…",
     "saving": "Saving…",
     "noData": "No data",
-    "comingSoon": "Coming soon"
+    "unavailable": "Data not available yet"
   },
   "errors": {
     "generic": "Something went wrong",
@@ -156,7 +157,9 @@
     "sortDescending": "Sort descending",
     "noResults": "No matching rows.",
     "loadMore": "Load more",
-    "selected": "{{count}} selected"
+    "selected": "{{count}} selected",
+    "scrollRegion": "Table, scroll sideways to see every column",
+    "rowOpensDetail": "press Enter to open the details"
   },
   "dateRange": {
     "placeholder": "Pick a date range",
@@ -189,6 +192,14 @@
       "deg": "°",
       "gkwh": "g/kWh"
     },
+    "duration": {
+      "days_one": "{{count}} d",
+      "days_other": "{{count}} d",
+      "hours_one": "{{count}} h",
+      "hours_other": "{{count}} h",
+      "minutes_one": "{{count}} min",
+      "minutes_other": "{{count}} min"
+    },
     "ciiGradeNone": "No CII rating yet"
   },
   "method": {
@@ -207,7 +218,8 @@
     "status": "Status",
     "formulaScrollable": "Formula (scroll sideways to see all of it)",
     "more_one": "+{{count}} more method",
-    "more_other": "+{{count}} more methods"
+    "more_other": "+{{count}} more methods",
+    "triggerUnnamed": "Calculation method source"
   },
   "map": {
     "basemap": "Basemap",
@@ -232,7 +244,15 @@
       "normal": "Normal"
     },
     "noWebgl": "The map needs WebGL",
-    "noWebglDescription": "This browser or device does not support WebGL, so the map cannot be displayed."
+    "noWebglDescription": "This browser or device does not support WebGL, so the map cannot be displayed.",
+    "controls": {
+      "title": "Map",
+      "resetBearing": "Drag to rotate the map, click to reset north",
+      "toggleAttribution": "Show or hide attribution",
+      "cooperativeWindows": "Hold Ctrl while scrolling to zoom the map",
+      "cooperativeMac": "Hold ⌘ while scrolling to zoom the map",
+      "cooperativeMobile": "Use two fingers to move the map"
+    }
   },
   "attribution": {
     "weather": "Weather data by Open-Meteo.com",

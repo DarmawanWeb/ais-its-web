@@ -9,7 +9,6 @@ import { MethodInfo } from '@/shared/domain-ui/method-info';
 import { MmsiText, UnitValue } from '@/shared/domain-ui/values';
 import { formatDateTime, formatNumber } from '@/shared/lib/format';
 import { rgbaToCss } from '@/shared/theme/tokens';
-import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/shared/ui/sheet';
 import { Skeleton } from '@/shared/ui/skeleton';
@@ -19,10 +18,11 @@ import {
   closestSample,
   encounterChartData,
   encounterDurationMin,
-  isEncounterActive,
+  type EncounterState,
 } from '../lib/encounters';
 import type { CollisionThresholds } from '../lib/thresholds';
 import { EncounterChart } from './encounter-chart';
+import { EncounterStateBadge } from './encounter-state-badge';
 import { RiskBandLegend } from './risk-band-legend';
 
 const EncounterMap = lazy(() =>
@@ -56,6 +56,7 @@ function Kpi({
 /** Detail of a collision encounter: KPIs, CPA/TCPA history, both tracks, risk bands. */
 export function EncounterDetailSheet({
   encounter,
+  state,
   loading,
   names,
   thresholds,
@@ -63,6 +64,8 @@ export function EncounterDetailSheet({
   open,
 }: {
   encounter: EncounterDto | null;
+  /** Aktif/Selesai from the safety service (see `encounterStateOf`). */
+  state: EncounterState;
   loading: boolean;
   names: ReadonlyMap<number, string>;
   thresholds: CollisionThresholds;
@@ -83,7 +86,6 @@ export function EncounterDetailSheet({
       <SheetContent
         side="right"
         className="w-full gap-0 overflow-y-auto p-0 sm:max-w-2xl"
-        closeLabel={t('common:actions.close')}
         data-testid="encounter-detail"
       >
         <SheetHeader className="gap-2 border-b px-4 py-5 sm:px-6">
@@ -91,14 +93,7 @@ export function EncounterDetailSheet({
             <>
               <div className="flex flex-wrap items-center gap-2 pr-8">
                 <CollisionRiskBadge risk={peak} />
-                {isEncounterActive(encounter) ? (
-                  <Badge variant="danger" className="gap-1">
-                    <span className="size-1.5 animate-pulse rounded-full bg-danger" aria-hidden />
-                    {t('collision.table.active')}
-                  </Badge>
-                ) : (
-                  <Badge variant="muted">{t('collision.table.ended')}</Badge>
-                )}
+                <EncounterStateBadge state={state} />
               </div>
               <SheetTitle className="text-lg leading-snug">
                 {t('collision.detail.title', {
@@ -212,7 +207,7 @@ export function EncounterDetailSheet({
                 </summary>
                 {/* Focusable so keyboard users can scroll the samples. */}
                 <div
-                  className="max-h-64 overflow-auto border-t focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+                  className="max-h-64 overflow-auto border-t focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none"
                   // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- scrollable region (axe scrollable-region-focusable)
                   tabIndex={0}
                   role="region"

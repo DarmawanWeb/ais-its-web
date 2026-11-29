@@ -11,8 +11,11 @@
     "activeCount": "{{active}} of {{total}} active",
     "search": "Search vessel or MMSI",
     "noMatch": "No matching vessels",
+    "none": "No vessels",
     "empty": "No vessels in the fleet yet",
     "emptyHint": "Telemetry is available for your organization's vessels. Add a vessel first.",
+    "emptyOrg": "The active organization has no vessels",
+    "emptyOrgHint": "Telemetry is shown per organization. Switch to the organization that owns the vessels with the organization picker in the top bar to see their readings.",
     "noReading": "no readings yet",
     "devices_one": "{{count}} registered device",
     "devices_other": "{{count}} registered devices",
@@ -21,6 +24,7 @@
     "choose": "Choose a vessel",
     "loading": "Loading vessels…",
     "openFleet": "Open the vessel list",
+    "openRegistry": "See all vessels",
     "detail": "Vessel details"
   },
   "status": {
@@ -41,7 +45,7 @@
     "legend": "Chart legend",
     "empty": "No readings in this range",
     "emptyHint": "Choose another range, check the vessel's devices or enter a manual reading.",
-    "truncated": "The chart and table show the first {{count}} points; narrow the range or choose a coarser resolution. The CSV export holds every point."
+    "truncated": "The chart and table show the newest {{count}} points, since {{from}}; narrow the range or choose a coarser resolution to see the earlier part. The CSV export holds every point."
   },
   "buckets": {
     "label": "Resolution",

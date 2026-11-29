@@ -58,9 +58,17 @@ function useInvalidateRules() {
   return () => queryClient.invalidateQueries({ queryKey: getAlertRulesControllerListQueryKey() });
 }
 
+/**
+ * Responses that may carry a webhook channel's `signingSecret` (create, a PATCH adding a target,
+ * rotation) are dropped from the QueryClient's mutation cache as soon as no component observes
+ * them, instead of after the default 5 minutes. The secret lives only in the dialog's state.
+ */
+const SECRET_MUTATION = { gcTime: 0 } as const;
+
 export function useCreateRule() {
   const invalidate = useInvalidateRules();
   return useMutation({
+    ...SECRET_MUTATION,
     mutationFn: (body: CreateAlertRuleDto) => alertRulesControllerCreate(body),
     onSuccess: () => invalidate(),
   });
@@ -69,6 +77,7 @@ export function useCreateRule() {
 export function useUpdateRule() {
   const invalidate = useInvalidateRules();
   return useMutation({
+    ...SECRET_MUTATION,
     mutationFn: ({ id, body }: { id: string; body: UpdateAlertRuleDto }) =>
       alertRulesControllerUpdate(id, body),
     onSuccess: () => invalidate(),
@@ -77,11 +86,13 @@ export function useUpdateRule() {
 
 /**
  * POST /alert-rules/:id/channels/:index/rotate-secret: a new signing key for a webhook channel.
- * The response is the rule; only this response carries the new `signingSecret`.
+ * The response is the rule; only this response carries the new `signingSecret`, so the caller
+ * resets the mutation once it has handed the secret to the dialog.
  */
 export function useRotateSecret() {
   const invalidate = useInvalidateRules();
   return useMutation({
+    ...SECRET_MUTATION,
     mutationFn: ({ id, index }: { id: string; index: number }) =>
       alertRulesControllerRotateSecret(id, index),
     onSuccess: () => invalidate(),

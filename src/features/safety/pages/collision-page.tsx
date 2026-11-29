@@ -1,7 +1,7 @@
 import { keepPreviousData } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
 import { FilterX, Radar, RefreshCw, ShieldCheck, Ship, TriangleAlert } from 'lucide-react';
-import { useEffect, useEffectEvent, useMemo, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
 
@@ -16,10 +16,9 @@ import { EmptyState } from '@/shared/domain-ui/feedback';
 import { MethodInfo } from '@/shared/domain-ui/method-info';
 import { PageHeader } from '@/shared/domain-ui/page-header';
 import { StatCard } from '@/shared/domain-ui/stat-card';
-import { MmsiText, UnitValue } from '@/shared/domain-ui/values';
+import { DurationText, MmsiText, UnitValue } from '@/shared/domain-ui/values';
 import { useDebouncedValue } from '@/shared/hooks/use-debounced-value';
 import { formatDateTime, formatNumber, formatRelativeTime } from '@/shared/lib/format';
-import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
@@ -27,14 +26,18 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { ToggleGroup, ToggleGroupItem } from '@/shared/ui/toggle-group';
 
 import { EncounterDetailSheet } from '../components/encounter-detail-sheet';
+import { EncounterStateBadge } from '../components/encounter-state-badge';
 import { RiskBandLegend } from '../components/risk-band-legend';
 import { useVesselNames } from '../hooks/use-vessel-names';
 import {
+  activeEncountersOf,
   closestSample,
   ENCOUNTER_RANGES,
+  ENCOUNTER_STATES,
   encounterDurationMin,
   type EncounterRange,
-  isEncounterActive,
+  encounterStateOf,
+  type EncounterStateFilter,
   rangeStart,
 } from '../lib/encounters';
 import { localizeProblem } from '@/shared/api/problem-copy';
@@ -50,6 +53,12 @@ function parseRisks(value: string | null): Risk[] {
     .split(',')
     .filter((r): r is Risk => (RISKS as readonly string[]).includes(r));
   return risks.length ? risks : [...RISKS];
+}
+
+function parseState(value: string | null): EncounterStateFilter | null {
+  return (ENCOUNTER_STATES as readonly string[]).includes(value ?? '')
+    ? (value as EncounterStateFilter)
+    : null;
 }
 
 function parseRange(value: string | null): EncounterRange {
@@ -96,6 +105,7 @@ export function CollisionPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const risks = parseRisks(searchParams.get('risk'));
   const range = parseRange(searchParams.get('range'));
+  const stateFilter = parseState(searchParams.get('state'));
   const mmsi = /^\d{9}$/.test(searchParams.get('mmsi') ?? '')
     ? (searchParams.get('mmsi') as string)
     : '';
@@ -105,7 +115,7 @@ export function CollisionPage() {
   // `from` is fixed when the range changes (the cursor keeps the window of the first page).
   const [timeWindow, setTimeWindow] = useState(() => ({ range, from: rangeStart(range) }));
   if (timeWindow.range !== range) setTimeWindow({ range, from: rangeStart(range) });
-  const filterKey = `${risks.join(',')}|${timeWindow.from}|${mmsi}`;
+  const filterKey = `${risks.join(',')}|${timeWindow.from}|${mmsi}|${stateFilter ?? ''}`;
   useEffect(() => reset(), [filterKey, reset]);
 
   const update = (patch: Record<string, string | null>) =>
@@ -126,11 +136,32 @@ export function CollisionPage() {
     limit: PAGE_SIZE,
     ...(risks.length < RISKS.length ? { risk: risks.join(',') } : {}),
     ...(mmsi ? { mmsi: Number(mmsi) } : {}),
+    ...(stateFilter ? { active: stateFilter === 'active' } : {}),
     ...(cursor.cursor ? { cursor: cursor.cursor } : {}),
   };
   const list = useEncountersControllerList(params, {
     query: { placeholderData: keepPreviousData },
   });
+  // Aktif/Selesai is the service's definition (`active=true`), refreshed with the live counts.
+  const activeList = useEncountersControllerList(
+    { active: true, from: timeWindow.from, limit: 500, ...(mmsi ? { mmsi: Number(mmsi) } : {}) },
+    {
+      query: {
+        refetchInterval: 30_000,
+        staleTime: 15_000,
+        placeholderData: keepPreviousData,
+      },
+    },
+  );
+  const active = useMemo(
+    () => (activeList.data ? activeEncountersOf(activeList.data) : null),
+    [activeList.data],
+  );
+  const activeFailed = activeList.isError;
+  const stateOf = useCallback(
+    (encounterId: string) => encounterStateOf(encounterId, stateFilter, active, activeFailed),
+    [stateFilter, active, activeFailed],
+  );
   const detectors = useDetectorsControllerList({ query: { staleTime: 10 * 60_000 } });
   const thresholds = collisionThresholdsOf(detectors.data);
   // Vessels in a medium/high band now: the live pair counts and the first source of names.
@@ -256,27 +287,19 @@ export function CollisionPage() {
       {
         id: 'duration',
         header: t('collision.table.duration'),
-        cell: ({ row }) => <UnitValue value={encounterDurationMin(row.original)} unit="minutes" />,
+        cell: ({ row }) => <DurationText minutes={encounterDurationMin(row.original)} />,
         meta: { className: 'hidden text-right lg:table-cell' },
       },
       {
         id: 'state',
         header: t('collision.table.state'),
-        cell: ({ row }) =>
-          isEncounterActive(row.original) ? (
-            <Badge variant="danger" className="gap-1">
-              <span className="size-1.5 animate-pulse rounded-full bg-danger" aria-hidden />
-              {t('collision.table.active')}
-            </Badge>
-          ) : (
-            <Badge variant="muted">{t('collision.table.ended')}</Badge>
-          ),
+        cell: ({ row }) => <EncounterStateBadge state={stateOf(row.original.encounterId)} />,
       },
     ],
-    [t, i18n.language, names],
+    [t, i18n.language, names, stateOf],
   );
 
-  const filtered = risks.length < RISKS.length || !!mmsi || range !== '24h';
+  const filtered = risks.length < RISKS.length || !!mmsi || range !== '24h' || !!stateFilter;
 
   return (
     <div className="flex flex-col gap-6">
@@ -304,29 +327,39 @@ export function CollisionPage() {
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <StatCard
           label={t('collision.stats.high')}
-          value={formatNumber(livePairs.high, i18n.language)}
+          value={atRisk.isError ? '—' : formatNumber(livePairs.high, i18n.language)}
           icon={TriangleAlert}
           tone="danger"
           loading={atRisk.isPending}
           methodId="collision.cpa_tcpa"
-          description={t('collision.stats.liveHint')}
+          description={
+            atRisk.isError ? t('collision.stats.unavailable') : t('collision.stats.liveHint')
+          }
         />
         <StatCard
           label={t('collision.stats.medium')}
-          value={formatNumber(livePairs.medium, i18n.language)}
+          value={atRisk.isError ? '—' : formatNumber(livePairs.medium, i18n.language)}
           icon={Radar}
           tone="warning"
           loading={atRisk.isPending}
           methodId="collision.cpa_tcpa"
-          description={t('collision.stats.liveHint')}
+          description={
+            atRisk.isError ? t('collision.stats.unavailable') : t('collision.stats.liveHint')
+          }
         />
         <StatCard
           label={t('collision.stats.encounters')}
-          value={`${formatNumber(list.data?.data.length ?? 0, i18n.language)}${list.data?.page.nextCursor ? '+' : ''}`}
+          value={
+            list.isError
+              ? '—'
+              : `${formatNumber(list.data?.data.length ?? 0, i18n.language)}${list.data?.page.nextCursor ? '+' : ''}`
+          }
           icon={Ship}
           tone="primary"
           loading={list.isPending}
-          description={t(`collision.ranges.${range}`)}
+          description={
+            list.isError ? t('collision.stats.unavailable') : t(`collision.ranges.${range}`)
+          }
         />
       </div>
 
@@ -388,6 +421,27 @@ export function CollisionPage() {
               ))}
             </SelectContent>
           </Select>
+          <Select
+            value={stateFilter ?? 'all'}
+            onValueChange={(value) => update({ state: value === 'all' ? null : value })}
+          >
+            <SelectTrigger
+              size="sm"
+              aria-label={t('collision.filters.state')}
+              className="w-full sm:w-36"
+              data-testid="collision-state"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">{t('collision.filters.states.all')}</SelectItem>
+              {ENCOUNTER_STATES.map((key) => (
+                <SelectItem key={key} value={key}>
+                  {t(`collision.filters.states.${key}`)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
           <MmsiInput
             value={mmsi}
             onCommit={(value) => update({ mmsi: /^\d{9}$/.test(value) ? value : null })}
@@ -397,7 +451,7 @@ export function CollisionPage() {
               variant="ghost"
               size="sm"
               className="ml-auto"
-              onClick={() => update({ risk: null, range: null, mmsi: null })}
+              onClick={() => update({ risk: null, range: null, mmsi: null, state: null })}
             >
               <FilterX /> {t('collision.filters.reset')}
             </Button>
@@ -430,6 +484,17 @@ export function CollisionPage() {
         open={!!selectedId}
         onOpenChange={(open) => !open && update({ encounter: null })}
         encounter={selected}
+        state={
+          selected
+            ? // An encounter opened from a link may lie outside the state-filtered page.
+              encounterStateOf(
+                selected.encounterId,
+                inPage ? stateFilter : null,
+                active,
+                activeFailed,
+              )
+            : 'loading'
+        }
         loading={!selected && (list.isPending || single.isFetching)}
         names={names}
         thresholds={thresholds}

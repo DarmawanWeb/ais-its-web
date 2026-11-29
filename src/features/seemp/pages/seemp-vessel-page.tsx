@@ -24,7 +24,7 @@ import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
 import { Skeleton } from '@/shared/ui/skeleton';
 
-import { useBaselineCo2, useMeasures, useRecommendations, useVesselIdentity } from '../api/queries';
+import { useMeasures, useRecommendations, useVesselIdentity } from '../api/queries';
 import { GradeChip, MethodChips, SeempProblemState, YearPicker } from '../components/bits';
 import { RecommendationsList } from '../components/recommendations';
 import { ScenariosTable } from '../components/scenarios';
@@ -60,7 +60,6 @@ export function SeempVesselPage() {
     ...(targetYear ? { targetYear } : {}),
   });
   const data = recommendations.data;
-  const baselineCo2 = useBaselineCo2(mmsi, data?.baselineYear);
 
   const setYearParam = (key: string, value: number | null) => {
     const next = new URLSearchParams(params);
@@ -292,7 +291,6 @@ export function SeempVesselPage() {
                     onSelectedChange={setSelected}
                     year={year}
                     targetYear={targetYear}
-                    baselineCo2={baselineCo2}
                   />
                 )}
               </Section>

@@ -24,7 +24,7 @@ import { Spinner } from '@/shared/ui/spinner';
 import { useInvalidateScenarios } from '../api/queries';
 import { useMeasureText } from '../hooks/use-measure-text';
 import { useSeempFormat } from '../hooks/use-seemp-format';
-import { co2Avoided, costPerPercent, costPerTonne } from '../lib/economics';
+import { co2Figures, costPerPercent } from '../lib/economics';
 import { isGrade } from '../lib/grade-style';
 import { groupByCategory, incompatibleCodes, inLegacyOrder } from '../lib/measures';
 import { seempProblemKey } from '../lib/problems';
@@ -61,19 +61,17 @@ function Figure({
 /** Before → after CII, reduction, costs and cost–benefit of a simulation or saved scenario. */
 export function SimulationResult({
   result,
-  baselineCo2,
 }: {
   /** A fresh simulation, or a saved scenario's snapshot (0.2 fields optional in older ones). */
   result: SeempSimulationDto | SeempScenarioResultDto;
-  baselineCo2: number | null;
 }) {
   const { t } = useTranslation('seemp');
   const format = useSeempFormat();
   const before = isGrade(result.before.grade) ? result.before.grade : null;
   const after = isGrade(result.after.grade) ? result.after.grade : null;
   const perPercent = costPerPercent(result.costUsdPerYear, result.reductionPercent);
-  const avoided = co2Avoided(baselineCo2, result.reductionPercent);
-  const perTonne = costPerTonne(result.costUsdPerYear, avoided);
+  // The service's own figures (emission 0.2); derived only for older saved scenarios.
+  const { avoided, perTonne } = co2Figures(result);
   const range = result.costRangeUsdPerYear;
 
   return (
@@ -162,7 +160,6 @@ export function SimulationPanel({
   onSelectedChange,
   year,
   targetYear,
-  baselineCo2,
 }: {
   mmsi: number;
   measures: readonly SeempMeasureDto[];
@@ -170,7 +167,6 @@ export function SimulationPanel({
   onSelectedChange: (codes: string[]) => void;
   year: number | null;
   targetYear: number | null;
-  baselineCo2: number | null;
 }) {
   const { t } = useTranslation('seemp');
   const measureText = useMeasureText();
@@ -290,7 +286,7 @@ export function SimulationPanel({
             </h3>
             {stale && <span className="text-xs text-warning">{t('simulation.stale')}</span>}
           </div>
-          <SimulationResult result={result} baselineCo2={baselineCo2} />
+          <SimulationResult result={result} />
           <form
             className="flex flex-col gap-2 rounded-xl border border-dashed p-3 sm:flex-row sm:items-end"
             onSubmit={(event) => {

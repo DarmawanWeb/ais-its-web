@@ -270,9 +270,18 @@ export function useApiKeys(params: {
   );
 }
 
+/**
+ * Mutations whose response carries a one-time secret (an API key) are not kept in the
+ * QueryClient's mutation cache once no component observes them (default: 5 minutes); the
+ * dialogs also reset them when the secret step closes.
+ */
+const SECRET_MUTATION = { gcTime: 0 } as const;
+
+/** New API key (`POST /api-keys`); the response holds the full key once. */
 export function useCreateApiKey() {
   const queryClient = useQueryClient();
   return useMutation({
+    ...SECRET_MUTATION,
     mutationFn: (body: CreateApiKeyDto) => apiKeysControllerCreate(body),
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: getApiKeysControllerListQueryKey() }),
@@ -283,6 +292,7 @@ export function useCreateApiKey() {
 export function useRotateApiKey() {
   const queryClient = useQueryClient();
   return useMutation({
+    ...SECRET_MUTATION,
     mutationFn: ({ id, gracePeriodMin }: { id: string; gracePeriodMin: number }) =>
       apiKeysControllerRotate(id, { gracePeriodMin }),
     onSuccess: () =>

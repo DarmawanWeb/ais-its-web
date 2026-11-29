@@ -7,6 +7,10 @@ import { downloadCsv } from '@/shared/lib/csv';
 import { renderApp } from '@/test/render';
 import { server } from '@/test/msw/server';
 
+import type {
+  FishingViolationHeatmapDto,
+  FishingViolationYearsDto,
+} from '@/shared/api/generated/surveillance/model';
 import type { SurveillanceEvent, TranshipmentResult } from '../lib/dto';
 import {
   cursorPage,
@@ -86,6 +90,28 @@ function useApi({ events = [], results = [], stats = makeStats() }: Api = {}) {
     }),
     http.get('*/api/v2/surveillance/detectors', () => HttpResponse.json(DETECTORS)),
     http.get('*/api/v2/surveillance/heatmap', () => HttpResponse.json(HEATMAP)),
+    http.get('*/api/v2/surveillance/fishing-violations/years', () =>
+      HttpResponse.json({
+        years: [
+          { year: 2016, count: 163 },
+          { year: 2017, count: 41 },
+        ],
+        total: 204,
+      } satisfies FishingViolationYearsDto),
+    ),
+    http.get('*/api/v2/surveillance/fishing-violations/heatmap', ({ request }) => {
+      const year = new URL(request.url).searchParams.get('year');
+      return HttpResponse.json({
+        cells: [
+          { lat: 4.2, lon: 108.1, count: year ? 30 : 150 },
+          { lat: 3.9, lon: 107.8, count: year ? 11 : 54 },
+        ],
+        cellKm: 10,
+        cellDeg: 0.0898,
+        year: year ? Number(year) : null,
+        total: year ? 41 : 204,
+      } satisfies FishingViolationHeatmapDto);
+    }),
     http.get('*/api/v2/surveillance/fishing-violations', ({ request }) => {
       const year = new URL(request.url).searchParams.get('year');
       const items = [
@@ -165,7 +191,12 @@ describe('surveillance overview', () => {
     expect(fileName).toMatch(/^surveillance-trend-7d-\d{4}-\d{2}-\d{2}\.csv$/);
     expect(rows?.length).toBeGreaterThan(0);
     expect(Object.keys(rows?.[0] ?? {})).toEqual(
-      expect.arrayContaining(['periode_mulai', 'Transhipment ilegal', 'jumlah']),
+      expect.arrayContaining([
+        'periode_mulai',
+        'Transhipment',
+        'Penangkapan Ikan Ilegal',
+        'jumlah',
+      ]),
     );
   });
 
@@ -442,6 +473,12 @@ describe('illegal fishing', () => {
       name: 'Pelanggaran penangkapan ikan historis',
     });
     expect(await within(history).findByText('KM Hai Long 9')).toBeInTheDocument();
+    // Every record of the dataset on the heat layer (service-side grid), years from /years.
+    expect(await screen.findByText('204 lokasi penangkapan pada peta panas.')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('combobox', { name: 'Tahun' }));
+    expect(await screen.findByRole('option', { name: '2017' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('option', { name: '2017' }));
+    expect(await screen.findByText('41 lokasi penangkapan pada peta panas.')).toBeInTheDocument();
   });
 
   it('explains the loitering rule when nothing was detected', async () => {

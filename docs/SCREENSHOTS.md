@@ -49,13 +49,21 @@ map tiles need internet access, so maps show the plain fallback background here.
 | ------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------- |
 | ![Alert detail: method, mini map, timeline, deliveries dark](screenshots/alerts-detail-dark.png) | ![Alert detail: method, mini map, timeline, deliveries light](screenshots/alerts-detail-light.png) |
 
-### Top bar bell: open alerts by severity
+### Alert resolved by its detector: resolver, end of the condition, reason
+
+`/alerts?alert=<id>` (an alert resolved through `alert.resolved.v1`)
+
+| Dark                                                                         | Light                                                                          |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| ![Alert resolved by its detector dark](screenshots/alerts-resolved-dark.png) | ![Alert resolved by its detector light](screenshots/alerts-resolved-light.png) |
+
+### Top bar bell: unread alerts, latest alerts and open alerts by severity
 
 `top bar (every page)`
 
-| Dark                                                                            | Light                                                                             |
-| ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| ![Top bar bell: open alerts by severity dark](screenshots/alerts-bell-dark.png) | ![Top bar bell: open alerts by severity light](screenshots/alerts-bell-light.png) |
+| Dark                                                   | Light                                                    |
+| ------------------------------------------------------ | -------------------------------------------------------- |
+| ![Top bar bell dark](screenshots/alerts-bell-dark.png) | ![Top bar bell light](screenshots/alerts-bell-light.png) |
 
 ## Safety (Keselamatan)
 
@@ -116,6 +124,14 @@ map tiles need internet access, so maps show the plain fallback background here.
 | Dark                                                                                                 | Light                                                                                                  |
 | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
 | ![Illegal fishing: loitering detections and heatmap dark](screenshots/surveillance-fishing-dark.png) | ![Illegal fishing: loitering detections and heatmap light](screenshots/surveillance-fishing-light.png) |
+
+### Illegal fishing: historical violations on the service's heatmap
+
+`/surveillance/fishing?tab=history`
+
+| Dark                                                                                     | Light                                                                                      |
+| ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| ![Historical fishing violations dark](screenshots/surveillance-fishing-history-dark.png) | ![Historical fishing violations light](screenshots/surveillance-fishing-history-light.png) |
 
 ### Dark vessels: AIS gaps near harbours
 

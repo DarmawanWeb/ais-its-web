@@ -10,7 +10,7 @@ import { DataTable, usePageState } from '@/shared/domain-ui/data-table';
 import { EmptyState } from '@/shared/domain-ui/feedback';
 import { MethodInfo } from '@/shared/domain-ui/method-info';
 import { PageHeader } from '@/shared/domain-ui/page-header';
-import { CoordinateText, UnitValue } from '@/shared/domain-ui/values';
+import { CoordinateText, DurationText, UnitValue } from '@/shared/domain-ui/values';
 import { formatNumber } from '@/shared/lib/format';
 import { Label } from '@/shared/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select';
@@ -20,20 +20,21 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/ui/tabs';
 import {
   exportEvents,
   exportFishingViolations,
-  useAllFishingViolations,
+  useFishingViolationHeatmap,
   useFishingViolations,
+  useFishingViolationYears,
   useSurveillanceEvents,
   useSurveillanceHeatmap,
   useZoneOverlay,
 } from '../api/queries';
-import { ColumnHeading, DurationText } from '../components/bits';
+import { ColumnHeading } from '../components/bits';
 import { DetectorEmptyState, DetectorRuleCard } from '../components/detector-rule';
 import { EventDetailSheet } from '../components/event-detail-sheet';
 import { EventsTable } from '../components/events-table';
 import { ExportCsvButton } from '../components/export-button';
 import { FiltersBar } from '../components/filters-bar';
 import { HeatRampLegend } from '../components/maps/heat-legend';
-import { HeatLayer, PointHeatLayer, ZoneContextLayer } from '../components/maps/layers';
+import { HeatLayer, ZoneContextLayer } from '../components/maps/layers';
 import { MapPreview } from '../components/maps/map-preview';
 import { SurveillanceNav } from '../components/surveillance-nav';
 import { useEventFilters } from '../hooks/use-event-filters';
@@ -83,12 +84,11 @@ export function FishingPage() {
     pageSize: pages.pageSize,
     ...(year ? { year } : {}),
   });
-  const allViolations = useAllFishingViolations(year);
-  const everyYear = useAllFishingViolations(undefined);
+  const violationHeat = useFishingViolationHeatmap({ cellKm: 10, ...(year ? { year } : {}) });
+  const yearList = useFishingViolationYears();
   const years = useMemo(
-    () =>
-      [...new Set((everyYear.data?.items ?? []).map((item) => item.year))].sort((a, b) => a - b),
-    [everyYear.data],
+    () => (yearList.data?.years ?? []).map((item) => item.year),
+    [yearList.data],
   );
 
   const setParam = (key: string, value: string | null) => {
@@ -229,9 +229,10 @@ export function FishingPage() {
       })),
     [events.data],
   );
-  const violationPositions = useMemo(
-    () => (allViolations.data?.items ?? []).map((item): [number, number] => [item.lon, item.lat]),
-    [allViolations.data],
+  const violationCells = useMemo(() => violationHeat.data?.cells ?? [], [violationHeat.data]);
+  const violationCellCentres = useMemo(
+    () => violationCells.map((cell): [number, number] => [cell.lon, cell.lat]),
+    [violationCells],
   );
   const violationPoints = useMemo(
     () =>
@@ -443,17 +444,21 @@ export function FishingPage() {
               <MapPreview
                 points={violationPoints}
                 fitKey={`history:${year ?? 'all'}`}
-                extraFitPoints={violationPositions}
+                extraFitPoints={violationCellCentres}
                 ariaLabel={t('fishing.historyMapLabel')}
                 legend={[
                   { label: t('map.legend.violation'), color: 'rgb(56, 189, 248)', shape: 'dot' },
                   heatLegendItem,
                 ]}
               >
-                <PointHeatLayer points={violationPositions} />
+                <HeatLayer
+                  id="surveillance-violation-heat"
+                  cells={violationCells}
+                  radiusPixels={56}
+                />
               </MapPreview>
               <p className="text-xs text-muted-foreground">
-                {t('fishing.historyMapNote', { count: allViolations.data?.items.length ?? 0 })}
+                {t('fishing.historyMapNote', { count: violationHeat.data?.total ?? 0 })}
               </p>
             </div>
           </div>

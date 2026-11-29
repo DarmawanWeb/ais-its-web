@@ -8,6 +8,7 @@ import {
   useReadingsControllerSummary,
 } from '@/shared/api/generated/telemetry/readings/readings';
 import { Can } from '@/shared/auth/guards';
+import { useSession } from '@/shared/auth/hooks';
 import { DataTable } from '@/shared/domain-ui/data-table';
 import { EmptyState, ErrorState } from '@/shared/domain-ui/feedback';
 import { MethodInfo } from '@/shared/domain-ui/method-info';
@@ -23,7 +24,12 @@ import { Skeleton } from '@/shared/ui/skeleton';
 import { toast } from '@/shared/ui/sonner';
 import { ToggleGroup, ToggleGroupItem } from '@/shared/ui/toggle-group';
 
-import { SERIES_MAX_PAGES, useSeries, useTelemetryVessels } from '../api/telemetry';
+import {
+  SERIES_MAX_PAGES,
+  SERIES_PAGE_LIMIT,
+  useSeries,
+  useTelemetryVessels,
+} from '../api/telemetry';
 import { DevicesCard } from '../components/devices-card';
 import { ManualReadingDialog } from '../components/manual-reading-dialog';
 import { MqttCard } from '../components/mqtt-card';
@@ -50,6 +56,7 @@ export function TelemetryPage() {
   const { t, i18n } = useTranslation('telemetry');
   const [searchParams, setSearchParams] = useSearchParams();
   const copies = useMemo(() => telemetryProblemCopies(t), [t]);
+  const { isPlatformAdmin } = useSession();
   const vessels = useTelemetryVessels();
   const fleet = vessels.data?.data ?? [];
 
@@ -193,13 +200,17 @@ export function TelemetryPage() {
 
           {!vessels.isPending && fleet.length === 0 ? (
             <div className="rounded-xl border bg-surface">
+              {/* Telemetry is per organization (GET /telemetry/vessels): a platform
+                  administrator's active organization usually has no vessels of its own. */}
               <EmptyState
                 icon={Ship}
-                title={t('vessels.empty')}
-                description={t('vessels.emptyHint')}
+                title={isPlatformAdmin ? t('vessels.emptyOrg') : t('vessels.empty')}
+                description={isPlatformAdmin ? t('vessels.emptyOrgHint') : t('vessels.emptyHint')}
                 action={
                   <Button asChild variant="outline" size="sm">
-                    <Link to="/vessels">{t('vessels.openFleet')}</Link>
+                    <Link to={isPlatformAdmin ? '/vessels?scope=all' : '/vessels'}>
+                      {isPlatformAdmin ? t('vessels.openRegistry') : t('vessels.openFleet')}
+                    </Link>
                   </Button>
                 }
               />
@@ -366,7 +377,12 @@ export function TelemetryPage() {
                 )}
                 {series.truncated && (
                   <p className="mt-3 text-xs text-warning">
-                    {t('series.truncated', { count: SERIES_MAX_PAGES * 500 })}
+                    {t('series.truncated', {
+                      count: SERIES_MAX_PAGES * SERIES_PAGE_LIMIT,
+                      from: series.shownFrom
+                        ? formatDateTime(series.shownFrom, i18n.language)
+                        : '—',
+                    })}
                   </p>
                 )}
               </Section>

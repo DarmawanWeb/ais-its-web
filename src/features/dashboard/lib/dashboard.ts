@@ -42,6 +42,28 @@ export const SURVEILLANCE_METHOD: Record<(typeof SURVEILLANCE_TYPES)[number], st
   geofence: 'geo.geofence_enter',
 };
 
+/**
+ * Chart colour of each surveillance detector type, by type (never by row position). Same
+ * assignment as the surveillance overview charts (`surveillance/lib/types.ts` TYPE_COLOR), so a
+ * detector has one colour across the app. Shared candidate: `SURVEILLANCE_TYPE_COLORS`.
+ */
+export const SURVEILLANCE_COLOR: Readonly<Record<(typeof SURVEILLANCE_TYPES)[number], string>> = {
+  transhipment: 'var(--chart-1)',
+  fishing: 'var(--chart-8)',
+  dark: 'var(--chart-2)',
+  anomaly: 'var(--chart-7)',
+  geofence: 'var(--chart-6)',
+};
+/** Colours not used by the known types, for any other type the service reports. */
+const OTHER_SURVEILLANCE_COLORS = ['var(--chart-3)', 'var(--chart-4)', 'var(--chart-5)'];
+
+/** Colour of a surveillance type (`index` = its position among the unknown types). */
+export function surveillanceColor(type: string, index = 0): string {
+  return type in SURVEILLANCE_COLOR
+    ? SURVEILLANCE_COLOR[type as keyof typeof SURVEILLANCE_COLOR]
+    : OTHER_SURVEILLANCE_COLORS[index % OTHER_SURVEILLANCE_COLORS.length]!;
+}
+
 /** Rows of the surveillance card: the known types (0 when absent) then any other type present. */
 export function surveillanceRows(
   byType: Readonly<Record<string, number>>,

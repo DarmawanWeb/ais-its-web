@@ -328,6 +328,7 @@ export function MembersPage() {
               icon={Users}
               tone="primary"
               loading={everyone.isPending}
+              unavailable={everyone.isError}
             />
             <StatCard
               label={t('members.stats.admins')}
@@ -335,6 +336,7 @@ export function MembersPage() {
               description={t('members.stats.adminsHint')}
               icon={UserCog}
               loading={everyone.isPending}
+              unavailable={everyone.isError}
             />
             <StatCard
               label={t('members.stats.mfa')}
@@ -348,6 +350,7 @@ export function MembersPage() {
               icon={ShieldCheck}
               tone={stats.mfaRate !== null && stats.mfaRate < 100 ? 'warning' : 'success'}
               loading={everyone.isPending}
+              unavailable={everyone.isError}
             />
             <StatCard
               label={t('members.stats.invitations')}
@@ -355,6 +358,7 @@ export function MembersPage() {
               description={t('members.stats.invitationsHint')}
               icon={MailPlus}
               loading={invitations.isPending}
+              unavailable={invitations.isError}
             />
           </section>
 

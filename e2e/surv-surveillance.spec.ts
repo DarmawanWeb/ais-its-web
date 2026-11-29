@@ -33,7 +33,7 @@ test.describe('surveillance', () => {
     ).toBeVisible();
     await page
       .getByRole('navigation', { name: 'Navigasi pengawasan' })
-      .getByRole('link', { name: 'Dark Vessel' })
+      .getByRole('link', { name: 'Kapal Gelap', exact: true })
       .click();
     await expect(
       page.getByRole('heading', { level: 1, name: 'Kapal Gelap (AIS Terputus)' }),

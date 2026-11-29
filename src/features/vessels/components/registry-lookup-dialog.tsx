@@ -108,7 +108,7 @@ export function RegistryLookupDialog({
                       onPick(entry);
                       setOpen(false);
                     }}
-                    className="flex w-full cursor-pointer flex-col gap-1.5 rounded-lg border px-4 py-3 text-left transition-colors hover:border-primary/50 hover:bg-primary/5 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+                    className="flex w-full cursor-pointer flex-col gap-1.5 rounded-lg border px-4 py-3 text-left transition-colors hover:border-primary/50 hover:bg-primary/5 focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none"
                   >
                     <span className="flex flex-wrap items-center justify-between gap-2">
                       <span className="font-medium">{entry.name}</span>

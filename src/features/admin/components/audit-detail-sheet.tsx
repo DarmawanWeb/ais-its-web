@@ -54,7 +54,7 @@ export function AuditDetailSheet({
   const meta = describeMeta(record?.meta);
   return (
     <Sheet open={record !== null} onOpenChange={onOpenChange}>
-      <SheetContent className="w-full gap-0 p-0 sm:max-w-xl" closeLabel={t('common:actions.close')}>
+      <SheetContent className="w-full gap-0 p-0 sm:max-w-xl">
         <SheetHeader className="border-b p-5 pr-12">
           <SheetTitle>{t('auditLog.detail.title')}</SheetTitle>
           <SheetDescription>

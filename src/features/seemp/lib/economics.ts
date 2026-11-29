@@ -1,6 +1,8 @@
 /**
- * Cost–benefit figures derived from the SEEMP responses. CO2 scales with the attained CII for
- * a fixed distance and capacity, so the CO2 avoided per year is the baseline CO2 times the
+ * Cost–benefit figures of the SEEMP responses. The emission service computes the CO2 avoided
+ * and the cost per tonne itself (`co2AvoidedTon`, `costPerTonneUsd`, emission 0.2); the helpers
+ * below only fill in what older saved scenarios lack. CO2 scales with the attained CII for a
+ * fixed distance and capacity, so the CO2 avoided per year is the baseline CO2 times the
  * relative CII reduction.
  */
 
@@ -35,4 +37,33 @@ export function costPerTonne(costUsdPerYear: number, avoidedTon: number | null):
 /** CO2 of a fuel mix: (ME + AE) × C_F, t. */
 export function co2OfFuel(meTon: number, aeTon: number, conversionFactor: number): number {
   return (meTon + aeTon) * conversionFactor;
+}
+
+/** The cost–benefit fields of a simulation (all set) or a saved scenario's snapshot (0.2: set). */
+export interface Co2Inputs {
+  reductionPercent: number;
+  costUsdPerYear: number;
+  baselineCo2Ton?: number | null;
+  co2AvoidedTon?: number | null;
+  costPerTonneUsd?: number | null;
+}
+
+/**
+ * CO2 avoided per year (t) and cost per tonne avoided (USD) as the service reported them; for a
+ * snapshot without them, derived from its baseline CO2 when it has one, else `null` (unknown).
+ * A `costPerTonneUsd` of `null` from the service means nothing is avoided.
+ */
+export function co2Figures(result: Co2Inputs): {
+  avoided: number | null;
+  perTonne: number | null;
+} {
+  const avoided =
+    typeof result.co2AvoidedTon === 'number'
+      ? result.co2AvoidedTon
+      : co2Avoided(result.baselineCo2Ton, result.reductionPercent);
+  const perTonne =
+    result.costPerTonneUsd !== undefined && typeof result.co2AvoidedTon === 'number'
+      ? result.costPerTonneUsd
+      : costPerTonne(result.costUsdPerYear, avoided);
+  return { avoided, perTonne };
 }

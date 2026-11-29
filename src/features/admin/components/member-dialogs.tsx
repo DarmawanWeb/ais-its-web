@@ -174,7 +174,7 @@ function InviteForm({
   });
 
   return (
-    <DialogContent className="sm:max-w-lg" closeLabel={t('common:actions.close')}>
+    <DialogContent className="sm:max-w-lg">
       <DialogHeader>
         <DialogTitle>{t('members.invite.title')}</DialogTitle>
         <DialogDescription>
@@ -339,7 +339,7 @@ function ChangeRoleContent({
   };
 
   return (
-    <DialogContent closeLabel={t('common:actions.close')}>
+    <DialogContent>
       <DialogHeader>
         <DialogTitle>{t('members.role.title')}</DialogTitle>
         <DialogDescription>

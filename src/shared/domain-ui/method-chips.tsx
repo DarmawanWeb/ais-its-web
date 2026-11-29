@@ -51,7 +51,7 @@ export function MethodChips({
           <button
             type="button"
             onClick={() => setExpanded(true)}
-            className="cursor-pointer rounded-full border border-dashed px-2.5 py-0.5 text-xs text-muted-foreground transition-colors hover:border-primary/50 hover:text-primary focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+            className="cursor-pointer rounded-full border border-dashed px-2.5 py-0.5 text-xs text-muted-foreground transition-colors hover:border-primary/50 hover:text-primary focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none"
           >
             {t('method.more', { count: hidden })}
           </button>
