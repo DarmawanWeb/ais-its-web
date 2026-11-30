@@ -6,6 +6,46 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Changed (E2E suite on hosted runners)
+
+- **One test per page.** The page sweeps (`a11y.spec.ts`: every sidebar page in both themes and
+  at 390 px; `layout.spec.ts`: 1280 and 390 px; `csp.spec.ts`; the surveillance and zone pages of
+  `surv-surveillance.spec.ts`) were single tests looping over 11–25 pages under one 3–4 min
+  budget, and a retry repeated the whole loop. Each page (and width or theme) is now its own test
+  with the same checks, so a slow runner can no longer run a sweep out of time and a retry
+  repeats one page. The page list is `NAV` in `e2e/fixtures.ts` (also used by `roles.spec.ts`);
+  each sweep has a test that the sidebar has exactly these entries, so a new entry is still
+  covered automatically once it has its row. Sweep tests sign in through the API
+  (`resetAndSignIn`, `openPage`) instead of the form, start from the mock's initial data and run
+  in parallel mode (with the single worker that only lets a CI shard boundary fall between them).
+- **axe without its overhead.** `axeViolations()` runs the same rules and reports the same
+  violations, but serializes only the violations with their nodes (`resultTypes`) and runs
+  `axe.run` in the page (`setLegacyMode`; the app has no cross-origin frames) instead of
+  `runPartial` plus `finishRun` in an extra blank page per call. On /methodology (about 60 000
+  elements) the default shipped 22 MB of partial results to that page and took 24 s instead of
+  10 s; the methodology axe test took 46–49 s of its 60 s on 2 CPUs and now takes 27 s
+  (`test.slow()`, as do the sweep tests of /methodology). Compared on 8 pages, including one
+  with injected violations: identical violations, passes and incomplete rules.
+- **CI-aware budgets.** The default test timeout is 60 s × `E2E_TIMEOUT_FACTOR` (2 on CI, 1
+  elsewhere): on a slow hosted runner flows took up to 58 s of their 60 s. The role walkthrough
+  scales the configured budget (×4) instead of a fixed 240 s.
+- **Sharded CI job.** `ci.yml` runs `pnpm test:e2e --shard=N/4` in four jobs (`fail-fast: false`,
+  each with its own build and mock gateway, 30 min limit, a failure-only
+  `playwright-results-shard-N` artifact); the "E2E (Playwright, headless)" job reports the result
+  of all shards as one status. On 2 CPUs (`taskset -c 0,1`) the shards took 3.9, 5.8, 4.5 and
+  8.5 min, each run on its own (all 278 tests passed); the serial job took 35 min on a green
+  hosted run and ran out of its 60 min on a slow one. Every test stayed under half of its budget
+  on 2 CPUs (longest relative: the smoke flow, 26.5 s of 60 s).
+- Downloads are awaited to completion (`download.failure()`) before a test navigates away or ends
+  (`emis-cii`, `surv-surveillance`), so no download is in flight when its page or context closes.
+- The flaky `admin-console` failure (a `Browser.setDownloadBehavior` protocol error, "Failed to
+  find browser context") happened before the test's code ran, while Playwright was still creating
+  its context: Chromium did not answer for the whole 60 s, and `setDownloadBehavior` (sent for
+  every new context) failed once the timed-out worker tore the browser down. No download was
+  involved: that browser had only run the a11y sweeps and the two alert-rules flows. The load
+  the old sweeps put on a browser is gone (25 pages in one page object, one extra page and up to
+  22 MB of axe partial results per axe call), and a retry now repeats one test in a fresh worker.
+
 ### Fixed (integration review, contracts 0.4.2)
 
 - **Raised alerts in the UI language.** The inbox row, the detail drawer heading, the bell list,

@@ -469,9 +469,23 @@ A slot component renders in every page of the shell: keep it light (no heavy que
   authority, viewer — `USERS` in `e2e/fixtures.ts`) through every sidebar entry and the palette:
   no 403, no in-app link to a route the role cannot open (`ROUTES`), no action the role lacks
   (`GATED_ACTIONS`), no console error, failed API call or missing translation. Add a row to
-  `NAV` / `ROUTES` / `GATED_ACTIONS` there with a new entry, route or action.
+  `ROUTES` / `GATED_ACTIONS` there with a new route or action, and to `NAV` in
+  `e2e/fixtures.ts` with a new sidebar entry.
   - Add `e2e/<feature>.spec.ts`; use `login(page, USERS.manager)`, `axeViolations(page)` and
-    `navigationPaths(page)` from `e2e/fixtures.ts`.
+    `navigationPaths(page)` from `e2e/fixtures.ts`. A test about a page rather than the sign-in
+    starts with `resetAndSignIn(context, USERS.manager)` and `openPage(page, path)` (API sign-in,
+    no form; `openPage` fails when the session was not restored).
+  - A check over several pages is **one test per page** (a `for` loop around `test()`, not
+    inside it; see `e2e/layout.spec.ts`): each page gets its own time budget and a retry repeats
+    that page only. Independent tests like these may declare
+    `test.describe.configure({ mode: 'parallel' })`: with the single worker it only lets a CI
+    shard boundary fall between them.
+  - Time budgets: the default timeout is 60 s × `E2E_TIMEOUT_FACTOR` (2 on CI, 1 locally); a
+    test that needs more scales it (`test.slow()`, `testInfo.timeout * n`) instead of a fixed
+    `test.setTimeout(ms)`.
+  - CI runs the suite in 4 shards (`pnpm test:e2e --shard=N/4`), each with its own build and
+    mock gateway: a spec must not rely on mock state another spec left (`resetMockGateway()` in
+    `beforeEach`). `pnpm test:e2e --shard=2/4` runs one shard locally.
   - Mock endpoints and realtime events go in **`e2e/mock-server/routes/<feature>.mjs`** (one
     module per feature, named after the feature id, loaded automatically; reference:
     `e2e/mock-server/routes/README.md`, template `routes/_example.mjs`). Shapes follow the
@@ -479,7 +493,8 @@ A slot component renders in every page of the shell: keep it light (no heavy que
   - Automatic checks of every sidebar page: axe WCAG 2.1 A/AA in the dark and the light theme
     and at 390 px (`e2e/a11y.spec.ts`), exactly one h1 and no horizontal page scroll at 1280
     and 390 px (`e2e/layout.spec.ts`), no CSP violation under the image's policy
-    (`e2e/csp.spec.ts`). A page is covered as soon as it has a nav entry; pages without one
+    (`e2e/csp.spec.ts`), one test per page. A page is covered as soon as it has a nav entry
+    (and its `NAV` row: each sweep has a test that the sidebar and `NAV` agree); pages without one
     (details, dialogs, open drawers and popovers, error states) need a check in your spec —
     `e2e/ux.spec.ts` shows axe on an open drawer, a popover and an `ErrorState`.
 - Screenshots (`pnpm screenshots`) run every `e2e/*screenshots.spec.ts` and refresh

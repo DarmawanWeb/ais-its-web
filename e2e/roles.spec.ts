@@ -1,7 +1,7 @@
 import { type Permission, ROLE_PERMISSIONS, type Role } from '@darmawanweb/ais-its-contracts';
 import { expect, type Page, test } from '@playwright/test';
 
-import { login, navigationPaths, resetMockGateway, USERS } from './fixtures';
+import { login, NAV, navigationPaths, resetMockGateway, USERS } from './fixtures';
 
 /**
  * Role walkthrough (spec §8.4): every role signs in, opens every sidebar entry and the command
@@ -9,33 +9,6 @@ import { login, navigationPaths, resetMockGateway, USERS } from './fixtures';
  * perform, a console error or a missing translation (`[i18n] missing key …`, reported by e2e
  * builds).
  */
-
-/** Sidebar entries and the permission of each (`nav` of the features' routes.tsx). */
-const NAV: readonly { path: string; permission?: Permission }[] = [
-  { path: '/map', permission: 'ais:read' },
-  { path: '/alerts', permission: 'alert:read' },
-  { path: '/safety/ews', permission: 'safety:read' },
-  { path: '/safety/collision', permission: 'safety:read' },
-  { path: '/surveillance', permission: 'surveillance:read' },
-  { path: '/surveillance/transhipment', permission: 'surveillance:read' },
-  { path: '/surveillance/fishing', permission: 'surveillance:read' },
-  { path: '/surveillance/dark', permission: 'surveillance:read' },
-  { path: '/surveillance/anomaly', permission: 'surveillance:read' },
-  { path: '/dashboard', permission: 'vessel:read' },
-  { path: '/vessels', permission: 'vessel:read' },
-  { path: '/cii', permission: 'cii:read' },
-  { path: '/seemp', permission: 'seemp:read' },
-  { path: '/telemetry', permission: 'telemetry:read' },
-  { path: '/zones', permission: 'zone:read' },
-  { path: '/alert-rules', permission: 'alert_rule:write' },
-  { path: '/admin/organizations', permission: 'org:manage' },
-  { path: '/admin/members', permission: 'user:manage' },
-  { path: '/admin/api-keys', permission: 'api_key:manage' },
-  { path: '/admin/reference-data', permission: 'vessel:read' },
-  { path: '/admin/devices', permission: 'device:manage' },
-  { path: '/admin/audit-log', permission: 'audit:read' },
-  { path: '/methodology' },
-];
 
 /**
  * Actions that need a permission the page itself does not require: on `path`, a button or
@@ -159,8 +132,9 @@ test.describe('role walkthrough', () => {
   });
 
   for (const account of ACCOUNTS) {
-    test(`${account.role}: navigation, pages and palette`, async ({ page }) => {
-      test.setTimeout(240_000);
+    test(`${account.role}: navigation, pages and palette`, async ({ page }, testInfo) => {
+      // One session walks the whole sidebar and the palette: four times the (CI-scaled) default.
+      testInfo.setTimeout(testInfo.timeout * 4);
       // Watched from the first signed-in page: the session restore attempt of the login page
       // (POST /auth/refresh without a cookie → 401) is the expected anonymous start.
       await login(page, account);

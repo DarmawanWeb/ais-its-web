@@ -4,7 +4,9 @@ import {
   axeViolations,
   expectRealtimeConnected,
   login,
+  openPage,
   pushRealtime,
+  resetAndSignIn,
   resetMockGateway,
   USERS,
   waitForRealtimeRoom,
@@ -121,9 +123,10 @@ test.describe('surveillance', () => {
     await expect(results.getByRole('img', { name: /Rendah \d+ %/ }).first()).toBeVisible();
     const download = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Ekspor CSV' }).click();
-    expect((await download).suggestedFilename()).toMatch(
-      /^transhipment-results-\d{4}-\d{2}-\d{2}\.csv$/,
-    );
+    const file = await download;
+    expect(file.suggestedFilename()).toMatch(/^transhipment-results-\d{4}-\d{2}-\d{2}\.csv$/);
+    // Saved before the page navigates away: no download in flight when the page or context closes.
+    expect(await file.failure()).toBeNull();
 
     await page.goto('/surveillance/fishing?tab=history');
     const history = page.getByRole('table', { name: 'Pelanggaran penangkapan ikan historis' });
@@ -185,35 +188,42 @@ const FEATURE_PAGES = [
   '/zones/new',
 ];
 
-for (const colorScheme of ['dark', 'light'] as const) {
-  test.describe(`surveillance and zones accessibility (${colorScheme})`, () => {
-    test.use({ colorScheme });
-    test.beforeEach(async ({ page }) => {
+/**
+ * One test per page and case (own time budget, a retry repeats that case only): axe and layout
+ * at 1280 px in both themes, layout at 390 px in the dark theme.
+ */
+const CASES = [
+  { colorScheme: 'dark', width: 1280, axe: true },
+  { colorScheme: 'dark', width: 390, axe: false },
+  { colorScheme: 'light', width: 1280, axe: true },
+] as const;
+
+for (const { colorScheme, width, axe } of CASES) {
+  const checks = axe ? 'axe and layout' : 'layout';
+  test.describe(`surveillance and zones ${checks} (${colorScheme}, ${width} px)`, () => {
+    test.describe.configure({ mode: 'parallel' });
+    test.use({ colorScheme, viewport: { width, height: 844 } });
+    test.beforeEach(async ({ page, context }) => {
       await page.addInitScript(() =>
         window.localStorage.setItem(
           'ais-ui',
           JSON.stringify({ state: { theme: 'system' }, version: 1 }),
         ),
       );
+      await resetAndSignIn(context);
     });
 
-    test('axe and layout', async ({ page }) => {
-      test.setTimeout(240_000);
-      await login(page);
-      await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme);
-      for (const width of colorScheme === 'dark' ? [1280, 390] : [1280]) {
-        await page.setViewportSize({ width, height: 844 });
-        for (const path of FEATURE_PAGES) {
-          await page.goto(path);
-          await expect(page.getByRole('heading', { level: 1 }), path).toHaveCount(1);
-          await page.waitForLoadState('networkidle');
-          const overflow = await page.evaluate(
-            () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-          );
-          expect(overflow, `${path} at ${width}px`).toBeLessThanOrEqual(0);
-          if (width === 1280) expect(await axeViolations(page), path).toEqual([]);
-        }
-      }
-    });
+    for (const path of FEATURE_PAGES) {
+      test(path, async ({ page }) => {
+        await openPage(page, path);
+        await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme);
+        await page.waitForLoadState('networkidle');
+        const overflow = await page.evaluate(
+          () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        );
+        expect(overflow, `${path} at ${width}px`).toBeLessThanOrEqual(0);
+        if (axe) expect(await axeViolations(page), path).toEqual([]);
+      });
+    }
   });
 }

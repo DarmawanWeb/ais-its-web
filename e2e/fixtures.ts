@@ -1,4 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
+import type { Permission } from '@darmawanweb/ais-its-contracts';
 import type {
   CiiUpdatedV1,
   EventPayloadMap,
@@ -9,7 +10,7 @@ import type {
   RealtimePosition,
   RealtimeSafetyState,
 } from '@darmawanweb/ais-its-contracts/realtime';
-import { expect, type Page } from '@playwright/test';
+import { type BrowserContext, expect, type Page } from '@playwright/test';
 
 /** Demo accounts of the mock gateway (e2e/mock-server/server.mjs). */
 export const USERS = {
@@ -39,11 +40,21 @@ export async function login(
 /**
  * WCAG 2.1 A/AA violations of axe-core on the current page, one readable line per node
  * (`expect(await axeViolations(page)).toEqual([])`).
+ *
+ * Same rules and the same violations as a default `AxeBuilder` run, without its overhead: only
+ * the violations are serialized with their nodes (`resultTypes`; passed and incomplete rules keep
+ * one example node), and `axe.run` runs in the page (legacy mode: the app has no cross-origin
+ * frames, the only ones legacy mode skips) instead of `runPartial` plus `finishRun` in an extra
+ * blank page. On /methodology (60 000 elements) the default spent about 15 of its 25 s outside
+ * the rules, serializing every checked node (22 MB) and moving it to that page.
  */
 export async function axeViolations(page: Page): Promise<string[]> {
   await settledAnimations(page);
   const results = await new AxeBuilder({ page })
+    // options() replaces the run options: before withTags, which adds runOnly to them.
+    .options({ resultTypes: ['violations'] })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+    .setLegacyMode(true)
     .analyze();
   return results.violations.flatMap((violation) =>
     violation.nodes.map(
@@ -77,6 +88,97 @@ export async function navigationPaths(page: Page): Promise<string[]> {
     .evaluateAll((links) =>
       links.map((link) => new URL((link as HTMLAnchorElement).href).pathname),
     );
+}
+
+/**
+ * Signs `context` in without the form: `POST /api/v2/auth/login` through the app's origin puts
+ * the HttpOnly refresh cookie into the context's cookie jar, and the next page load restores the
+ * session as a reload after the form login does. Each call starts its own session (the refresh
+ * cookie rotates on every use, so one stored state cannot serve several tests). For tests about
+ * a page, not about signing in (`login` covers the form).
+ */
+export async function signIn(
+  context: BrowserContext,
+  user: { email: string; password: string } = USERS.admin,
+): Promise<void> {
+  const response = await context.request.post('/api/v2/auth/login', {
+    data: { email: user.email, password: user.password },
+  });
+  expect(response.status(), `sign-in of ${user.email}`).toBe(200);
+}
+
+/**
+ * The start of a page sweep test: the mock gateway's initial data (`resetMockGateway`), whatever
+ * ran before in the same run or CI shard, and a signed-in context (`signIn`).
+ */
+export async function resetAndSignIn(
+  context: BrowserContext,
+  user: { email: string; password: string } = USERS.admin,
+): Promise<void> {
+  await resetMockGateway();
+  await signIn(context, user);
+}
+
+/**
+ * Opens `path` in a signed-in context and waits for its single h1. Fails when the session was
+ * not restored: the login page has an h1 too.
+ */
+export async function openPage(page: Page, path: string): Promise<void> {
+  await page.goto(path);
+  await expect(page.getByRole('heading', { level: 1 }), path).toHaveCount(1);
+  expect(new URL(page.url()).pathname, `${path} opened signed in`).toBe(
+    new URL(path, page.url()).pathname,
+  );
+}
+
+// --- page sweeps ----------------------------------------------------------------------------
+
+/**
+ * Sidebar entries and the permission of each (`nav` of the features' routes.tsx), in sidebar
+ * order. `e2e/roles.spec.ts` checks every role's sidebar against it, and the page sweeps
+ * (`a11y`, `layout`, `csp`) run one test per entry; add a row with a new entry.
+ */
+export const NAV: readonly { path: string; permission?: Permission }[] = [
+  { path: '/map', permission: 'ais:read' },
+  { path: '/alerts', permission: 'alert:read' },
+  { path: '/safety/ews', permission: 'safety:read' },
+  { path: '/safety/collision', permission: 'safety:read' },
+  { path: '/surveillance', permission: 'surveillance:read' },
+  { path: '/surveillance/transhipment', permission: 'surveillance:read' },
+  { path: '/surveillance/fishing', permission: 'surveillance:read' },
+  { path: '/surveillance/dark', permission: 'surveillance:read' },
+  { path: '/surveillance/anomaly', permission: 'surveillance:read' },
+  { path: '/dashboard', permission: 'vessel:read' },
+  { path: '/vessels', permission: 'vessel:read' },
+  { path: '/cii', permission: 'cii:read' },
+  { path: '/seemp', permission: 'seemp:read' },
+  { path: '/telemetry', permission: 'telemetry:read' },
+  { path: '/zones', permission: 'zone:read' },
+  { path: '/alert-rules', permission: 'alert_rule:write' },
+  { path: '/admin/organizations', permission: 'org:manage' },
+  { path: '/admin/members', permission: 'user:manage' },
+  { path: '/admin/api-keys', permission: 'api_key:manage' },
+  { path: '/admin/reference-data', permission: 'vessel:read' },
+  { path: '/admin/devices', permission: 'device:manage' },
+  { path: '/admin/audit-log', permission: 'audit:read' },
+  { path: '/methodology' },
+];
+
+/** Every sidebar entry: the platform administrator (`USERS.admin`) sees them all. */
+export const SIDEBAR_PATHS: readonly string[] = NAV.map((entry) => entry.path);
+
+/**
+ * The sweeps' guard: the sidebar of `USERS.admin` has exactly the entries of `SIDEBAR_PATHS`,
+ * so a new entry without a `NAV` row fails instead of going unchecked.
+ */
+export async function expectSidebarPaths(page: Page): Promise<void> {
+  await signIn(page.context());
+  await openPage(page, '/dashboard');
+  const paths = await navigationPaths(page);
+  expect(paths.length).toBeGreaterThan(20);
+  expect(paths.toSorted(), 'sidebar entries (NAV of e2e/fixtures.ts)').toEqual(
+    SIDEBAR_PATHS.toSorted(),
+  );
 }
 
 // --- mock gateway (e2e/mock-server) ---------------------------------------------------------

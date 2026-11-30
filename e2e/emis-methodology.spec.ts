@@ -94,6 +94,9 @@ for (const colorScheme of ['dark', 'light'] as const) {
   test(`deep-linked method and filtered bibliography pass axe (${colorScheme})`, async ({
     page,
   }) => {
+    // The whole catalog on one page (about 60 000 elements, KaTeX included): axe alone takes
+    // about 9 s on a fast machine, so three times the (CI-scaled) default budget.
+    test.slow();
     await page.emulateMedia({ colorScheme });
     await login(page, USERS.manager);
     await page.goto('/methodology#seemp.measure.cold_ironing');

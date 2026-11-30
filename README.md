@@ -289,6 +289,10 @@ sources with a link to `/methodology#<methodId>`. The catalog is read from
   (`e2e/mock-server/server.mjs` + `base/*.mjs` + `routes/*.mjs`, socket.io at `/ws`; feature
   modules and test helpers: `e2e/mock-server/routes/README.md`). Parallel runs in one checkout
   use their own `E2E_WEB_PORT` / `E2E_MOCK_PORT` (separate build and result directories).
+  The page sweeps (axe, layout, CSP, the surveillance pages) are one test per page, so each page
+  has its own time budget and a retry repeats one page. CI runs the suite in 4 shards
+  (`pnpm test:e2e --shard=N/4`), each with its own build and mock gateway; time budgets are
+  60 s × `E2E_TIMEOUT_FACTOR` (2 on CI).
 
 ## Docker
 
@@ -323,7 +327,7 @@ storage (fleet's `S3_PUBLIC_ENDPOINT` when it is not behind the gateway) and
 ## CI/CD
 
 `.github/workflows/ci.yml`: install (GitHub Packages scope via `actions/setup-node` +
-`NODE_AUTH_TOKEN`), `pnpm audit --prod`, format check, lint, typecheck, unit tests, build; Playwright e2e; Docker
+`NODE_AUTH_TOKEN`), `pnpm audit --prod`, format check, lint, typecheck, unit tests, build; Playwright e2e in 4 shards (one status check, "E2E (Playwright, headless)"); Docker
 image (pushed to `ghcr.io/darmawanweb/ais-its-web` on `main`). `release.yml`: on tag `v*`
 (must match `package.json`), versioned image. Dependabot for npm and actions. Husky runs
 lint-staged on commit and commitlint (conventional commits) on the message.

@@ -64,13 +64,20 @@ jobs:
       - name: Build
         run: pnpm build
 
-  e2e:
-    name: E2E (Playwright, headless)
+  e2e-shard:
+    name: E2E shard ${{ matrix.shard }}/4 (Playwright, headless)
     needs: verify
     runs-on: ubuntu-latest
-    # The suite runs serially against one stateful mock gateway: about 19 min on a fast machine and
-    # about 36 min on a hosted runner, plus one retry per flaky test, so 20 min was too tight.
-    timeout-minutes: 60
+    # Each shard builds the app and starts its own mock gateway (no state shared between shards).
+    # Playwright cuts shards by test count, so their lengths differ: on 2 CPUs (taskset) they took
+    # 3.9, 5.8, 4.5 and 8.5 min; with the durations of a green hosted run the longest are about
+    # 10.5 min, about 21 min on a runner twice as slow. One limit for every shard (the cut moves
+    # as tests are added), with room for retries on such a runner.
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     env:
       HUSKY: '0'
     steps:
@@ -96,16 +103,30 @@ jobs:
       - name: Install Chromium
         run: pnpm exec playwright install --with-deps chromium
 
-      - name: E2E tests (every e2e/**/*.spec.ts except screenshots)
-        run: pnpm test:e2e
+      - name: E2E tests (shard ${{ matrix.shard }}/4 of every e2e/**/*.spec.ts except screenshots)
+        run: pnpm test:e2e --shard=${{ matrix.shard }}/4
 
-      - name: Upload report
+      - name: Upload results
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-results
+          name: playwright-results-shard-${{ matrix.shard }}
           path: test-results/
           retention-days: 7
+
+  # One status for branch protection, whatever the number of shards (fails when a shard failed or
+  # did not run).
+  e2e:
+    name: E2E (Playwright, headless)
+    needs: e2e-shard
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every shard passed
+        run: test "$RESULT" = success
+        env:
+          RESULT: ${{ needs.e2e-shard.result }}
 
   image:
     name: Docker image

@@ -154,7 +154,10 @@ test('segments, DCS report and CSV download', async ({ page }) => {
   });
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Unduh CSV' }).click();
-  expect((await download).suggestedFilename()).toBe(`dcs-${BAHARI}-${year}.csv`);
+  const file = await download;
+  expect(file.suggestedFilename()).toBe(`dcs-${BAHARI}-${year}.csv`);
+  // Saved before the test ends: no download in flight when the context closes.
+  expect(await file.failure()).toBeNull();
   await expect(page.getByText(`Ringkasan DCS ${year} diunduh`)).toBeVisible();
 });
 

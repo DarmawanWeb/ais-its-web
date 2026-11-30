@@ -15,12 +15,32 @@ import { defineConfig, devices } from '@playwright/test';
  * node_modules/.e2e/web-<port> and writes test-results/<port>, so runs never share files, and
  * servers already listening on the ports are an error unless E2E_REUSE_SERVERS=true (a reused
  * server may hold another run's build or mock modules).
+ *
+ * CI runs the suite in shards (`pnpm test:e2e --shard=N/M`, .github/workflows/ci.yml); every
+ * shard starts its own servers, so a spec never sees mock state another shard left. Pages are
+ * checked one test per page (a11y, layout, csp and the feature sweeps): those files run in
+ * parallel mode, which with one worker only lets a shard boundary fall between their tests.
+ *
+ * Time budgets scale with E2E_TIMEOUT_FACTOR (a positive number; default 2 on CI, 1 elsewhere):
+ * hosted runners vary about 2x in speed between runs, and on a slow one the longest flows took up
+ * to 58 s of their 60 s, against 5–7 s on 2 local CPUs. Tests with a larger budget scale the
+ * configured one (`test.slow()`, `testInfo.timeout`).
  */
 const MOCK_PORT = Number(process.env.E2E_MOCK_PORT ?? 8787);
 const WEB_PORT = Number(process.env.E2E_WEB_PORT ?? 4173);
 const CI = !!process.env.CI;
+const TIMEOUT_FACTOR = timeoutFactor(process.env.E2E_TIMEOUT_FACTOR);
 const REUSE_SERVERS = !CI && process.env.E2E_REUSE_SERVERS === 'true';
 const DIST_DIR = `node_modules/.e2e/web-${WEB_PORT}`;
+
+function timeoutFactor(raw: string | undefined): number {
+  if (raw === undefined || raw.trim() === '') return CI ? 2 : 1;
+  const factor = Number(raw);
+  if (!Number.isFinite(factor) || factor <= 0) {
+    throw new Error(`E2E_TIMEOUT_FACTOR must be a positive number, got "${raw}"`);
+  }
+  return factor;
+}
 
 export default defineConfig({
   testDir: './e2e',
@@ -30,7 +50,7 @@ export default defineConfig({
   retries: CI ? 1 : 0,
   forbidOnly: CI,
   reporter: CI ? [['github'], ['list']] : [['list']],
-  timeout: 60_000,
+  timeout: 60_000 * TIMEOUT_FACTOR,
   expect: { timeout: 10_000 },
   use: {
     baseURL: `http://localhost:${WEB_PORT}`,
