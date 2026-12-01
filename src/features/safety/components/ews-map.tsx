@@ -14,6 +14,7 @@ import { ewsColor, PIPELINE_COLOR, SAFE_COLOR, withAlpha } from '../lib/colors';
 import { pipelinePaths, pipelinesBounds, type PipelinePath } from '../lib/ews';
 import type { EwsThresholds } from '../lib/thresholds';
 import { MAP_FONT } from '@/shared/map/constants';
+import { textLayerIfAny } from '@/shared/map/text-layer';
 
 function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
@@ -141,21 +142,25 @@ function VesselLayers({
         getLineWidth: 3,
         getLineColor: SAFETY_COLORS.selected,
       }),
-      new TextLayer<SafetyVesselStateDto>({
-        id: 'ews-vessels-label',
-        data: flagged,
-        getPosition: (d) => [d.lon, d.lat],
-        getText: (d) => labels.distance(d),
-        getSize: 11,
-        getPixelOffset: [0, -24],
-        getColor: [241, 245, 249, 255],
-        outlineWidth: 3,
-        outlineColor: [7, 13, 23, 230],
-        fontSettings: { sdf: true },
-        fontWeight: 600,
-        characterSet: 'auto',
-        fontFamily: MAP_FONT,
-      }),
+      ...textLayerIfAny(
+        flagged,
+        () =>
+          new TextLayer<SafetyVesselStateDto>({
+            id: 'ews-vessels-label',
+            data: flagged,
+            getPosition: (d) => [d.lon, d.lat],
+            getText: (d) => labels.distance(d),
+            getSize: 11,
+            getPixelOffset: [0, -24],
+            getColor: [241, 245, 249, 255],
+            outlineWidth: 3,
+            outlineColor: [7, 13, 23, 230],
+            fontSettings: { sdf: true },
+            fontWeight: 600,
+            characterSet: 'auto',
+            fontFamily: MAP_FONT,
+          }),
+      ),
     ];
   }, [states, selectedMmsi, onSelect, labels]);
   const getTooltip = useCallback(

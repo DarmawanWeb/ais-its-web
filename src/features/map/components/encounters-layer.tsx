@@ -16,6 +16,7 @@ import { useNow } from '@/shared/hooks/use-now';
 import { encounterOverlays, riskRgba, type EncounterOverlay } from '../lib/encounters';
 import { snappedBbox } from '../lib/surveillance';
 import { MAP_FONT } from '@/shared/map/constants';
+import { textLayerIfAny } from '@/shared/map/text-layer';
 
 /** Samples of the drawn encounters: only the latest one is used (a short history is enough). */
 const HISTORY_WINDOW_MS = 10 * 60_000;
@@ -113,21 +114,25 @@ export function EncountersLayer() {
         getLineColor: (d) => riskRgba(d.risk),
         pickable: true,
       }),
-      new TextLayer<EncounterOverlay>({
-        id: 'encounter-cpa-label',
-        data: overlays,
-        getPosition: (d) => d.cpaPoint,
-        getText: label,
-        getSize: 11,
-        getPixelOffset: [0, -18],
-        getColor: [241, 245, 249, 255],
-        outlineWidth: 3,
-        outlineColor: [7, 13, 23, 230],
-        fontSettings: { sdf: true },
-        fontWeight: 600,
-        characterSet: 'auto',
-        fontFamily: MAP_FONT,
-      }),
+      ...textLayerIfAny(
+        overlays,
+        () =>
+          new TextLayer<EncounterOverlay>({
+            id: 'encounter-cpa-label',
+            data: overlays,
+            getPosition: (d) => d.cpaPoint,
+            getText: label,
+            getSize: 11,
+            getPixelOffset: [0, -18],
+            getColor: [241, 245, 249, 255],
+            outlineWidth: 3,
+            outlineColor: [7, 13, 23, 230],
+            fontSettings: { sdf: true },
+            fontWeight: 600,
+            characterSet: 'auto',
+            fontFamily: MAP_FONT,
+          }),
+      ),
     ];
   }, [visible, overlays, label]);
 

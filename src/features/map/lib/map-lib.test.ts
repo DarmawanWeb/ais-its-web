@@ -320,6 +320,24 @@ describe('vessel layers', () => {
       'live-vessels-cluster-counts',
     ]);
   });
+
+  it('leaves out text layers without text (an empty map: no WebGL font-atlas warning)', () => {
+    const empty = buildVesselBuffers([]);
+    const clusters = createVesselLayers(empty, [], {
+      lod: 'cluster',
+      zoom: 3,
+      atlas: null,
+      selected: null,
+    });
+    expect(clusters.map((l) => l.id)).toEqual(['live-vessels-clusters']);
+    const icons = createVesselLayers(empty, null, {
+      lod: 'icon',
+      zoom: 13,
+      atlas: { url: 'data:', mapping: {} } as never,
+      selected: null,
+    });
+    expect(icons.map((l) => l.id)).not.toContain('live-vessels-labels');
+  });
 });
 
 describe('encounter overlays', () => {

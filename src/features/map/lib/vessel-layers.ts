@@ -23,6 +23,7 @@ import {
 
 import type { SafetyClass } from './vessel-filters';
 import { MAP_FONT } from '@/shared/map/constants';
+import { textLayerIfAny } from '@/shared/map/text-layer';
 
 /**
  * Live vessel rendering for up to ~10 000 vessels:
@@ -305,20 +306,25 @@ export function createVesselLayers(
           return !!cluster;
         },
       }),
-      new TextLayer<VesselCluster>({
-        id: `${id}-cluster-counts`,
-        data: clusters as VesselCluster[],
-        getPosition: (d) => d.position,
-        getText: (d) => (d.count >= 1000 ? `${Math.round(d.count / 100) / 10}k` : String(d.count)),
-        getSize: 12,
-        getColor: [255, 255, 255, 255],
-        fontWeight: 700,
-        characterSet: 'auto',
-        fontFamily: MAP_FONT,
-        fontSettings: { sdf: true },
-        outlineWidth: 2,
-        outlineColor: [7, 13, 23, 200],
-      }),
+      ...textLayerIfAny(
+        clusters,
+        () =>
+          new TextLayer<VesselCluster>({
+            id: `${id}-cluster-counts`,
+            data: clusters as VesselCluster[],
+            getPosition: (d) => d.position,
+            getText: (d) =>
+              d.count >= 1000 ? `${Math.round(d.count / 100) / 10}k` : String(d.count),
+            getSize: 12,
+            getColor: [255, 255, 255, 255],
+            fontWeight: 700,
+            characterSet: 'auto',
+            fontFamily: MAP_FONT,
+            fontSettings: { sdf: true },
+            outlineWidth: 2,
+            outlineColor: [7, 13, 23, 200],
+          }),
+      ),
     ];
   }
 
@@ -383,24 +389,28 @@ export function createVesselLayers(
     if (zoom >= LABEL_MIN_ZOOM) {
       const labelled = records.slice(0, MAX_LABELS);
       layers.push(
-        new TextLayer<VesselLiveRecord, CollisionFilterExtensionProps<VesselLiveRecord>>({
-          id: `${id}-labels`,
-          data: labelled,
-          getPosition: (record) => [record.lon, record.lat],
-          getText: (record) => record.vessel?.name ?? String(record.mmsi),
-          getSize: 11,
-          getPixelOffset: [0, iconSize * 0.5 + 8],
-          getColor: [241, 245, 249, 255],
-          outlineWidth: 3,
-          outlineColor: [7, 13, 23, 220],
-          fontSettings: { sdf: true },
-          fontWeight: 600,
-          characterSet: 'auto',
-          fontFamily: MAP_FONT,
-          extensions: [new CollisionFilterExtension()],
-          collisionGroup: 'vessel-labels',
-          getCollisionPriority: (record: VesselLiveRecord) => (safetyRingKind(record) ? 10 : 0),
-        }),
+        ...textLayerIfAny(
+          labelled,
+          () =>
+            new TextLayer<VesselLiveRecord, CollisionFilterExtensionProps<VesselLiveRecord>>({
+              id: `${id}-labels`,
+              data: labelled,
+              getPosition: (record) => [record.lon, record.lat],
+              getText: (record) => record.vessel?.name ?? String(record.mmsi),
+              getSize: 11,
+              getPixelOffset: [0, iconSize * 0.5 + 8],
+              getColor: [241, 245, 249, 255],
+              outlineWidth: 3,
+              outlineColor: [7, 13, 23, 220],
+              fontSettings: { sdf: true },
+              fontWeight: 600,
+              characterSet: 'auto',
+              fontFamily: MAP_FONT,
+              extensions: [new CollisionFilterExtension()],
+              collisionGroup: 'vessel-labels',
+              getCollisionPriority: (record: VesselLiveRecord) => (safetyRingKind(record) ? 10 : 0),
+            }),
+        ),
       );
     }
   } else {

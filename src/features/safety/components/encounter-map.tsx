@@ -11,6 +11,7 @@ import { rgbaToCss, type Rgba } from '@/shared/theme/tokens';
 import { riskColor, VESSEL_A_COLOR, VESSEL_B_COLOR, withAlpha } from '../lib/colors';
 import { closestSample, pairTrackWindow } from '../lib/encounters';
 import { MAP_FONT } from '@/shared/map/constants';
+import { textLayerIfAny } from '@/shared/map/text-layer';
 
 interface TrackPath {
   key: 'a' | 'b';
@@ -143,21 +144,25 @@ function EncounterLayers({
         getLineWidth: 2,
         getLineColor: (d) => riskColor(d.risk),
       }),
-      new TextLayer<(typeof closestLine)[number]>({
-        id: 'encounter-closest-label',
-        data: closestLine,
-        getPosition: (d) => [(d.source[0] + d.target[0]) / 2, (d.source[1] + d.target[1]) / 2],
-        getText: () => cpaLabel,
-        getSize: 12,
-        getPixelOffset: [0, -16],
-        getColor: [241, 245, 249, 255],
-        outlineWidth: 3,
-        outlineColor: [7, 13, 23, 230],
-        fontSettings: { sdf: true },
-        fontWeight: 600,
-        characterSet: 'auto',
-        fontFamily: MAP_FONT,
-      }),
+      ...textLayerIfAny(
+        closestLine,
+        () =>
+          new TextLayer<(typeof closestLine)[number]>({
+            id: 'encounter-closest-label',
+            data: closestLine,
+            getPosition: (d) => [(d.source[0] + d.target[0]) / 2, (d.source[1] + d.target[1]) / 2],
+            getText: () => cpaLabel,
+            getSize: 12,
+            getPixelOffset: [0, -16],
+            getColor: [241, 245, 249, 255],
+            outlineWidth: 3,
+            outlineColor: [7, 13, 23, 230],
+            fontSettings: { sdf: true },
+            fontWeight: 600,
+            characterSet: 'auto',
+            fontFamily: MAP_FONT,
+          }),
+      ),
       new ScatterplotLayer<(typeof ends)[number]>({
         id: 'encounter-ends',
         data: ends,
@@ -170,17 +175,21 @@ function EncounterLayers({
         getLineWidth: 2,
         getLineColor: [255, 255, 255, 255],
       }),
-      new TextLayer<(typeof ends)[number]>({
-        id: 'encounter-ends-label',
-        data: ends,
-        getPosition: (d) => d.position,
-        getText: (d) => d.key.toUpperCase(),
-        getSize: 11,
-        getColor: [7, 13, 23, 255],
-        fontWeight: 700,
-        characterSet: 'auto',
-        fontFamily: MAP_FONT,
-      }),
+      ...textLayerIfAny(
+        ends,
+        () =>
+          new TextLayer<(typeof ends)[number]>({
+            id: 'encounter-ends-label',
+            data: ends,
+            getPosition: (d) => d.position,
+            getText: (d) => d.key.toUpperCase(),
+            getSize: 11,
+            getColor: [7, 13, 23, 255],
+            fontWeight: 700,
+            characterSet: 'auto',
+            fontFamily: MAP_FONT,
+          }),
+      ),
     ];
   }, [tracks, samples, closest, cpaLabel]);
 

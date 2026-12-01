@@ -68,6 +68,19 @@ const ACCOUNTS: readonly { role: Role; email: string; password: string }[] = [
 const can = (role: Role, permission?: Permission) =>
   !permission || role === 'super_admin' || ROLE_PERMISSIONS[role].includes(permission);
 
+/**
+ * The Martin tile server behind `/tiles` (spec §12): the mock gateway has none and answers 404,
+ * as a gateway without a tile server does. The live map probes the zones TileJSON there and
+ * falls back to `GET /zones/geojson`; the browser still logs the 404 of the probe.
+ */
+const isTileServerProbe = (url: string) => {
+  try {
+    return new URL(url).pathname.startsWith('/tiles/');
+  } catch {
+    return false;
+  }
+};
+
 /** Resources of the app itself (the preview server and the mock gateway behind it). */
 const isAppResource = (url: string) => {
   try {
@@ -88,7 +101,12 @@ function watchProblems(page: Page): string[] {
     const text = message.text();
     if (message.type() === 'error') {
       const source = message.location().url;
-      if (text.startsWith('Failed to load resource') && source && !isAppResource(source)) return;
+      if (
+        text.startsWith('Failed to load resource') &&
+        source &&
+        (!isAppResource(source) || isTileServerProbe(source))
+      )
+        return;
       problems.push(`console.error: ${text}`);
     } else if (text.includes('[i18n] missing key')) problems.push(text);
   });
