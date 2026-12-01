@@ -118,7 +118,12 @@ export function RegistryLookupDialog({
                     </span>
                     <span className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
                       <span>
-                        MMSI <MmsiText mmsi={entry.mmsi} />
+                        MMSI{' '}
+                        {entry.mmsi === null ? (
+                          <span className="font-mono">—</span>
+                        ) : (
+                          <MmsiText mmsi={entry.mmsi} />
+                        )}
                       </span>
                       <span>
                         IMO <span className="font-mono">{entry.imo ?? '—'}</span>

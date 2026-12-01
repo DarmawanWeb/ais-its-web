@@ -10,7 +10,11 @@ export interface RegistryParticularsDto {
   id: string;
   /** @nullable */
   imo: string | null;
-  mmsi: number;
+  /**
+   * MMSI; `null` for a ship known only by its IMO number (no radio identity in the source)
+   * @nullable
+   */
+  mmsi: number | null;
   name: string;
   /**
    * Year built

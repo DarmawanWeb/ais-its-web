@@ -60,7 +60,8 @@ export function registryPrefill(
   types: readonly Pick<VesselTypeDto, 'id' | 'code' | 'name'>[] = [],
 ): RegistryPrefill[] {
   const prefill: RegistryPrefill[] = [{ field: 'name', value: entry.name }];
-  prefill.push({ field: 'mmsi', value: entry.mmsi });
+  // IMO-only registry entries (older ships) have no MMSI to propose.
+  if (entry.mmsi !== null) prefill.push({ field: 'mmsi', value: entry.mmsi });
   if (entry.imo) prefill.push({ field: 'imo', value: entry.imo.replace(/^IMO\s*/i, '') });
   const flag = entry.flag?.trim().toUpperCase();
   if (flag && FLAG_PATTERN.test(flag)) prefill.push({ field: 'flag', value: flag });

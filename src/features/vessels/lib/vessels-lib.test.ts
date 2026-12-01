@@ -229,6 +229,12 @@ describe('registry lookup', () => {
     });
     expect(values.dimensions).toMatchObject({ gt: 2877, dwt: 3500, loa: 73.3, b: 16.3, t: 4.1 });
   });
+
+  it('proposes no MMSI for an entry known only by its IMO number', () => {
+    const prefill = registryPrefill({ ...ENTRY, mmsi: null }, types);
+    expect(prefill.map((item) => item.field)).not.toContain('mmsi');
+    expect(applyPrefill(vesselFormDefaults(), prefill)).toMatchObject({ imo: '9037941' });
+  });
 });
 
 describe('vessel helpers', () => {
