@@ -3,7 +3,7 @@
 // admin) by declaring the same method and path.
 import { permissionsForRoles, parseRoles } from '@darmawanweb/ais-its-contracts/auth';
 
-import { DEMO_CREATED_AT, membershipsOf, organizationOf, ORGS, pageOf } from '../lib.mjs';
+import { DEMO_CREATED_AT, membershipsOf, organizationOf, ORGS, pageOf, viewAsOf } from '../lib.mjs';
 
 /** @type {import('../lib.mjs').MockRoute[]} */
 export const routes = [
@@ -26,6 +26,8 @@ export const routes = [
         activeOrgId: claims.org ?? null,
         roles: claims.roles ?? [],
         permissions: [...permissionsForRoles(parseRoles(claims.roles ?? []))].sort(),
+        // The session's view (auth 0.2.2): roles and permissions above are the token's.
+        viewAs: viewAsOf(claims.sid),
       });
     },
   },

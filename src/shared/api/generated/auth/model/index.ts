@@ -3,7 +3,7 @@
  * Do not edit manually.
  * AIS Maritime Intelligence — AIS ITS Auth Service
  * Identity, organizations, memberships and roles, sessions, JWT signing keys and JWKS, API keys, MFA and the central audit log
- * OpenAPI spec version: 0.2.1
+ * OpenAPI spec version: 0.2.2
  */
 
 export * from './accessTokenDto';
@@ -98,6 +98,8 @@ export * from './sentInvitationDtoRole';
 export * from './sessionDto';
 export * from './sessionsControllerList200';
 export * from './sessionsControllerListParams';
+export * from './startViewAsDto';
+export * from './startViewAsDtoRole';
 export * from './switchOrganizationDto';
 export * from './switchOrganizationResponseDto';
 export * from './updateMeDto';
@@ -116,3 +118,8 @@ export * from './usersControllerListParams';
 export * from './usersControllerListStatus';
 export * from './verifiedTokenDto';
 export * from './verifiedTokenDtoRolesItem';
+export * from './viewAsDto';
+export * from './viewAsDtoOrgKind';
+export * from './viewAsDtoRealRolesItem';
+export * from './viewAsDtoRole';
+export * from './viewAsResponseDto';

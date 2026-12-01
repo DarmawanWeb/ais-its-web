@@ -18,6 +18,13 @@ export interface SessionClaims {
   /** Expiry, seconds since epoch. */
   readonly exp: number;
   readonly iat: number;
+  /**
+   * `act.sub` (RFC 8693 actor): set on the tokens of a super admin viewing the platform as an
+   * organization role (POST /auth/view-as). Informational only: the contracts schema strips the
+   * claim and no service grants anything on it; the UI reads it from the raw payload as a hint
+   * that the session is a view until GET /me reports the view itself.
+   */
+  readonly actor: string | null;
 }
 
 function base64UrlDecode(segment: string): string {
@@ -40,6 +47,14 @@ export function decodeJwtPayload(token: string): Record<string, unknown> | null 
   }
 }
 
+/** Subject of the `act` claim (RFC 8693 §4.1), or null. */
+function actorOf(payload: Record<string, unknown>): string | null {
+  const act = payload.act;
+  if (!act || typeof act !== 'object') return null;
+  const sub = (act as Record<string, unknown>).sub;
+  return typeof sub === 'string' && sub !== '' ? sub : null;
+}
+
 /**
  * Reads the claims of an access token. Uses the contracts schema and falls back to a lenient
  * read (unknown shapes from a newer auth service must not lock users out of the UI; the API
@@ -48,6 +63,7 @@ export function decodeJwtPayload(token: string): Record<string, unknown> | null 
 export function parseAccessToken(token: string): SessionClaims | null {
   const payload = decodeJwtPayload(token);
   if (!payload) return null;
+  const actor = actorOf(payload);
   const strict = AccessTokenClaimsSchema.safeParse(payload);
   if (strict.success) {
     const c = strict.data;
@@ -60,6 +76,7 @@ export function parseAccessToken(token: string): SessionClaims | null {
       name: c.name,
       exp: c.exp,
       iat: c.iat,
+      actor,
     };
   }
   const { sub, sid, org, roles, email, name, exp, iat } = payload;
@@ -73,5 +90,6 @@ export function parseAccessToken(token: string): SessionClaims | null {
     name: typeof name === 'string' ? name : '',
     exp,
     iat: typeof iat === 'number' ? iat : Math.floor(Date.now() / 1000),
+    actor,
   };
 }

@@ -12,7 +12,11 @@ import {
   type LoginSuccess,
   type Membership,
   normalizeMemberships,
+  parseViewAs,
   type TokenResponse,
+  type ViewAs,
+  type ViewAsResponse,
+  type ViewAsRole,
 } from './auth-api';
 import { withCrossTabLock } from './cross-tab-lock';
 import { parseAccessToken, type SessionClaims } from './token';
@@ -30,6 +34,13 @@ export interface SessionState {
   /** Profile returned at login (or by GET /me). */
   user: AuthUser | null;
   memberships: readonly Membership[];
+  /**
+   * The view of a super admin viewing the platform as an organization role (POST
+   * /auth/view-as), as the auth service reported it (start answer, GET /me, another tab); kept
+   * only while the access token is the view's own (its role in its organization). The token's
+   * `act` claim (SessionClaims.actor) tells that a session is a view before this is known.
+   */
+  viewAs: ViewAs | null;
   /** Why the last session ended (the login page explains it). */
   endReason: SessionEndReason | null;
   /**
@@ -46,6 +57,7 @@ const initialState: SessionState = {
   claims: null,
   user: null,
   memberships: [],
+  viewAs: null,
   endReason: null,
   logoutPending: false,
 };
@@ -69,7 +81,7 @@ const LOGOUT_PENDING_KEY = 'ais-auth:logout-pending';
 const LOGOUT_RETRY_DELAYS_MS = [5_000, 15_000, 30_000, 60_000] as const;
 const LOGOUT_MAX_RETRIES = 12;
 
-type TokenSource = 'login' | 'refresh' | 'switch';
+type TokenSource = 'login' | 'refresh' | 'switch' | 'view-as';
 
 type BroadcastMessage =
   | {
@@ -79,6 +91,8 @@ type BroadcastMessage =
       /** Local-clock expiry (all tabs share the clock). */
       expiresAt: number;
       expiresIn: number;
+      /** The sender's view of the session (ViewAs), adopted when the token is the view's own. */
+      viewAs?: unknown;
     }
   | { type: 'logout' };
 
@@ -195,11 +209,32 @@ interface ApplyTokenExtras {
   memberships?: readonly Membership[] | undefined;
   /** Local-clock expiry (tokens from other tabs); default: now + lifetime. */
   expiresAt?: number | undefined;
+  /**
+   * The view the token belongs to (view-as answers, other tabs): `null` = no view; undefined =
+   * not said (refresh, login, switch), the known view is then kept while the token is its own.
+   */
+  viewAs?: ViewAs | null | undefined;
+}
+
+/** The token is the view's own: exactly the viewed role in the viewed organization. */
+function tokenIsView(view: ViewAs, claims: SessionClaims): boolean {
+  return claims.org === view.orgId && claims.roles.length === 1 && claims.roles[0] === view.role;
+}
+
+function nextViewAs(
+  previous: SessionState,
+  claims: SessionClaims,
+  given: ViewAs | null | undefined,
+): ViewAs | null {
+  if (given === null) return null;
+  if (given && tokenIsView(given, claims)) return given;
+  const kept = previous.claims?.sub === claims.sub ? previous.viewAs : null;
+  return kept && tokenIsView(kept, claims) ? kept : null;
 }
 
 /**
- * Adopts a new access token (login, refresh, org switch or another tab). Keeps the profile
- * and memberships when the user did not change.
+ * Adopts a new access token (login, refresh, org switch, view-as or another tab). Keeps the
+ * profile and memberships when the user did not change.
  */
 function applyToken(tokens: TokenResponse, extras: ApplyTokenExtras = {}): SessionClaims {
   const claims = parseAccessToken(tokens.accessToken);
@@ -214,6 +249,7 @@ function applyToken(tokens: TokenResponse, extras: ApplyTokenExtras = {}): Sessi
       claims,
       user: extras.user ?? (sameUser ? previous.user : null) ?? userFromClaims(claims),
       memberships: extras.memberships ?? (sameUser ? previous.memberships : []),
+      viewAs: nextViewAs(previous, claims, extras.viewAs),
       endReason: null,
     };
   });
@@ -222,13 +258,14 @@ function applyToken(tokens: TokenResponse, extras: ApplyTokenExtras = {}): Sessi
 }
 
 function broadcastToken(source: TokenSource, tokens: TokenResponse): void {
-  const { expiresAt } = sessionStore.getState();
+  const { expiresAt, viewAs } = sessionStore.getState();
   broadcast({
     type: 'token',
     source,
     accessToken: tokens.accessToken,
     expiresAt: expiresAt ?? Date.now() + tokens.expiresIn * 1000,
     expiresIn: tokens.expiresIn,
+    viewAs,
   });
 }
 
@@ -455,9 +492,98 @@ export async function switchOrganization(orgId: string): Promise<SessionClaims> 
   return claims;
 }
 
-/** Stores the profile and memberships loaded by GET /me. */
-export function setProfile(user: AuthUser, memberships: readonly Membership[]): void {
-  sessionStore.setState({ user, memberships });
+/** What GET /me says about the session besides the profile. */
+export interface ProfileSessionInfo {
+  /** The session's view (`undefined`: not reported, auth before 0.2.2). */
+  viewAs?: ViewAs | null | undefined;
+  /** Active organization and roles of the token that loaded the profile, when reported. */
+  activeOrgId?: string | null | undefined;
+  roles?: readonly string[] | undefined;
+}
+
+const sameRoles = (a: readonly string[], b: readonly string[]) =>
+  a.length === b.length && [...a].sort().join(',') === [...b].sort().join(',');
+
+/**
+ * GET /me describes the token it was loaded with: an answer for an earlier token (a /me in flight
+ * while a view started or ended) must not overwrite what the current token says.
+ */
+function describesToken(info: ProfileSessionInfo, claims: SessionClaims | null): boolean {
+  if (!claims) return false;
+  if (info.activeOrgId !== undefined && info.activeOrgId !== claims.org) return false;
+  if (info.roles !== undefined && !sameRoles(info.roles, claims.roles)) return false;
+  if (info.viewAs) return tokenIsView(info.viewAs, claims);
+  // "No view" from a view's token (act claim) is an answer about an earlier token.
+  return claims.actor === null;
+}
+
+/** Stores the profile and memberships loaded by GET /me (and the session's view it reports). */
+export function setProfile(
+  user: AuthUser,
+  memberships: readonly Membership[],
+  info: ProfileSessionInfo = {},
+): void {
+  sessionStore.setState((state) =>
+    info.viewAs !== undefined && describesToken(info, state.claims)
+      ? { user, memberships, viewAs: info.viewAs }
+      : { user, memberships },
+  );
+}
+
+// --- view-as (super admin) -------------------------------------------------------------------
+
+/** The session ended (sign-out here or in another tab) while a view-as call was under way. */
+export class SessionEndedError extends Error {
+  constructor() {
+    super('The session ended');
+    this.name = 'SessionEndedError';
+  }
+}
+
+/**
+ * POST /auth/view-as or /auth/view-as/exit, adopting the token of the answer, under the
+ * cross-tab lock of refreshes: a refresh sent before the call (here or in another tab) cannot
+ * deliver its older token after the answer was adopted. The request skips the refresh-on-401
+ * (that refresh would wait for this lock): on a 401 the token is refreshed once outside the lock
+ * and the call repeated.
+ */
+async function changeView(request: () => Promise<ViewAsResponse>): Promise<ViewAsResponse> {
+  const started = generation;
+  const ended = () => generation !== started || readLogoutPending() !== null;
+  for (let attempt = 0; ; attempt += 1) {
+    const presented = getAccessToken();
+    try {
+      return await withCrossTabLock(AUTH_LOCK, async () => {
+        if (ended()) throw new SessionEndedError();
+        const response = await request();
+        if (ended()) throw new SessionEndedError();
+        applyToken(response, { viewAs: response.viewAs });
+        broadcastToken('view-as', response);
+        return response;
+      });
+    } catch (error) {
+      const unauthorized = isApiProblem(error) && error.status === 401;
+      if (attempt === 0 && unauthorized && !ended() && (await refreshAccessToken(presented))) {
+        continue;
+      }
+      throw error;
+    }
+  }
+}
+
+/**
+ * A super admin views the platform as `role` of the organization `orgId` (POST /auth/view-as):
+ * the session's tokens carry exactly that role there until exitViewAs(). Rejects with the
+ * ApiProblem of the auth service (403 PLATFORM_ADMIN_REQUIRED, 404 ORGANIZATION_NOT_FOUND,
+ * 409 VIEW_AS_ACTIVE, 422 ROLE_NOT_GRANTABLE…) or SessionEndedError.
+ */
+export function startViewAs(target: { orgId: string; role: ViewAsRole }): Promise<ViewAsResponse> {
+  return changeView(() => authApi.startViewAs(target));
+}
+
+/** Leaves the view (POST /auth/view-as/exit): the own access again, in the same session. */
+export function exitViewAs(): Promise<ViewAsResponse> {
+  return changeView(() => authApi.exitViewAs());
 }
 
 function onBroadcast(message: BroadcastMessage | null | undefined): void {
@@ -475,7 +601,12 @@ function onBroadcast(message: BroadcastMessage | null | undefined): void {
   try {
     applyToken(
       { accessToken: message.accessToken, expiresIn: message.expiresIn },
-      { expiresAt: Number.isFinite(message.expiresAt) ? message.expiresAt : undefined },
+      {
+        expiresAt: Number.isFinite(message.expiresAt) ? message.expiresAt : undefined,
+        // A view the sender knows; "none" from it keeps this tab's rule (kept while the token
+        // is the view's own), so a tab that has not loaded /me yet never erases what it knows.
+        viewAs: parseViewAs(message.viewAs) ?? undefined,
+      },
     );
   } catch {
     // ignore malformed messages

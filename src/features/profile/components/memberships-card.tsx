@@ -4,7 +4,7 @@ import { ArrowRightLeft, Building2, CircleCheck } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import type { MembershipDto } from '@/shared/api/generated/auth/model';
-import { switchOrganization } from '@/shared/auth';
+import { switchOrganization, useSession } from '@/shared/auth';
 import { EmptyState } from '@/shared/domain-ui/feedback';
 import { Section } from '@/shared/domain-ui/section';
 import { formatDateTime } from '@/shared/lib/format';
@@ -28,6 +28,8 @@ export function MembershipsCard({
 }) {
   const { t, i18n } = useTranslation('profile');
   const locale = useAppLanguage();
+  // A view (super admin viewing as a role) keeps its organization: switch-org answers 409.
+  const { isViewingAs } = useSession();
   const switchOrg = useMutation({
     mutationFn: (orgId: string) => switchOrganization(orgId),
     onSuccess: (_claims, orgId) => {
@@ -94,7 +96,7 @@ export function MembershipsCard({
                       <Badge variant="success">
                         <CircleCheck aria-hidden /> {t('memberships.active')}
                       </Badge>
-                    ) : (
+                    ) : isViewingAs ? null : (
                       <Button
                         variant="outline"
                         size="xs"

@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 // Mock of the gateway for e2e tests, screenshots and backend-less development (`pnpm e2e:mock`):
-//   core          the auth session endpoints of spec §13.1 (rotating HttpOnly refresh cookie)
+//   core          the auth session endpoints of spec §13.1 (rotating HttpOnly refresh cookie),
+//                 including switch-org and view-as (auth 0.2.2: a super admin's session viewing
+//                 the platform as an organization role; its tokens carry only that role)
 //   base/*.mjs    foundation defaults several features read (GET /me, organizations, vessel
 //                 search, live positions, safety states, alert summary)
 //   routes/*.mjs  one module per feature, routes/<feature>.mjs, loaded automatically; a feature
@@ -24,13 +26,18 @@ import {
   can,
   claimsOf,
   decodeToken,
+  findOrganization,
   membershipsOf,
   MockHttpError,
   problem,
   readBody,
+  rolesOf,
   send,
   ACCOUNTS,
   validateModule,
+  VIEW_AS_ROLES,
+  viewAsOf,
+  VIEWS,
 } from './lib.mjs';
 import { createRealtime } from './realtime.mjs';
 
@@ -78,28 +85,29 @@ function authenticate(token) {
 
 const b64 = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
 
+/** An access token of the session `sid`: during a view exactly the viewed role, with `act`. */
 function accessToken(user, orgId, sid) {
   const now = Math.floor(Date.now() / 1000);
-  const membership = user.memberships.find((m) => m.orgId === orgId);
-  const roles = [
-    ...(membership ? [membership.role] : []),
-    ...(user.platformAdmin ? ['super_admin'] : []),
-  ];
+  const view = VIEWS.get(sid);
   const claims = {
     iss: 'ais-its-auth',
     aud: 'ais-its-api',
     sub: user.id,
     sid,
-    org: orgId,
-    roles,
+    org: view ? view.orgId : orgId,
+    roles: view ? [view.role] : rolesOf(user, orgId),
     email: user.email,
     name: user.name,
     typ: 'access',
     iat: now,
     exp: now + 900,
+    // RFC 8693 actor: informational, the contracts claims schema strips it.
+    ...(view ? { act: { sub: user.id } } : {}),
   };
   return `${b64({ alg: 'EdDSA', typ: 'JWT', kid: 'mock' })}.${b64(claims)}.bW9jaw`;
 }
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function cookie(token) {
   return token
@@ -119,6 +127,11 @@ function coreRoutes() {
     const refresh = randomBytes(32).toString('base64url');
     sessions.set(refresh, { userId: user.id, orgId, sid });
     return { refresh, token: accessToken(user, orgId, sid), sid };
+  }
+
+  /** Active organization of the session `sid` (its refresh tokens carry it). */
+  function setSessionOrg(sid, orgId) {
+    for (const session of sessions.values()) if (session.sid === sid) session.orgId = orgId;
   }
 
   /** @type {import('./lib.mjs').MockRoute[]} */
@@ -173,9 +186,11 @@ function coreRoutes() {
       handler: ({ req, send }) => {
         const presented = readCookie(req);
         const session = presented ? sessions.get(presented) : undefined;
-        // Logout revokes the whole family (spec §8.3).
-        if (session)
+        // Logout revokes the whole family (spec §8.3) and ends its view.
+        if (session) {
           for (const [token, s] of sessions) if (s.sid === session.sid) sessions.delete(token);
+          VIEWS.delete(session.sid);
+        }
         return send(204, undefined, { 'Set-Cookie': cookie(null) });
       },
     },
@@ -189,16 +204,90 @@ function coreRoutes() {
       method: 'POST',
       path: '/api/v2/auth/switch-org',
       handler: async ({ claims, user, body, send, problem }) => {
+        if (VIEWS.has(claims.sid)) {
+          return problem(409, 'VIEW_AS_ACTIVE', 'View-as active', {
+            detail: 'The session is a view; leave it first (POST /auth/view-as/exit)',
+          });
+        }
         const { orgId } = await body();
         if (!user || !(user.platformAdmin || user.memberships.some((m) => m.orgId === orgId))) {
           return problem(403, 'FORBIDDEN', 'Forbidden');
         }
-        for (const session of sessions.values())
-          if (session.sid === claims.sid) session.orgId = orgId;
+        setSessionOrg(claims.sid, orgId);
         return send(200, {
           accessToken: accessToken(user, orgId, claims.sid),
           expiresIn: 900,
           activeOrgId: orgId,
+        });
+      },
+    },
+    {
+      // services/auth README "View-as": a super admin's session becomes a view of one
+      // organization as one of its roles; start and exit never touch the refresh cookie.
+      method: 'POST',
+      path: '/api/v2/auth/view-as',
+      handler: async ({ claims, user, body, send, problem }) => {
+        // The token's super_admin role and the account flag (a view's token has neither role).
+        if (!user?.platformAdmin || !(claims.roles ?? []).includes('super_admin')) {
+          return problem(403, 'PLATFORM_ADMIN_REQUIRED', 'Platform administrator required');
+        }
+        if (VIEWS.has(claims.sid)) {
+          return problem(409, 'VIEW_AS_ACTIVE', 'View-as active', {
+            detail: 'The session already is a view; leave it first (POST /auth/view-as/exit)',
+          });
+        }
+        const { orgId, role } = await body();
+        const errors = [];
+        if (typeof orgId !== 'string' || !UUID.test(orgId))
+          errors.push({ field: 'orgId', message: 'orgId must be a UUID' });
+        if (!VIEW_AS_ROLES.includes(role))
+          errors.push({
+            field: 'role',
+            message: `role must be one of ${VIEW_AS_ROLES.join(', ')}`,
+          });
+        if (errors.length > 0)
+          return problem(400, 'VALIDATION_FAILED', 'Validation failed', { errors });
+        const org = findOrganization(orgId);
+        if (!org) return problem(404, 'ORGANIZATION_NOT_FOUND', 'Organization not found');
+        if (role === 'authority' && org.kind !== 'authority') {
+          return problem(422, 'ROLE_NOT_GRANTABLE', 'Role not grantable', {
+            detail: 'authority can only be granted in organizations of kind authority',
+          });
+        }
+        VIEWS.set(claims.sid, {
+          userId: user.id,
+          role,
+          orgId: org.id,
+          orgName: org.name,
+          orgSlug: org.slug,
+          orgKind: org.kind,
+          returnOrgId: claims.org ?? null,
+          startedAt: new Date().toISOString(),
+        });
+        setSessionOrg(claims.sid, org.id);
+        return send(200, {
+          accessToken: accessToken(user, org.id, claims.sid),
+          expiresIn: 900,
+          activeOrgId: org.id,
+          viewAs: viewAsOf(claims.sid),
+        });
+      },
+    },
+    {
+      method: 'POST',
+      path: '/api/v2/auth/view-as/exit',
+      handler: ({ claims, user, send, problem }) => {
+        const view = VIEWS.get(claims.sid);
+        if (!user || !view) return problem(409, 'VIEW_AS_NOT_ACTIVE', 'View-as not active');
+        // The organization active before the view, unless it was deleted since.
+        const orgId = viewAsOf(claims.sid)?.returnOrgId ?? null;
+        VIEWS.delete(claims.sid);
+        setSessionOrg(claims.sid, orgId);
+        return send(200, {
+          accessToken: accessToken(user, orgId, claims.sid),
+          expiresIn: 900,
+          activeOrgId: orgId,
+          viewAs: null,
         });
       },
     },

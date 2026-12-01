@@ -16,6 +16,8 @@ export interface TestClaims {
   email?: string;
   name?: string;
   ttlSeconds?: number;
+  /** `act.sub` of a view's token (a super admin viewing as a role, auth 0.2.2). */
+  actor?: string;
 }
 
 function base64Url(value: string): string {
@@ -44,6 +46,7 @@ export function makeAccessToken(claims: TestClaims = {}): string {
     iat: now,
     exp: now + (claims.ttlSeconds ?? 900),
     jti: counter,
+    ...(claims.actor ? { act: { sub: claims.actor } } : {}),
   };
   return `${base64Url(JSON.stringify({ alg: 'EdDSA', typ: 'JWT', kid: 'test' }))}.${base64Url(JSON.stringify(payload))}.c2lnbmF0dXJl`;
 }

@@ -66,6 +66,7 @@
     },
     "actions": "Actions for {{name}}",
     "viewMembers": "View members",
+    "viewAs": "View as…",
     "noMatches": "No organization matches",
     "noMatchesHint": "Try another name or kind, or clear the filters.",
     "empty": "No organizations yet",

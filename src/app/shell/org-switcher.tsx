@@ -78,6 +78,10 @@ export function OrgSwitcher({ className }: { className?: string }) {
     },
   });
 
+  // A view keeps the viewed organization until it ends (switch-org answers 409 VIEW_AS_ACTIVE);
+  // the view-as banner names it.
+  if (session.isViewingAs) return null;
+
   const current = options.find((option) => option.orgId === session.orgId);
   const label =
     current?.name ??

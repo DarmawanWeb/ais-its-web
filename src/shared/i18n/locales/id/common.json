@@ -71,6 +71,60 @@
     },
     "sidebar": "Panel samping aplikasi"
   },
+  "viewAs": {
+    "open": "Lihat sebagai…",
+    "title": "Lihat sebagai peran organisasi",
+    "description": "Lihat platform persis seperti anggota organisasi melihatnya: menu, halaman, dan aksi mengikuti izin peran itu, ditegakkan oleh setiap layanan.",
+    "organization": "Organisasi",
+    "searchOrganizations": "Cari organisasi…",
+    "loadingOrganizations": "Memuat organisasi…",
+    "noOrganizations": "Tidak ada organisasi yang cocok.",
+    "organizationsFailed": "Organisasi tidak dapat dimuat.",
+    "chooseOrganization": "Pilih organisasi yang ingin dilihat.",
+    "orgKinds": {
+      "shipping_company": "Perusahaan pelayaran",
+      "authority": "Otoritas",
+      "research": "Riset",
+      "platform": "Platform"
+    },
+    "role": "Peran",
+    "roleHints": {
+      "org_admin": "Semua yang dilakukan manajer armada, ditambah anggota, kunci API, perangkat, pengeditan zona, dan log audit.",
+      "fleet_manager": "Kapal dan telemetri (baca dan tulis), CII dan SEEMP, keselamatan, pengawasan, alert, dan aturan alert.",
+      "authority": "Peta, keselamatan, pengawasan beserta tinjauannya, pengeditan zona, alert, dan aturan alert; tanpa data emisi.",
+      "viewer": "Hanya baca: peta, kapal, CII dan SEEMP, keselamatan, pengawasan, zona, dan alert."
+    },
+    "authorityHint": "Peran Otoritas hanya ada di organisasi berjenis otoritas.",
+    "realChanges": "Pratinjau izin, bukan sandbox: perubahan yang Anda buat nyata dan tercatat atas nama akun Anda.",
+    "start": "Mulai melihat",
+    "starting": "Memulai…",
+    "started": "Melihat {{org}} sebagai {{role}}",
+    "failed": "Mode lihat tidak dapat dimulai",
+    "exitCurrent": "Keluar dari tampilan saat ini",
+    "banner": {
+      "label": "Mode lihat sebagai",
+      "viewing": "Melihat sebagai {{role}}",
+      "unknownOrganization": "memuat organisasi…",
+      "note": "Perubahan tetap nyata dan tercatat atas nama akun Anda.",
+      "exit": "Keluar dari tampilan",
+      "exitShort": "Keluar",
+      "exiting": "Keluar…"
+    },
+    "menu": {
+      "viewing": "Melihat sebagai {{role}}"
+    },
+    "exited": "Kembali ke akses Anda sendiri",
+    "exitFailed": "Tidak dapat keluar dari mode lihat",
+    "problems": {
+      "VIEW_AS_ACTIVE": "Sesi ini sudah melihat sebagai suatu peran. Keluar dari tampilan itu dulu.",
+      "VIEW_AS_NOT_ACTIVE": "Mode lihat sudah berakhir.",
+      "ORGANIZATION_NOT_FOUND": "Organisasi itu sudah tidak ada.",
+      "ROLE_NOT_GRANTABLE": "Peran Otoritas hanya ada di organisasi berjenis otoritas.",
+      "PLATFORM_ADMIN_REQUIRED": "Hanya super admin yang dapat melihat sebagai peran organisasi.",
+      "ACCOUNT_DISABLED": "Akun Anda dinonaktifkan.",
+      "NOT_FOUND": "Layanan auth belum menyediakan mode lihat (perlu versi 0.2.2)."
+    }
+  },
   "command": {
     "placeholder": "Ketik perintah, nama halaman, nama kapal atau MMSI…",
     "empty": "Tidak ada hasil.",
@@ -83,7 +137,9 @@
     "switchLanguage": "Switch to English",
     "logout": "Keluar",
     "title": "Palet perintah",
-    "description": "Cari halaman, kapal dan aksi"
+    "description": "Cari halaman, kapal dan aksi",
+    "viewAs": "Lihat sebagai peran organisasi…",
+    "exitViewAs": "Keluar dari mode lihat"
   },
   "actions": {
     "save": "Simpan",

@@ -194,6 +194,60 @@ export const ROLE_USERS = [
 /** Every account that can sign in to the mock gateway. */
 export const ACCOUNTS = [...USERS, ...ROLE_USERS];
 
+/** Roles of `user`'s access token in `orgId`: the membership's role, plus super_admin. */
+export function rolesOf(user, orgId) {
+  const membership = user.memberships.find((m) => m.orgId === orgId);
+  return [...(membership ? [membership.role] : []), ...(user.platformAdmin ? ['super_admin'] : [])];
+}
+
+// --- view-as (auth 0.2.2) -------------------------------------------------------------------
+
+/** Organizations the mock knows: the demo ones, or the live list a module registers. */
+let organizationDirectory = () => ORGS;
+
+/**
+ * Makes `list()` the organizations the core's view-as start looks up (routes/admin.mjs registers
+ * its list, so organizations created or deleted there exist or not for a view too).
+ * @param {() => { id: string, name: string, slug: string, kind: string }[]} list
+ */
+export function setOrganizationDirectory(list) {
+  organizationDirectory = list;
+}
+
+/** The organization `id` of the directory, or null. */
+export const findOrganization = (id) =>
+  organizationDirectory().find((org) => org.id === id) ?? null;
+
+/** Roles a super admin may view the platform as (never super_admin). */
+export const VIEW_AS_ROLES = ['org_admin', 'fleet_manager', 'authority', 'viewer'];
+
+/**
+ * Views of sessions (POST /auth/view-as), by session id (`sid`): the session's tokens carry
+ * exactly `role` in `orgId` (and `act`) until the exit. Owned by the core (server.mjs); the
+ * `GET /me` handlers read it through `viewAsOf`.
+ * @type {Map<string, { userId: string, role: string, orgId: string, orgName: string, orgSlug: string, orgKind: string, returnOrgId: string | null, startedAt: string }>}
+ */
+export const VIEWS = new Map();
+
+/** `ViewAsDto` of the session `sid` (the `viewAs` member of GET /me), or null. */
+export function viewAsOf(sid) {
+  const view = typeof sid === 'string' ? VIEWS.get(sid) : undefined;
+  if (!view) return null;
+  const user = ACCOUNTS.find((u) => u.id === view.userId);
+  const returnOrgId =
+    view.returnOrgId && findOrganization(view.returnOrgId) ? view.returnOrgId : null;
+  return {
+    role: view.role,
+    orgId: view.orgId,
+    orgName: view.orgName,
+    orgSlug: view.orgSlug,
+    orgKind: view.orgKind,
+    realRoles: user ? rolesOf(user, returnOrgId) : [],
+    returnOrgId,
+    startedAt: view.startedAt,
+  };
+}
+
 /** `MembershipDto[]` of a demo user (with organization name, slug and kind). */
 export const membershipsOf = (user) =>
   user.memberships.map((m) => {

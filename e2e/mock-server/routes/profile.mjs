@@ -9,7 +9,7 @@ import { createHmac, randomBytes } from 'node:crypto';
 
 import { permissionsForRoles, parseRoles } from '@darmawanweb/ais-its-contracts/auth';
 
-import { DEMO_CREATED_AT, membershipsOf, MockHttpError, pageOf } from '../lib.mjs';
+import { DEMO_CREATED_AT, membershipsOf, MockHttpError, pageOf, viewAsOf } from '../lib.mjs';
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -165,6 +165,8 @@ export const routes = [
         activeOrgId: claims.org ?? null,
         roles,
         permissions: [...permissionsForRoles(parseRoles(roles))].sort(),
+        // The session's view (auth 0.2.2, core view-as routes); roles above are the token's.
+        viewAs: viewAsOf(claims.sid),
       });
     },
   },

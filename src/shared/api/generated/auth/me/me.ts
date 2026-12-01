@@ -3,7 +3,7 @@
  * Do not edit manually.
  * AIS Maritime Intelligence — AIS ITS Auth Service
  * Identity, organizations, memberships and roles, sessions, JWT signing keys and JWKS, API keys, MFA and the central audit log
- * OpenAPI spec version: 0.2.1
+ * OpenAPI spec version: 0.2.2
  */
 import { useMutation, useQuery } from '@tanstack/react-query';
 import type {
@@ -44,7 +44,7 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
 };
 
 /**
- * @summary The signed-in user, memberships, active organization, roles and permissions
+ * @summary The signed-in user, memberships, active organization, roles and permissions, and the view of a super admin viewing as a role
  */
 export const meControllerMe = (
   options?: SecondParameter<typeof apiClient>,
@@ -81,7 +81,7 @@ export const getMeControllerMeQueryOptions = <
 export type MeControllerMeQueryResult = NonNullable<Awaited<ReturnType<typeof meControllerMe>>>;
 export type MeControllerMeQueryError = ErrorType<ProblemDetails>;
 
-/** @summary The signed-in user, memberships, active organization, roles and permissions */
+/** @summary The signed-in user, memberships, active organization, roles and permissions, and the view of a super admin viewing as a role */
 export function useMeControllerMe<
   TData = Awaited<ReturnType<typeof meControllerMe>>,
   TError = ErrorType<ProblemDetails>,
@@ -100,7 +100,7 @@ export function useMeControllerMe<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/** @summary The signed-in user, memberships, active organization, roles and permissions */
+/** @summary The signed-in user, memberships, active organization, roles and permissions, and the view of a super admin viewing as a role */
 export function useMeControllerMe<
   TData = Awaited<ReturnType<typeof meControllerMe>>,
   TError = ErrorType<ProblemDetails>,
@@ -119,7 +119,7 @@ export function useMeControllerMe<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/** @summary The signed-in user, memberships, active organization, roles and permissions */
+/** @summary The signed-in user, memberships, active organization, roles and permissions, and the view of a super admin viewing as a role */
 export function useMeControllerMe<
   TData = Awaited<ReturnType<typeof meControllerMe>>,
   TError = ErrorType<ProblemDetails>,
@@ -130,7 +130,7 @@ export function useMeControllerMe<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/** @summary The signed-in user, memberships, active organization, roles and permissions */
+/** @summary The signed-in user, memberships, active organization, roles and permissions, and the view of a super admin viewing as a role */
 export function useMeControllerMe<
   TData = Awaited<ReturnType<typeof meControllerMe>>,
   TError = ErrorType<ProblemDetails>,

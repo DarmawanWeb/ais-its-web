@@ -1,12 +1,13 @@
 import { ROLE_LABELS } from '@darmawanweb/ais-its-contracts/auth';
-import { LogOut, UserRound } from 'lucide-react';
+import { Eye, EyeOff, LogOut, UserRound } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 
-import { useSession } from '@/shared/auth/hooks';
+import { useActiveView, useSession } from '@/shared/auth/hooks';
 import { AUTH_PATHS } from '@/shared/auth/paths';
 import { logout } from '@/shared/auth/session';
+import { openViewAsDialog } from '@/shared/stores/view-as-dialog';
 import { Avatar, AvatarFallback, initials } from '@/shared/ui/avatar';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
@@ -19,10 +20,15 @@ import {
   DropdownMenuTrigger,
 } from '@/shared/ui/dropdown-menu';
 
+import { useExitViewAs, useRoleLabel } from './use-view-as';
+
 export function UserMenu() {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const session = useSession();
+  const view = useActiveView();
+  const roleLabel = useRoleLabel();
+  const { exit, exiting } = useExitViewAs();
   const [busy, setBusy] = useState(false);
   const locale = i18n.language === 'en' ? 'en' : 'id';
   const displayName = session.name || session.email;
@@ -69,9 +75,33 @@ export function UserMenu() {
           )}
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
+        {view && (
+          <>
+            <DropdownMenuLabel className="flex flex-col gap-0.5 py-1.5 text-xs font-normal text-muted-foreground">
+              <span className="font-medium text-warning">
+                {t('viewAs.menu.viewing', { role: roleLabel(view.role) })}
+              </span>
+              {view.orgName && <span className="truncate">{view.orgName}</span>}
+              <span>{t('viewAs.banner.note')}</span>
+            </DropdownMenuLabel>
+            <DropdownMenuItem
+              disabled={exiting}
+              onSelect={() => void exit()}
+              data-testid="user-menu-exit-view-as"
+            >
+              <EyeOff /> {t('viewAs.banner.exit')}
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+          </>
+        )}
         <DropdownMenuItem onSelect={() => void navigate('/profile')}>
           <UserRound /> {t('shell.profile')}
         </DropdownMenuItem>
+        {session.isPlatformAdmin && (
+          <DropdownMenuItem onSelect={() => openViewAsDialog()} data-testid="user-menu-view-as">
+            <Eye /> {t('viewAs.open')}
+          </DropdownMenuItem>
+        )}
         <DropdownMenuSeparator />
         <DropdownMenuItem
           variant="destructive"

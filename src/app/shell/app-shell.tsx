@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Outlet, useNavigation } from 'react-router';
 
-import { useMe, usePermissions } from '@/shared/auth/hooks';
+import { useMe, usePermissions, useSession } from '@/shared/auth/hooks';
 import { satisfies } from '@/shared/auth/permissions';
 import { BrandLogo } from '@/shared/domain-ui/brand';
 import { ForbiddenState } from '@/shared/domain-ui/feedback';
@@ -15,6 +15,8 @@ import { OrgSwitcher } from './org-switcher';
 import { useRouteHandle } from './route-handle';
 import { Sidebar, SidebarNav } from './sidebar';
 import { Topbar } from './topbar';
+import { ViewAsBanner } from './view-as-banner';
+import { ViewAsDialog } from './view-as-dialog';
 
 function RouteProgress() {
   const navigation = useNavigation();
@@ -46,6 +48,9 @@ export function AppShell() {
   const permissions = usePermissions();
   const allowed = handle.permissions.every((requirement) => satisfies(permissions, requirement));
   const fullBleed = handle.layout === 'full-bleed';
+  // A view (super admin viewing as an organization role) adds its banner above the top bar and
+  // cannot switch organizations (409 VIEW_AS_ACTIVE).
+  const { isViewingAs } = useSession();
   useDocumentTitle(handle.titleKey);
   useMe();
 
@@ -65,23 +70,32 @@ export function AppShell() {
             <BrandLogo />
           </SheetTitle>
           <SheetDescription className="sr-only">{t('nav.mainNavigation')}</SheetDescription>
-          <div className="border-b border-sidebar-border p-3 md:hidden">
-            <OrgSwitcher className="w-full max-w-none" />
-          </div>
+          {!isViewingAs && (
+            <div className="border-b border-sidebar-border p-3 md:hidden">
+              <OrgSwitcher className="w-full max-w-none" />
+            </div>
+          )}
           <ScrollArea className="min-h-0 flex-1">
             <SidebarNav onNavigate={() => setMobileNavOpen(false)} />
           </ScrollArea>
         </SheetContent>
       </Sheet>
       <div className="flex min-w-0 flex-1 flex-col">
-        <Topbar onOpenMobileNav={() => setMobileNavOpen(true)} />
+        <div className="sticky top-0 z-30">
+          <ViewAsBanner />
+          <Topbar onOpenMobileNav={() => setMobileNavOpen(true)} />
+        </div>
         <main
           id="main-content"
           tabIndex={-1}
           className={cn(
             'outline-none',
             fullBleed
-              ? 'relative h-[calc(100dvh-3.5rem)] overflow-hidden'
+              ? cn(
+                  'relative overflow-hidden',
+                  // the top bar (3.5rem) and the view-as banner (2.5rem)
+                  isViewingAs ? 'h-[calc(100dvh-6rem)]' : 'h-[calc(100dvh-3.5rem)]',
+                )
               : 'flex-1 px-4 py-6 sm:px-6 lg:px-8',
           )}
         >
@@ -91,6 +105,7 @@ export function AppShell() {
         </main>
       </div>
       <CommandPalette />
+      <ViewAsDialog />
     </div>
   );
 }

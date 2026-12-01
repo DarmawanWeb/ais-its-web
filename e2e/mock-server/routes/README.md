@@ -3,11 +3,11 @@
 The mock gateway (`../server.mjs`, `pnpm e2e:mock`, started by Playwright for every e2e run)
 serves three layers, matched by method and path:
 
-| Layer       | Files                   | Owner       | Content                                                  |
-| ----------- | ----------------------- | ----------- | -------------------------------------------------------- |
-| core        | `../server.mjs`         | foundation  | session endpoints (login, refresh, logout, switch-org…)  |
-| **feature** | `routes/<feature>.mjs`  | the feature | one module per feature, named after `src/features/<id>/` |
-| base        | `../base/<service>.mjs` | foundation  | defaults several features read (list below), overridable |
+| Layer       | Files                   | Owner       | Content                                                          |
+| ----------- | ----------------------- | ----------- | ---------------------------------------------------------------- |
+| core        | `../server.mjs`         | foundation  | session endpoints (login, refresh, logout, switch-org, view-as…) |
+| **feature** | `routes/<feature>.mjs`  | the feature | one module per feature, named after `src/features/<id>/`         |
+| base        | `../base/<service>.mjs` | foundation  | defaults several features read (list below), overridable         |
 
 Base routes: `GET /api/v2/me`, `/organizations`, `/vessels`, `/ais/latest`,
 `/ais/vessels/:mmsi/latest`, `/ais/stats`, `/safety/vessels`, `/safety/vessels/:mmsi`,

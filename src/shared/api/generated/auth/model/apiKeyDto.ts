@@ -3,7 +3,7 @@
  * Do not edit manually.
  * AIS Maritime Intelligence — AIS ITS Auth Service
  * Identity, organizations, memberships and roles, sessions, JWT signing keys and JWKS, API keys, MFA and the central audit log
- * OpenAPI spec version: 0.2.1
+ * OpenAPI spec version: 0.2.2
  */
 import type { ApiKeyDtoScopesItem } from './apiKeyDtoScopesItem';
 import type { ApiKeyDtoStatus } from './apiKeyDtoStatus';

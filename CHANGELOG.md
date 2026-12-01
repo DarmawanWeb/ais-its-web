@@ -6,6 +6,28 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Added (view-as)
+
+- **View as an organization role (super admins).** "Lihat sebagai…" in the user menu, the
+  command palette and the rows of the admin organization list opens a dialog: an organization
+  (searchable) and one of its roles — org admin, fleet manager, viewer, and authority in
+  organizations of kind authority; the viewer role is preselected, a preview changes real data.
+  `POST /auth/view-as` (auth 0.2.2) returns a token with exactly that role in that organization:
+  the sidebar, routes, actions, cached queries and realtime rooms follow it, and the page changes
+  to the dashboard when the role may not open the current one. A persistent banner above the top
+  bar ("Melihat sebagai Manajer armada · KSOP Batam") reminds that changes are real and exits
+  (`POST /auth/view-as/exit`) back to the page where the view started; the user menu and the
+  palette exit too. The organization switchers (top bar, profile) are hidden during a view
+  (`409 VIEW_AS_ACTIVE`). A reload restores the view (the refresh keeps the view's token,
+  `GET /me` reports `viewAs`); other tabs follow start and exit. Start and exit run under the
+  cross-tab lock of refreshes.
+- **Auth client 0.2.2.** Regenerated from the auth service's `openapi.json` (`ViewAsController_*`,
+  `StartViewAsDto`, `ViewAsDto`, `ViewAsResponseDto`, `MeDto.viewAs`). The mock gateway's core
+  answers view-as like the service (tokens with the viewed role and `act`, refreshes keep the view,
+  `409 VIEW_AS_ACTIVE` on switch-org and a second start, `403 PLATFORM_ADMIN_REQUIRED` for a view's
+  token, `422 ROLE_NOT_GRANTABLE`, the exit restores the previous organization) and `GET /me`
+  reports `viewAs`; `e2e/view-as.spec.ts` views as each role.
+
 ### Added (vessels: ship registry tab)
 
 - **“Registri” tab on the Vessels page** (`/vessels/registry`, `vessel:read`; tabs “Armada” and

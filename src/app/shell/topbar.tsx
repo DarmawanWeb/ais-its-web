@@ -55,7 +55,8 @@ export function Topbar({ onOpenMobileNav }: { onOpenMobileNav: () => void }) {
   const isMac = typeof navigator !== 'undefined' && /mac/i.test(navigator.userAgent);
 
   return (
-    <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b bg-background/85 px-3 backdrop-blur-md sm:px-4 lg:px-6">
+    // Sticky together with the view-as banner (the app shell's header wrapper).
+    <header className="flex h-14 shrink-0 items-center gap-2 border-b bg-background/85 px-3 backdrop-blur-md sm:px-4 lg:px-6">
       <Button
         variant="ghost"
         size="icon-sm"

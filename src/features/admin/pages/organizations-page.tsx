@@ -1,6 +1,7 @@
 import type { ColumnDef } from '@tanstack/react-table';
 import {
   Building2,
+  Eye,
   FlaskConical,
   Landmark,
   MoreHorizontal,
@@ -19,12 +20,14 @@ import type {
   OrganizationListItemDto,
   OrganizationsControllerListKind,
 } from '@/shared/api/generated/auth/model';
+import { useSession } from '@/shared/auth';
 import { DataTable, usePageState } from '@/shared/domain-ui/data-table';
 import { EmptyState } from '@/shared/domain-ui/feedback';
 import { PageHeader } from '@/shared/domain-ui/page-header';
 import { StatCard } from '@/shared/domain-ui/stat-card';
 import { useDebouncedValue } from '@/shared/hooks/use-debounced-value';
 import { formatDateTime, formatNumber } from '@/shared/lib/format';
+import { openViewAsDialog } from '@/shared/stores/view-as-dialog';
 import { Avatar, AvatarFallback, initials } from '@/shared/ui/avatar';
 import { Button } from '@/shared/ui/button';
 import {
@@ -52,6 +55,8 @@ const ALL = 'all';
 /** Organizations (tenants) of the platform and the user directory (org:manage). */
 export function OrganizationsPage() {
   const { t, i18n } = useTranslation('admin');
+  // View-as needs the super admin's own token (the page needs org:manage, held by them only).
+  const { isPlatformAdmin: canViewAs } = useSession();
   const [search, setSearch] = useState('');
   const [kind, setKind] = useState<string>(ALL);
   const term = useDebouncedValue(search.trim(), 300);
@@ -156,6 +161,19 @@ export function OrganizationsPage() {
                   <Users /> {t('organizations.viewMembers')}
                 </Link>
               </DropdownMenuItem>
+              {canViewAs && (
+                <DropdownMenuItem
+                  onSelect={() =>
+                    openViewAsDialog({
+                      id: row.original.id,
+                      name: row.original.name,
+                      kind: row.original.kind,
+                    })
+                  }
+                >
+                  <Eye /> {t('organizations.viewAs')}
+                </DropdownMenuItem>
+              )}
               {row.original.kind !== 'platform' && (
                 <>
                   <DropdownMenuSeparator />
@@ -172,7 +190,7 @@ export function OrganizationsPage() {
         ),
       },
     ],
-    [t, i18n.language],
+    [t, i18n.language, canViewAs],
   );
 
   return (

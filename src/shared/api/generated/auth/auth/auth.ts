@@ -3,7 +3,7 @@
  * Do not edit manually.
  * AIS Maritime Intelligence — AIS ITS Auth Service
  * Identity, organizations, memberships and roles, sessions, JWT signing keys and JWKS, API keys, MFA and the central audit log
- * OpenAPI spec version: 0.2.1
+ * OpenAPI spec version: 0.2.2
  */
 import { useMutation, useQuery } from '@tanstack/react-query';
 import type {
@@ -35,9 +35,11 @@ import type {
   ResetPasswordDto,
   SessionsControllerList200,
   SessionsControllerListParams,
+  StartViewAsDto,
   SwitchOrganizationDto,
   SwitchOrganizationResponseDto,
   VerifiedTokenDto,
+  ViewAsResponseDto,
 } from '../model';
 
 import { apiClient } from '../../../mutator';
@@ -530,7 +532,7 @@ export const getSessionsControllerSwitchOrganizationMutationKey = () =>
   ['sessionsControllerSwitchOrganization'] as const;
 
 export const getSessionsControllerSwitchOrganizationMutationOptions = <
-  TError = ErrorType<ProblemDetails>,
+  TError = ErrorType<void | ProblemDetails>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -569,14 +571,14 @@ export type SessionsControllerSwitchOrganizationMutationResult = NonNullable<
   Awaited<ReturnType<typeof sessionsControllerSwitchOrganization>>
 >;
 export type SessionsControllerSwitchOrganizationMutationBody = BodyType<SwitchOrganizationDto>;
-export type SessionsControllerSwitchOrganizationMutationError = ErrorType<ProblemDetails>;
+export type SessionsControllerSwitchOrganizationMutationError = ErrorType<void | ProblemDetails>;
 export type SessionsControllerSwitchOrganizationMutationVariables = {
   data: BodyType<SwitchOrganizationDto>;
 };
 
 /** @summary Switch the active organization of the session (members, or super admins) */
 export const useSessionsControllerSwitchOrganization = <
-  TError = ErrorType<ProblemDetails>,
+  TError = ErrorType<void | ProblemDetails>,
   TContext = unknown,
 >(
   options?: {
@@ -802,6 +804,175 @@ export const useSessionsControllerRevoke = <TError = ErrorType<ProblemDetails>, 
   TContext
 > => {
   return useMutation(getSessionsControllerRevokeMutationOptions(options), queryClient);
+};
+/**
+ * Turns the session into a view: the returned access token, and every refresh until POST /auth/view-as/exit, carries exactly the viewed role in the viewed organization (sub stays the caller; act.sub, RFC 8693, names the caller too), so every service enforces that role. A view is the real role, not a read-only preview: whatever the viewed role may change (e.g. member invitations, API keys) is changed for real and audited under the caller; say so wherever the view is shown. Requires a platform administrator (super_admin): other users — and the tokens of a view, so views do not nest — get 403 PLATFORM_ADMIN_REQUIRED. A session that already is a view gets 409 VIEW_AS_ACTIVE (exit first); POST /auth/switch-org answers 409 VIEW_AS_ACTIVE during a view. Recorded as auth.view_as.start in the viewed organization.
+ * @summary View the platform as an organization role (super_admin): org_admin, fleet_manager, authority or viewer of one organization
+ */
+export const viewAsControllerStart = (
+  startViewAsDto: BodyType<StartViewAsDto>,
+  options?: SecondParameter<typeof apiClient>,
+  signal?: AbortSignal,
+) => {
+  return apiClient<ViewAsResponseDto>(
+    {
+      url: `/api/v2/auth/view-as`,
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      data: startViewAsDto,
+      signal,
+    },
+    options,
+  );
+};
+
+export const getViewAsControllerStartMutationKey = () => ['viewAsControllerStart'] as const;
+
+export const getViewAsControllerStartMutationOptions = <
+  TError = ErrorType<void | ProblemDetails>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof viewAsControllerStart>>,
+    TError,
+    ViewAsControllerStartMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiClient>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof viewAsControllerStart>>,
+  TError,
+  ViewAsControllerStartMutationVariables,
+  TContext
+> => {
+  const mutationKey = getViewAsControllerStartMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof viewAsControllerStart>>,
+    ViewAsControllerStartMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return viewAsControllerStart(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ViewAsControllerStartMutationResult = NonNullable<
+  Awaited<ReturnType<typeof viewAsControllerStart>>
+>;
+export type ViewAsControllerStartMutationBody = BodyType<StartViewAsDto>;
+export type ViewAsControllerStartMutationError = ErrorType<void | ProblemDetails>;
+export type ViewAsControllerStartMutationVariables = { data: BodyType<StartViewAsDto> };
+
+/**
+ * Turns the session into a view: the returned access token, and every refresh until POST /auth/view-as/exit, carries exactly the viewed role in the viewed organization (sub stays the caller; act.sub, RFC 8693, names the caller too), so every service enforces that role. A view is the real role, not a read-only preview: whatever the viewed role may change (e.g. member invitations, API keys) is changed for real and audited under the caller; say so wherever the view is shown. Requires a platform administrator (super_admin): other users — and the tokens of a view, so views do not nest — get 403 PLATFORM_ADMIN_REQUIRED. A session that already is a view gets 409 VIEW_AS_ACTIVE (exit first); POST /auth/switch-org answers 409 VIEW_AS_ACTIVE during a view. Recorded as auth.view_as.start in the viewed organization.
+ * @summary View the platform as an organization role (super_admin): org_admin, fleet_manager, authority or viewer of one organization
+ */
+export const useViewAsControllerStart = <
+  TError = ErrorType<void | ProblemDetails>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof viewAsControllerStart>>,
+      TError,
+      ViewAsControllerStartMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof viewAsControllerStart>>,
+  TError,
+  ViewAsControllerStartMutationVariables,
+  TContext
+> => {
+  return useMutation(getViewAsControllerStartMutationOptions(options), queryClient);
+};
+/**
+ * Any access token of the session (normally the view's own). The organization active before the view becomes active again (null when it was none or no longer exists, also when it is deleted during the exit) with the roles the account holds there now (e.g. super_admin). Recorded as auth.view_as.end (reason exit) in the viewed organization.
+ * @summary Leave the view: an access token with the own access again, in the same session
+ */
+export const viewAsControllerExit = (
+  options?: SecondParameter<typeof apiClient>,
+  signal?: AbortSignal,
+) => {
+  return apiClient<ViewAsResponseDto>(
+    { url: `/api/v2/auth/view-as/exit`, method: 'POST', signal },
+    options,
+  );
+};
+
+export const getViewAsControllerExitMutationKey = () => ['viewAsControllerExit'] as const;
+
+export const getViewAsControllerExitMutationOptions = <
+  TError = ErrorType<void | ProblemDetails>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof viewAsControllerExit>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiClient>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof viewAsControllerExit>>,
+  TError,
+  void,
+  TContext
+> => {
+  const mutationKey = getViewAsControllerExitMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof viewAsControllerExit>>,
+    void
+  > = () => {
+    return viewAsControllerExit(requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ViewAsControllerExitMutationResult = NonNullable<
+  Awaited<ReturnType<typeof viewAsControllerExit>>
+>;
+
+export type ViewAsControllerExitMutationError = ErrorType<void | ProblemDetails>;
+
+/**
+ * Any access token of the session (normally the view's own). The organization active before the view becomes active again (null when it was none or no longer exists, also when it is deleted during the exit) with the roles the account holds there now (e.g. super_admin). Recorded as auth.view_as.end (reason exit) in the viewed organization.
+ * @summary Leave the view: an access token with the own access again, in the same session
+ */
+export const useViewAsControllerExit = <
+  TError = ErrorType<void | ProblemDetails>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof viewAsControllerExit>>,
+      TError,
+      void,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<Awaited<ReturnType<typeof viewAsControllerExit>>, TError, void, TContext> => {
+  return useMutation(getViewAsControllerExitMutationOptions(options), queryClient);
 };
 /**
  * @summary Start the TOTP enrollment (returns the secret and the otpauth URI)

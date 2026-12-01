@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { LogOut, Moon, Languages, Ship } from 'lucide-react';
+import { Eye, EyeOff, LogOut, Moon, Languages, Ship } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
@@ -9,13 +9,14 @@ import { create } from 'zustand';
 import { http } from '@/shared/api/http';
 import { isApiProblem } from '@/shared/api/problem';
 import { sharedKeys } from '@/shared/api/query-keys';
-import { usePermission, usePermissions } from '@/shared/auth/hooks';
+import { usePermission, usePermissions, useSession } from '@/shared/auth/hooks';
 import { AUTH_PATHS } from '@/shared/auth/paths';
 import { logout } from '@/shared/auth/session';
 import { MmsiText } from '@/shared/domain-ui/values';
 import { useDebouncedValue } from '@/shared/hooks/use-debounced-value';
 import { setLanguage } from '@/shared/i18n';
 import { useUiStore } from '@/shared/stores/ui-store';
+import { openViewAsDialog } from '@/shared/stores/view-as-dialog';
 import {
   CommandDialog,
   CommandEmpty,
@@ -31,6 +32,7 @@ import { Spinner } from '@/shared/ui/spinner';
 import { features } from '../features';
 import { buildCommands } from '../navigation';
 import { useNavigationSections } from './sidebar';
+import { useExitViewAs } from './use-view-as';
 
 interface CommandPaletteState {
   open: boolean;
@@ -85,6 +87,8 @@ export function CommandPalette() {
   const toggleTheme = useUiStore((state) => state.toggleTheme);
   const canReadVessels = usePermission('vessel:read');
   const permissions = usePermissions();
+  const { isPlatformAdmin, isViewingAs } = useSession();
+  const { exit: exitView } = useExitViewAs();
   const sections = useNavigationSections();
   const commands = useMemo(() => buildCommands(features, permissions), [permissions]);
   const [query, setQuery] = useState('');
@@ -201,6 +205,22 @@ export function CommandPalette() {
         )}
         <CommandSeparator />
         <CommandGroup heading={t('command.actions')}>
+          {isPlatformAdmin && (
+            <CommandItem
+              value="view as lihat sebagai peran role preview pratinjau"
+              onSelect={() => run(() => openViewAsDialog())}
+            >
+              <Eye /> {t('command.viewAs')}
+            </CommandItem>
+          )}
+          {isViewingAs && (
+            <CommandItem
+              value="exit view as keluar mode lihat"
+              onSelect={() => run(() => void exitView())}
+            >
+              <EyeOff /> {t('command.exitViewAs')}
+            </CommandItem>
+          )}
           <CommandItem value="theme tema dark light gelap terang" onSelect={() => run(toggleTheme)}>
             <Moon /> {t('command.toggleTheme')}
           </CommandItem>

@@ -3,12 +3,13 @@
  * Do not edit manually.
  * AIS Maritime Intelligence — AIS ITS Auth Service
  * Identity, organizations, memberships and roles, sessions, JWT signing keys and JWKS, API keys, MFA and the central audit log
- * OpenAPI spec version: 0.2.1
+ * OpenAPI spec version: 0.2.2
  */
 import type { MeDtoPermissionsItem } from './meDtoPermissionsItem';
 import type { MeDtoRolesItem } from './meDtoRolesItem';
 import type { MeDtoStatus } from './meDtoStatus';
 import type { MembershipDto } from './membershipDto';
+import type { ViewAsDto } from './viewAsDto';
 
 export interface MeDto {
   id: string;
@@ -32,4 +33,9 @@ export interface MeDto {
   roles: MeDtoRolesItem[];
   /** Permissions of those roles */
   permissions: MeDtoPermissionsItem[];
+  /**
+   * The session's view while a super admin views the platform as an organization role (show a banner and POST /auth/view-as/exit), else null. The view is the real role, not a read-only preview: what it may change is changed for real (audited under the super admin), which the banner should say. It describes the session, which every refresh follows; roles and permissions above describe the presented token.
+   * @nullable
+   */
+  viewAs: ViewAsDto | null;
 }

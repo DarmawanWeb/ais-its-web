@@ -1,3 +1,4 @@
+import { parseRoles, type Role } from '@darmawanweb/ais-its-contracts/auth';
 import * as z from 'zod';
 
 import { http } from '@/shared/api/http';
@@ -99,10 +100,96 @@ export function isMfaChallenge(value: LoginSuccess | MfaChallenge): value is Mfa
   return value.mfaRequired === true && typeof value.mfaToken === 'string';
 }
 
-export const MeSchema = AuthUserSchema.extend({ memberships: z.unknown().optional() });
+/** Organization roles a super admin can view the platform as (auth 0.2.2; never super_admin). */
+export const VIEW_AS_ROLES = ['org_admin', 'fleet_manager', 'authority', 'viewer'] as const;
+export type ViewAsRole = (typeof VIEW_AS_ROLES)[number];
+
+/** Roles of the view an organization of `orgKind` allows (`authority` only in authorities). */
+export function viewAsRolesFor(orgKind: string | null | undefined): ViewAsRole[] {
+  return VIEW_AS_ROLES.filter((role) => role !== 'authority' || orgKind === 'authority');
+}
+
+/**
+ * The view of a super admin (`ViewAsDto` of GET /me and the view-as answers): the session's
+ * access tokens carry exactly `role` in the organization `orgId` until POST /auth/view-as/exit.
+ */
+export interface ViewAs {
+  readonly role: ViewAsRole;
+  readonly orgId: string;
+  readonly orgName: string;
+  readonly orgSlug: string | null;
+  readonly orgKind: string | null;
+  /** Roles of the token the exit returns (e.g. ['super_admin']). */
+  readonly realRoles: readonly Role[];
+  /** Organization active again after the exit (null: none). */
+  readonly returnOrgId: string | null;
+  readonly startedAt: string | null;
+}
+
+export const ViewAsSchema = z
+  .object({
+    role: z.enum(VIEW_AS_ROLES),
+    orgId: z.string().min(1),
+    orgName: z.string(),
+    orgSlug: z.string().nullish(),
+    orgKind: z.string().nullish(),
+    realRoles: z.array(z.string()).optional(),
+    returnOrgId: z.string().nullish(),
+    startedAt: z.string().nullish(),
+  })
+  .transform((raw): ViewAs => ({
+    role: raw.role,
+    orgId: raw.orgId,
+    orgName: raw.orgName,
+    orgSlug: raw.orgSlug ?? null,
+    orgKind: raw.orgKind ?? null,
+    realRoles: parseRoles(raw.realRoles ?? []),
+    returnOrgId: raw.returnOrgId ?? null,
+    startedAt: raw.startedAt ?? null,
+  }));
+
+/**
+ * A `viewAs` member: the view, `null` (no view) or `undefined` when the answer did not report
+ * one (auth before 0.2.2, or a shape this version cannot read: the access token stays the
+ * authority, see SessionClaims.actor).
+ */
+export function parseViewAs(value: unknown): ViewAs | null | undefined {
+  if (value === null) return null;
+  if (value === undefined) return undefined;
+  const parsed = ViewAsSchema.safeParse(value);
+  return parsed.success ? parsed.data : undefined;
+}
+
+/** Answer of POST /auth/view-as and /auth/view-as/exit (`ViewAsResponseDto`). */
+export interface ViewAsResponse extends TokenResponse {
+  readonly activeOrgId: string | null;
+  readonly viewAs: ViewAs | null | undefined;
+}
+
+export const ViewAsResponseSchema = TokenResponseSchema.extend({
+  activeOrgId: z.string().nullish(),
+  viewAs: z.unknown().optional(),
+}).transform((raw): ViewAsResponse => ({
+  ...raw,
+  activeOrgId: raw.activeOrgId ?? null,
+  viewAs: parseViewAs(raw.viewAs),
+}));
+
+export const MeSchema = AuthUserSchema.extend({
+  memberships: z.unknown().optional(),
+  activeOrgId: z.string().nullish(),
+  roles: z.array(z.string()).optional(),
+  viewAs: z.unknown().optional(),
+});
 
 export interface Me extends AuthUser {
   readonly memberships: Membership[];
+  /** Active organization of the token that loaded the profile (`undefined`: not reported). */
+  readonly activeOrgId?: string | null | undefined;
+  /** Roles of the token that loaded the profile (`undefined`: not reported). */
+  readonly roles?: readonly string[] | undefined;
+  /** The session's view (auth 0.2.2): `null` when none, `undefined` when not reported. */
+  readonly viewAs: ViewAs | null | undefined;
 }
 
 export const MfaSetupSchema = z.looseObject({ secret: z.string(), otpauthUrl: z.string() });
@@ -184,6 +271,24 @@ export const authApi = {
     return TokenResponseSchema.parse(data);
   },
 
+  /**
+   * POST /auth/view-as (super admin): the session becomes a view of `orgId` as `role`. The
+   * session layer calls it under the cross-tab lock of refreshes, so a 401 is not answered with
+   * a refresh here (that refresh would wait for the same lock): the caller refreshes and retries.
+   */
+  async startViewAs(body: { orgId: string; role: ViewAsRole }): Promise<ViewAsResponse> {
+    const { data } = await http.post<unknown>(`${BASE}/view-as`, body, { skipAuthRefresh: true });
+    return ViewAsResponseSchema.parse(data);
+  },
+
+  /** POST /auth/view-as/exit: the own access again, in the same session (see startViewAs). */
+  async exitViewAs(): Promise<ViewAsResponse> {
+    const { data } = await http.post<unknown>(`${BASE}/view-as/exit`, undefined, {
+      skipAuthRefresh: true,
+    });
+    return ViewAsResponseSchema.parse(data);
+  },
+
   async forgotPassword(email: string): Promise<void> {
     await http.post(`${BASE}/password/forgot`, { email }, publicConfig);
   },
@@ -223,7 +328,11 @@ export const authApi = {
   async me(): Promise<Me> {
     const { data } = await http.get<unknown>('/api/v2/me');
     const me = MeSchema.parse(data);
-    return { ...me, memberships: normalizeMemberships(me.memberships) };
+    return {
+      ...me,
+      memberships: normalizeMemberships(me.memberships),
+      viewAs: parseViewAs(me.viewAs),
+    };
   },
 
   async updateMe(body: { name: string }): Promise<AuthUser> {

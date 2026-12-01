@@ -81,6 +81,7 @@ const ME = {
   activeOrgId: TEST_IDS.orgA,
   roles: ['fleet_manager'],
   permissions: ['vessel:read'],
+  viewAs: null,
 } satisfies MeDto;
 
 const SESSIONS: SessionDto[] = [
@@ -161,6 +162,34 @@ describe('profile page', { timeout: 30_000 }, () => {
     expect(
       within(memberships).getByRole('button', { name: /Jadikan aktif: Otoritas Pelabuhan Batam/ }),
     ).toBeInTheDocument();
+  });
+
+  it('offers no organization switch while a super admin views as a role', async () => {
+    // The view's session keeps its organization until the exit (switch-org answers 409).
+    mockProfile({
+      me: {
+        ...ME,
+        isPlatformAdmin: true,
+        roles: ['viewer'],
+        permissions: ['vessel:read'],
+        viewAs: {
+          role: 'viewer',
+          orgId: TEST_IDS.orgA,
+          orgName: 'PT Pelayaran Nusantara',
+          orgSlug: 'pelayaran-nusantara',
+          orgKind: 'shipping_company',
+          realRoles: ['super_admin'],
+          returnOrgId: null,
+          startedAt: '2026-12-01T08:00:00.000Z',
+        },
+      },
+    });
+    renderApp({ route: '/profile', session: { roles: ['viewer'] } });
+    const memberships = await screen.findByRole('list', { name: 'Daftar keanggotaan' }, APP);
+    expect(within(memberships).getByText('Otoritas Pelabuhan Batam')).toBeInTheDocument();
+    await waitFor(() =>
+      expect(within(memberships).queryByRole('button', { name: /Jadikan aktif/ })).toBeNull(),
+    );
   });
 
   it('renames the account', async () => {

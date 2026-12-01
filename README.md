@@ -41,6 +41,7 @@ spec §9.
 | Pengaturan  | Administration (`/admin/{organizations,members,api-keys,reference-data,devices,audit-log}`) | tenants (member and key counts) and user directory, members and invitations (resend), API keys (secret once, status and expiry, rotation with a grace period), fleet reference data, telemetry devices (server connection state, broker details), audit log with captured names, diff and CSV export                                                                                                                                                      | auth `/organizations` (+ `/stats`), `/organizations/:id/members`, invitations (+ `resend`), `/users`, `/api-keys` (+ `rotate`), `/audit-logs` (+ `/actions`, `.csv`); fleet reference endpoints; telemetry `/telemetry/devices` (+ `/:id/connection`)                                                     | `org:manage`, `user:manage`, `api_key:manage`, `vessel:read`, `device:manage`, `audit:read` |
 | Pengetahuan | Methodology (`/methodology`)                                                                | catalog by domain with KaTeX formulas, constants, citations, bibliography, active emission parameters; target of every `MethodInfo`                                                                                                                                                                                                                                                                                                                       | `@darmawanweb/ais-its-contracts/references` (or `public/methodology/*.json`); emission `/emission/methodology`, `/reduction-factors`                                                                                                                                                                      | signed in                                                                                   |
 | User menu   | Profile (`/profile`)                                                                        | account, language/theme, password, MFA (QR), sessions, memberships and organization switch                                                                                                                                                                                                                                                                                                                                                                | auth `/me`, `/auth/password`, `/auth/mfa/*`, `/auth/sessions`, `/auth/switch-org`                                                                                                                                                                                                                         | signed in                                                                                   |
+| User menu   | View as… (super admin)                                                                      | preview the platform as an org admin, fleet manager, viewer (authority in authorities) of one organization: persistent banner with exit, everything follows the viewed role                                                                                                                                                                                                                                                                               | auth `POST /auth/view-as`, `/auth/view-as/exit`, `/me` (`viewAs`)                                                                                                                                                                                                                                         | `super_admin`                                                                               |
 
 ## Stack
 
@@ -171,6 +172,19 @@ rules are in **[docs/FEATURE_GUIDE.md](docs/FEATURE_GUIDE.md)**.
   `useCanAccessOrg(orgId)` applies the tenant rule; `RequireAuth`, `RequirePermission`, `Can`.
 - Organization switch: `POST /api/v2/auth/switch-org` → new token, query cache reset, socket
   reconnected (rooms are joined at handshake).
+- View-as (auth 0.2.2): a super admin views the platform as `org_admin`, `fleet_manager` or
+  `viewer` of one organization (`authority` in organizations of kind authority) — user menu,
+  command palette or the admin organization list (`openViewAsDialog`, `@/shared/stores`).
+  `POST /auth/view-as` and `/auth/view-as/exit` run under the cross-tab lock of refreshes (a
+  refresh answer sent earlier cannot replace their token; their 401 is refreshed outside the lock
+  and retried once) and their token is adopted like a switch: the view's token carries only the
+  viewed role, so permissions, sidebar, routes, the query cache and the realtime rooms follow it.
+  The session store keeps the view (`viewAs`: start answer, `GET /me`, other tabs) only while the
+  token is the view's own; the token's `act` claim (read from the raw payload, the contracts
+  schema strips it) shows the banner before `/me` answers after a reload. During a view the
+  banner above the top bar names role and organization, says that changes are real (a view is the
+  role itself, not a read-only preview) and exits; the organization switchers (top bar, profile)
+  are hidden (`409 VIEW_AS_ACTIVE`). The exit returns to the page where the view started.
 
 ### API layer
 
@@ -278,7 +292,8 @@ sources with a link to `/methodology#<methodId>`. The catalog is read from
   cannot perform, no console error, failed API call or missing translation), every feature's flows (`<group>-<feature>.spec.ts`), smoke (login,
   shell, navigation, dashboard KPIs, live map, command palette, session restore, language,
   logout, permissions), session (sign-out the server did not receive, refresh racing a sign-out,
-  unsafe post-login redirects, palette focus), map (MapLibre worker renders a GeoJSON layer),
+  unsafe post-login redirects, palette focus), view-as (a super admin views as each organization
+  role: the role's sidebar and realtime rooms, reload, palette, exit back), map (MapLibre worker renders a GeoJSON layer),
   realtime (mock socket.io protocol of spec §9, pushed positions on the live map), platform
   events delivered to the mock's consumers like NATS does (`publishMockEvent('alert.resolved.v1',
 …)`: the inbox alert is resolved by its detector and `alert:updated` is pushed),

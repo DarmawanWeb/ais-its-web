@@ -71,6 +71,60 @@
     },
     "sidebar": "Application sidebar"
   },
+  "viewAs": {
+    "open": "View as…",
+    "title": "View as an organization role",
+    "description": "See the platform exactly as a member of an organization sees it: menus, pages and actions follow the role's permissions, enforced by every service.",
+    "organization": "Organization",
+    "searchOrganizations": "Search organizations…",
+    "loadingOrganizations": "Loading organizations…",
+    "noOrganizations": "No organization matches.",
+    "organizationsFailed": "Could not load the organizations.",
+    "chooseOrganization": "Choose the organization to view.",
+    "orgKinds": {
+      "shipping_company": "Shipping company",
+      "authority": "Authority",
+      "research": "Research",
+      "platform": "Platform"
+    },
+    "role": "Role",
+    "roleHints": {
+      "org_admin": "Everything a fleet manager does, plus members, API keys, devices, zone editing and the audit log.",
+      "fleet_manager": "Vessels and telemetry (read and write), CII and SEEMP, safety, surveillance, alerts and alert rules.",
+      "authority": "Map, safety, surveillance with reviews, zone editing, alerts and alert rules; no emission data.",
+      "viewer": "Read only: map, vessels, CII and SEEMP, safety, surveillance, zones and alerts."
+    },
+    "authorityHint": "The Authority role exists only in organizations of kind authority.",
+    "realChanges": "A preview of permissions, not a sandbox: changes you make are real and recorded under your account.",
+    "start": "Start viewing",
+    "starting": "Starting…",
+    "started": "Viewing {{org}} as {{role}}",
+    "failed": "Could not start the view",
+    "exitCurrent": "Exit the current view",
+    "banner": {
+      "label": "View-as mode",
+      "viewing": "Viewing as {{role}}",
+      "unknownOrganization": "loading organization…",
+      "note": "Changes are real and recorded under your account.",
+      "exit": "Exit view",
+      "exitShort": "Exit",
+      "exiting": "Exiting…"
+    },
+    "menu": {
+      "viewing": "Viewing as {{role}}"
+    },
+    "exited": "Back to your own access",
+    "exitFailed": "Could not exit the view",
+    "problems": {
+      "VIEW_AS_ACTIVE": "This session is already viewing as a role. Exit that view first.",
+      "VIEW_AS_NOT_ACTIVE": "The view had already ended.",
+      "ORGANIZATION_NOT_FOUND": "The organization no longer exists.",
+      "ROLE_NOT_GRANTABLE": "The Authority role exists only in organizations of kind authority.",
+      "PLATFORM_ADMIN_REQUIRED": "Only super admins can view as an organization role.",
+      "ACCOUNT_DISABLED": "Your account is disabled.",
+      "NOT_FOUND": "The auth service does not offer view-as yet (it needs version 0.2.2)."
+    }
+  },
   "command": {
     "placeholder": "Type a command, page, vessel name or MMSI…",
     "empty": "No results.",
@@ -83,7 +137,9 @@
     "switchLanguage": "Ganti ke Bahasa Indonesia",
     "logout": "Sign out",
     "title": "Command palette",
-    "description": "Search pages, vessels and actions"
+    "description": "Search pages, vessels and actions",
+    "viewAs": "View as an organization role…",
+    "exitViewAs": "Exit view-as mode"
   },
   "actions": {
     "save": "Save",

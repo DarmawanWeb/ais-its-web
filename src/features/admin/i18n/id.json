@@ -66,6 +66,7 @@
     },
     "actions": "Aksi untuk {{name}}",
     "viewMembers": "Lihat anggota",
+    "viewAs": "Lihat sebagai…",
     "noMatches": "Tidak ada organisasi yang cocok",
     "noMatchesHint": "Coba nama atau jenis lain, atau hapus filter.",
     "empty": "Belum ada organisasi",

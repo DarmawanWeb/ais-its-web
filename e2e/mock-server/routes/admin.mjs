@@ -17,6 +17,7 @@ import {
   organizationOf,
   ORGS,
   pageOf,
+  setOrganizationDirectory,
   USERS,
   VESSELS,
 } from '../lib.mjs';
@@ -359,6 +360,9 @@ let devices;
 let reference;
 let audit;
 let sequence;
+
+// The core's view-as start finds organizations created here, and not the deleted ones.
+setOrganizationDirectory(() => orgs);
 
 export function reset() {
   orgs = [...ORGS, ...EXTRA_ORGS].map(organizationOf);
