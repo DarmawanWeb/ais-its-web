@@ -3,7 +3,7 @@
  * Do not edit manually.
  * AIS Maritime Intelligence — AIS ITS Fleet Service
  * Vessel master data and reference data (vessel types, fuels, engines, fuel formulas, ports, registry); publishes VesselSnapshotV1 to the FLEET stream
- * OpenAPI spec version: 0.3.0
+ * OpenAPI spec version: 0.4.0
  */
 import type { RegistryEntryDtoEditedFieldsItem } from './registryEntryDtoEditedFieldsItem';
 import type { RegistryEntryDtoMissingFieldsItem } from './registryEntryDtoMissingFieldsItem';

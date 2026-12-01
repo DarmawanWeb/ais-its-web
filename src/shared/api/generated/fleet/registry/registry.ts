@@ -3,7 +3,7 @@
  * Do not edit manually.
  * AIS Maritime Intelligence — AIS ITS Fleet Service
  * Vessel master data and reference data (vessel types, fuels, engines, fuel formulas, ports, registry); publishes VesselSnapshotV1 to the FLEET stream
- * OpenAPI spec version: 0.3.0
+ * OpenAPI spec version: 0.4.0
  */
 import { useMutation, useQuery } from '@tanstack/react-query';
 import type {
@@ -23,6 +23,7 @@ import type {
 
 import type {
   ProblemDetails,
+  RegistryControllerIdentitiesParams,
   RegistryControllerList200,
   RegistryControllerListParams,
   RegistryControllerSearch200,
@@ -30,6 +31,7 @@ import type {
   RegistryControllerUploadEntryPhotoBody,
   RegistryEntryDto,
   RegistryFacetsDto,
+  RegistryIdentityDto,
   RegistryParticularsDto,
   UpdateRegistryEntryDto,
 } from '../model';
@@ -871,6 +873,152 @@ export function useRegistryControllerSearch<
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
   const queryOptions = getRegistryControllerSearchQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+/**
+ * Name, IMO number, type and flag of the registry entries with these MMSIs: the live map names and colours vessels outside the fleet with them. Unknown MMSIs are absent.
+ * @summary Registry identities of a batch of MMSIs
+ */
+export const registryControllerIdentities = (
+  params: RegistryControllerIdentitiesParams,
+  options?: SecondParameter<typeof apiClient>,
+  signal?: AbortSignal,
+) => {
+  return apiClient<RegistryIdentityDto[]>(
+    { url: `/api/v2/registry/identities`, method: 'GET', params, signal },
+    options,
+  );
+};
+
+export const getRegistryControllerIdentitiesQueryKey = (
+  params?: RegistryControllerIdentitiesParams,
+) => {
+  return [`/api/v2/registry/identities`, ...(params ? [params] : [])] as const;
+};
+
+export const getRegistryControllerIdentitiesQueryOptions = <
+  TData = Awaited<ReturnType<typeof registryControllerIdentities>>,
+  TError = ErrorType<ProblemDetails>,
+>(
+  params: RegistryControllerIdentitiesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof registryControllerIdentities>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getRegistryControllerIdentitiesQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof registryControllerIdentities>>> = ({
+    signal,
+  }) => registryControllerIdentities(params, requestOptions, signal);
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof registryControllerIdentities>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type RegistryControllerIdentitiesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof registryControllerIdentities>>
+>;
+export type RegistryControllerIdentitiesQueryError = ErrorType<ProblemDetails>;
+
+/**
+ * Name, IMO number, type and flag of the registry entries with these MMSIs: the live map names and colours vessels outside the fleet with them. Unknown MMSIs are absent.
+ * @summary Registry identities of a batch of MMSIs
+ */
+export function useRegistryControllerIdentities<
+  TData = Awaited<ReturnType<typeof registryControllerIdentities>>,
+  TError = ErrorType<ProblemDetails>,
+>(
+  params: RegistryControllerIdentitiesParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof registryControllerIdentities>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof registryControllerIdentities>>,
+          TError,
+          Awaited<ReturnType<typeof registryControllerIdentities>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Name, IMO number, type and flag of the registry entries with these MMSIs: the live map names and colours vessels outside the fleet with them. Unknown MMSIs are absent.
+ * @summary Registry identities of a batch of MMSIs
+ */
+export function useRegistryControllerIdentities<
+  TData = Awaited<ReturnType<typeof registryControllerIdentities>>,
+  TError = ErrorType<ProblemDetails>,
+>(
+  params: RegistryControllerIdentitiesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof registryControllerIdentities>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof registryControllerIdentities>>,
+          TError,
+          Awaited<ReturnType<typeof registryControllerIdentities>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Name, IMO number, type and flag of the registry entries with these MMSIs: the live map names and colours vessels outside the fleet with them. Unknown MMSIs are absent.
+ * @summary Registry identities of a batch of MMSIs
+ */
+export function useRegistryControllerIdentities<
+  TData = Awaited<ReturnType<typeof registryControllerIdentities>>,
+  TError = ErrorType<ProblemDetails>,
+>(
+  params: RegistryControllerIdentitiesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof registryControllerIdentities>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Name, IMO number, type and flag of the registry entries with these MMSIs: the live map names and colours vessels outside the fleet with them. Unknown MMSIs are absent.
+ * @summary Registry identities of a batch of MMSIs
+ */
+export function useRegistryControllerIdentities<
+  TData = Awaited<ReturnType<typeof registryControllerIdentities>>,
+  TError = ErrorType<ProblemDetails>,
+>(
+  params: RegistryControllerIdentitiesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof registryControllerIdentities>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getRegistryControllerIdentitiesQueryOptions(params, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
     queryKey: DataTag<QueryKey, TData, TError>;

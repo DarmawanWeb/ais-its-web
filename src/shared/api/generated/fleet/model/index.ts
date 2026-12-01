@@ -3,7 +3,7 @@
  * Do not edit manually.
  * AIS Maritime Intelligence — AIS ITS Fleet Service
  * Vessel master data and reference data (vessel types, fuels, engines, fuel formulas, ports, registry); publishes VesselSnapshotV1 to the FLEET stream
- * OpenAPI spec version: 0.3.0
+ * OpenAPI spec version: 0.4.0
  */
 
 export * from './createEngineDto';
@@ -55,6 +55,7 @@ export * from './portsControllerList200';
 export * from './portsControllerListParams';
 export * from './problemDetails';
 export * from './problemDetailsErrorsItem';
+export * from './registryControllerIdentitiesParams';
 export * from './registryControllerList200';
 export * from './registryControllerListHasMmsi';
 export * from './registryControllerListIncomplete';
@@ -71,6 +72,7 @@ export * from './registryEntryDtoEditedFieldsItem';
 export * from './registryEntryDtoMissingFieldsItem';
 export * from './registryFacetDto';
 export * from './registryFacetsDto';
+export * from './registryIdentityDto';
 export * from './registryParticularsDto';
 export * from './republishResultDto';
 export * from './updateEngineDto';

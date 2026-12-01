@@ -210,6 +210,37 @@ describe('vessel layers', () => {
     expect(Array.from(buffers.fillColors.slice(8, 12))).toEqual(VESSEL_TYPE_COLORS.tanker);
   });
 
+  it('groups the ship registry type names, spelling variants and typos included', () => {
+    const groups = (names: string[]) => names.map((name) => vesselTypeGroup(name));
+    expect(groups(['Fishing Vessel', 'Trawler', 'Fish Carrier', 'Whale Catcher'])).toEqual(
+      Array(4).fill('fishing'),
+    );
+    expect(
+      groups([
+        'Oil Products Tanker',
+        'TANGKER',
+        'Chemical/Oil Products Tanke',
+        'FSO',
+        'LPG Tanker',
+      ]),
+    ).toEqual(Array(5).fill('tanker'));
+    expect(groups(['Passenger Ship', 'Passanger', 'Passenger/Ro-Ro Cargo Ship'])).toEqual(
+      Array(3).fill('passenger'),
+    );
+    expect(
+      groups(['Tug', 'pusher', 'Crane Ship', 'Crew Boat', 'Pipe Layer', 'Tank Cleaning Vessel']),
+    ).toEqual(Array(6).fill('service'));
+    expect(
+      groups(['General Cargo Ship', 'Container Ship', 'Landing Craft', 'Pontoon', 'Bulk Carrier']),
+    ).toEqual(Array(5).fill('cargo'));
+    expect(groups(['Yacht', 'Naval/Naval Auxiliary', 'Sailing Vessel'])).toEqual(
+      Array(3).fill('other'),
+    );
+    expect(groups(['Unknown', 'Vessel (function unknown)', 'Other', '-', 'Unspecified'])).toEqual(
+      Array(5).fill('unknown'),
+    );
+  });
+
   it('colours vessels by type group, unknown types stay neutral', () => {
     const records = [
       record(1, { typeCode: 'bulk_carrier_279k_plus' }),

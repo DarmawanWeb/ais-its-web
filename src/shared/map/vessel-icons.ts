@@ -109,17 +109,31 @@ const ICON_GROUPS: Readonly<Record<VesselIconName, VesselTypeGroup>> = {
   unknown: 'unknown',
 };
 
-/** Other type codes (types added to the registry) by keyword, first match wins. */
+/**
+ * Other type codes and registry type names by keyword, first match wins. Names that only
+ * differ in wording or spelling share a group ("Trawler", "Fish Carrier" and "Whale Catcher"
+ * are fishing; "TANGKER", "FSO" and "Bunkering Tanker" tankers; "Crane Ship", "Pipe Layer" and
+ * "Crew Boat" service). Tank cleaning, waste and pollution control vessels are service ships,
+ * not tankers.
+ */
 const GROUP_PATTERNS: readonly (readonly [VesselTypeGroup, RegExp])[] = [
-  ['tanker', /tanker|(^|_)(oil|chemical|gas|lng|lpg)(_|$)/],
-  ['passenger', /passenger|cruise|ferry|high_speed|hydrofoil|(^|_)(ro_?pax|pax|hsc)(_|$)/],
-  ['fishing', /fish|trawl|seiner|longliner/],
+  ['service', /tank_cleaning|waste|pollution/],
+  ['tanker', /tanke|tangker|(^|_|\/)(oil|chemical|gas|lng|lpg|fso|fpso|fsu)(_|\/|$)/],
+  ['passenger', /passeng|passang|cruise|ferry|high_speed|hydrofoil|(^|_)(ro_?pax|pax|hsc)(_|$)/],
+  ['fishing', /fish|trawl|seiner|longliner|whale|seal_catcher/],
   [
     'service',
-    /tug|towing|pilot|dredg|supply|rescue|(^|_)sar(_|$)|salvage|offshore|tender|patrol|icebreak|buoy|research|survey/,
+    /tug|towing|pusher|pilot|dredg|hopper|supply|support|standby|safety|rescue|(^|_)sar(_|$)|salvage|offshore|tender|patrol|icebreak|buoy|research|survey|utility|crew_boat|work|repair|fire|mooring|anchor|well_stim|pipe|cable|trench|dive|diving|crane|drill|production|platform|floating_dock|hospital|training|power_station|mining|accommodation|heavy_lift/,
   ],
-  ['cargo', /cargo|bulk|container|reefer|refrig|vehicle|ro_?ro|barge|freight|carrier/],
+  [
+    'cargo',
+    /cargo|bulk|container|reefer|refrig|vehicle|ro_?ro|barge|pontoon|landing_craft|freight|carrier|trans_?shipment|dry_storage|livestock|timber|cement|aggregates/,
+  ],
 ];
+
+/** Type names that say nothing about the ship ("Unknown", "Vessel (function unknown)", "-"). */
+const UNKNOWN_TYPE =
+  /^(_*|unknown|unspecified|other|n\/a|none|vessel_\(function_unknown\))$|function_unknown/;
 
 /**
  * Colour group of a vessel type code (fleet registry `typeCode` or legacy icon code): cargo,
@@ -134,7 +148,7 @@ export function vesselTypeGroup(code: string | null | undefined): VesselTypeGrou
     .trim()
     .toLowerCase()
     .replace(/[\s-]+/g, '_');
-  if (normalized === '' || normalized === 'unknown') return 'unknown';
+  if (UNKNOWN_TYPE.test(normalized)) return 'unknown';
   for (const [group, pattern] of GROUP_PATTERNS) if (pattern.test(normalized)) return group;
   return 'other';
 }

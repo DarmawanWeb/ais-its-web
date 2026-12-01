@@ -156,7 +156,20 @@
     "links": "Tautan kapal",
     "openVessel": "Halaman kapal",
     "openCii": "Emisi & CII",
-    "openAlerts": "Semua alert kapal"
+    "openAlerts": "Semua alert kapal",
+    "registry": {
+      "badge": "Data registri",
+      "title": "Data registri",
+      "type": "Jenis kapal",
+      "flag": "Bendera",
+      "built": "Tahun dibangun",
+      "length": "Panjang (LOA)",
+      "beam": "Lebar",
+      "draught": "Sarat",
+      "class": "Klasifikasi",
+      "open": "Buka di registri",
+      "photoAlt": "Foto kapal {{name}}"
+    }
   },
   "track": {
     "title": "Riwayat jejak",

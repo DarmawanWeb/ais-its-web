@@ -9,6 +9,38 @@ export interface VesselIdentity {
   readonly id?: string | null;
   readonly name?: string | null;
   readonly typeCode?: string | null;
+  /**
+   * Registry entry the name and type came from: a vessel outside the fleet that the ship
+   * registry knows by its MMSI (`GET /registry/identities`).
+   */
+  readonly registryId?: string | null;
+}
+
+/** What the ship registry knows of an MMSI (the fields the live map shows). */
+export interface RegistryIdentity {
+  readonly mmsi: number;
+  readonly id: string;
+  readonly name: string;
+  readonly type?: string | null;
+  readonly typeName?: string | null;
+}
+
+/**
+ * The identity a record shows: the fleet's when the vessel is in the fleet (it has an id),
+ * otherwise the registry's name and type as fallbacks of what the feed brought.
+ */
+function withRegistry(
+  vessel: VesselIdentity | null,
+  registry: RegistryIdentity | null | undefined,
+): VesselIdentity | null {
+  if (!registry || vessel?.id) return vessel;
+  return {
+    ...vessel,
+    id: vessel?.id ?? null,
+    name: vessel?.name ?? registry.name,
+    typeCode: vessel?.typeCode ?? registry.typeName ?? registry.type ?? null,
+    registryId: registry.id,
+  };
 }
 
 /** One record per vessel: latest position and latest safety state merged (spec §9). */
@@ -65,6 +97,11 @@ export function inBBox(record: { lat: number; lon: number }, bbox: BBox, marginD
  */
 export class VesselLiveStore {
   private readonly records = new Map<number, VesselLiveRecord>();
+  /**
+   * Registry identities by MMSI (`null`: looked up, not in the registry). Public registry data:
+   * kept across `clear()` (sign-out, organization switch).
+   */
+  private readonly registry = new Map<number, RegistryIdentity | null>();
   private readonly listeners = new Set<() => void>();
   private readonly vesselListeners = new Map<number, Set<() => void>>();
   private version = 0;
@@ -105,7 +142,10 @@ export class VesselLiveStore {
         ...located,
         position,
         safety,
-        vessel: identity ? { ...current?.vessel, ...identity } : (current?.vessel ?? null),
+        vessel: withRegistry(
+          identity ? { ...current?.vessel, ...identity } : (current?.vessel ?? null),
+          this.registry.get(item.mmsi),
+        ),
       });
       changed.push(item.mmsi);
     }
@@ -127,12 +167,44 @@ export class VesselLiveStore {
         ...located,
         position,
         safety: item,
-        vessel: current?.vessel ?? null,
+        vessel: withRegistry(current?.vessel ?? null, this.registry.get(item.mmsi)),
       });
       changed.push(item.mmsi);
     }
     this.commit(changed);
     return changed.length;
+  }
+
+  /**
+   * Records the registry's answer for a batch of MMSIs (`found`: the entries it knows; the
+   * other `requested` MMSIs are not in the registry) and names the matching vessels outside
+   * the fleet. Returns how many records changed.
+   */
+  applyRegistryIdentities(
+    requested: readonly number[],
+    found: readonly RegistryIdentity[],
+  ): number {
+    const byMmsi = new Map(found.map((entry) => [entry.mmsi, entry]));
+    const changed: number[] = [];
+    for (const mmsi of requested) {
+      const entry = byMmsi.get(mmsi) ?? null;
+      this.registry.set(mmsi, entry);
+      const current = this.records.get(mmsi);
+      if (!current || !entry || current.vessel?.id) continue;
+      this.records.set(mmsi, { ...current, vessel: withRegistry(current.vessel, entry) });
+      changed.push(mmsi);
+    }
+    this.commit(changed);
+    return changed.length;
+  }
+
+  /** MMSIs of vessels outside the fleet whose registry identity was never looked up. */
+  registryLookupsNeeded(): number[] {
+    const needed: number[] = [];
+    for (const record of this.records.values()) {
+      if (!record.vessel?.id && !this.registry.has(record.mmsi)) needed.push(record.mmsi);
+    }
+    return needed;
   }
 
   /** Removes vessels whose latest data is older than the stale window. Returns the count. */

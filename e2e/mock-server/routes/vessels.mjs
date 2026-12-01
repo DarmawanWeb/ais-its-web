@@ -979,6 +979,34 @@ export const routes = [
     },
   },
   {
+    // Registry identities of a batch of MMSIs (fleet 0.4.0): the live map names and colours the
+    // vessels outside the fleet with them.
+    method: 'GET',
+    path: '/api/v2/registry/identities',
+    permission: 'vessel:read',
+    handler: ({ url, send }) => {
+      const mmsis = (url.searchParams.get('mmsi') ?? '').split(',').filter(Boolean);
+      if (mmsis.length === 0 || mmsis.length > 500 || mmsis.some((m) => !/^\d{9}$/.test(m)))
+        throw invalid([{ field: 'mmsi', message: 'mmsi must be 1–500 nine-digit MMSIs' }]);
+      const wanted = new Set(mmsis.map(Number));
+      send(
+        200,
+        registry
+          .filter((entry) => entry.mmsi !== null && wanted.has(entry.mmsi))
+          .map((entry) => ({
+            mmsi: entry.mmsi,
+            id: entry.id,
+            name: entry.name,
+            imo: entry.imo,
+            type: entry.type,
+            typeName: entry.typeName,
+            flag: entry.flag,
+            flagName: entry.flagName,
+          })),
+      );
+    },
+  },
+  {
     method: 'GET',
     path: '/api/v2/registry/search',
     permission: 'vessel:read',

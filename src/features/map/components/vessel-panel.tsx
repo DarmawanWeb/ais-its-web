@@ -1,10 +1,11 @@
 import { ALERT_STATUS_LABELS, isNavStatus } from '@darmawanweb/ais-its-contracts/domain';
-import { ArrowUpRight, BellRing, Cable, Gauge, Leaf, Radar, Ship } from 'lucide-react';
+import { ArrowUpRight, BellRing, BookOpen, Cable, Gauge, Leaf, Radar, Ship } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
 import { useAlertsControllerList } from '@/shared/api/generated/notification/alerts/alerts';
+import { useRegistryControllerGetEntry } from '@/shared/api/generated/fleet/registry/registry';
 import { useVesselsControllerGetByMmsi } from '@/shared/api/generated/fleet/vessels/vessels';
 import { useZonesControllerGet } from '@/shared/api/generated/geo/zones/zones';
 import { useVesselStatesControllerGet } from '@/shared/api/generated/safety/vessels/vessels';
@@ -71,6 +72,14 @@ function Fact({
   );
 }
 
+/** A registry figure with the locale's grouping, or a dash when the registry has none. */
+function number(value: number | null, locale: string): string {
+  if (value === null || value <= 0) return '—';
+  return new Intl.NumberFormat(locale === 'en' ? 'en-GB' : 'id-ID', {
+    maximumFractionDigits: 1,
+  }).format(value);
+}
+
 /** Name the live store knows for an MMSI (vessels seen by this tab). */
 function knownName(mmsi: number): string | null {
   return realtime.vessels.get(mmsi)?.vessel?.name ?? null;
@@ -116,6 +125,13 @@ export function VesselPanel({ mmsi }: { mmsi: number }) {
   const position = record?.position;
   const safety = record?.safety;
   const encounter = safety?.closestEncounter ?? state.data?.closestEncounter ?? null;
+  // Outside the fleet: what the ship registry knows of this MMSI (name and type come with the
+  // live record, the particulars and the photo from the registry entry).
+  const registryId = record?.vessel?.registryId ?? null;
+  const registry = useRegistryControllerGetEntry(registryId ?? '', {
+    query: { enabled: notInFleet && !!registryId, staleTime: 10 * 60_000, retry: false },
+  });
+  const entry = notInFleet ? (registry.data ?? null) : null;
   const name = vessel?.name ?? record?.vessel?.name ?? null;
   const category = vesselCategory(
     record ?? { vessel: vessel ? { typeCode: vessel.type.code } : null },
@@ -136,11 +152,18 @@ export function VesselPanel({ mmsi }: { mmsi: number }) {
           </div>
         </div>
         <div className="flex flex-wrap gap-1.5">
-          <Badge variant="muted">{vessel?.type.name ?? t(`categories.${category}`)}</Badge>
-          {vessel?.flag && (
-            <Badge variant="outline">{t('vessel.flag', { flag: vessel.flag })}</Badge>
+          <Badge variant="muted">
+            {vessel?.type.name ?? entry?.typeName ?? t(`categories.${category}`)}
+          </Badge>
+          {(vessel?.flag ?? entry?.flagName) && (
+            <Badge variant="outline">
+              {t('vessel.flag', { flag: vessel?.flag ?? entry?.flagName })}
+            </Badge>
           )}
-          {vessel?.imo && <Badge variant="outline">IMO {vessel.imo}</Badge>}
+          {(vessel?.imo ?? entry?.imo) && (
+            <Badge variant="outline">IMO {vessel?.imo ?? entry?.imo}</Badge>
+          )}
+          {entry && <Badge variant="outline">{t('vessel.registry.badge')}</Badge>}
           {vessel && vessel.view === 'detail' && ownOrg && (
             <Badge variant="primary">{t('vessel.ownFleet')}</Badge>
           )}
@@ -148,6 +171,50 @@ export function VesselPanel({ mmsi }: { mmsi: number }) {
           {position?.source && <Badge variant="outline">{t(`sources.${position.source}`)}</Badge>}
         </div>
       </header>
+
+      {entry && (
+        <section
+          aria-labelledby="vessel-registry"
+          className="space-y-2"
+          data-testid="vessel-registry"
+        >
+          <SectionTitle id="vessel-registry" icon={BookOpen}>
+            {t('vessel.registry.title')}
+          </SectionTitle>
+          {entry.photoUrl && (
+            <img
+              src={entry.photoUrl}
+              alt={t('vessel.registry.photoAlt', { name: entry.name })}
+              className="aspect-video w-full rounded-lg border object-cover"
+              loading="lazy"
+            />
+          )}
+          <dl className="grid grid-cols-2 gap-2">
+            <Fact label={t('vessel.registry.type')} className="col-span-2">
+              {entry.typeName ?? entry.type ?? '—'}
+            </Fact>
+            <Fact label={t('vessel.registry.flag')}>{entry.flagName ?? entry.flag ?? '—'}</Fact>
+            <Fact label={t('vessel.registry.built')}>{entry.built ?? '—'}</Fact>
+            <Fact label="GT">{number(entry.gt, i18n.language)}</Fact>
+            <Fact label="DWT">{number(entry.dwt, i18n.language)}</Fact>
+            <Fact label={t('vessel.registry.length')}>
+              <UnitValue value={entry.loaM} unit="m" />
+            </Fact>
+            <Fact label={t('vessel.registry.beam')}>
+              <UnitValue value={entry.beamM} unit="m" />
+            </Fact>
+            <Fact label={t('vessel.registry.draught')}>
+              <UnitValue value={entry.draughtM} unit="m" />
+            </Fact>
+            <Fact label={t('vessel.registry.class')}>{entry.class ?? entry.classCode ?? '—'}</Fact>
+          </dl>
+          <Button asChild variant="outline" size="sm" className="w-full">
+            <Link to={`/vessels/registry/${entry.id}`}>
+              <BookOpen /> {t('vessel.registry.open')}
+            </Link>
+          </Button>
+        </section>
+      )}
 
       <section aria-labelledby="vessel-kinematics" className="space-y-2">
         <SectionTitle id="vessel-kinematics" icon={Gauge}>

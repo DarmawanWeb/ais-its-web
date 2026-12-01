@@ -15,6 +15,8 @@ import {
   sessionStore,
   type SessionState,
 } from '@/shared/auth/session';
+import { registryControllerIdentities } from '@/shared/api/generated/fleet/registry/registry';
+import { permissionsOfRoles } from '@/shared/auth/permissions';
 import { appConfig } from '@/shared/config/env';
 
 import { setConnectionState, useRealtimeConnectionStore } from './connection-store';
@@ -40,6 +42,27 @@ const MAX_AUTH_RETRIES = 3;
 /** Backoff of reconnections socket.io does not retry itself (rejected handshakes, server kicks). */
 const RETRY_DELAYS_MS = [2_000, 5_000, 15_000, 30_000, 60_000] as const;
 
+/** Registry identities: MMSIs per request (fleet `MAX_REGISTRY_IDENTITY_LOOKUP`). */
+export const REGISTRY_LOOKUP_BATCH = 500;
+/** Registry identities: how long new vessels are collected before one lookup. */
+export const REGISTRY_LOOKUP_DELAY_MS = 500;
+/** Registry identities: pause after a failed lookup. */
+export const REGISTRY_LOOKUP_BACKOFF_MS = 60_000;
+
+/** One registry lookup: the identities of the MMSIs the registry knows. */
+export type RegistryLookup = (mmsis: readonly number[]) => Promise<
+  readonly {
+    mmsi: number;
+    id: string;
+    name: string;
+    type?: string | null;
+    typeName?: string | null;
+  }[]
+>;
+
+const lookupRegistry: RegistryLookup = (mmsis) =>
+  registryControllerIdentities({ mmsi: mmsis.join(',') });
+
 /** What the server derives rooms from at handshake (user:<id>, org:<id>, authority). */
 function handshakeIdentity(state: SessionState): string {
   const claims = state.claims;
@@ -58,6 +81,15 @@ function handshakeIdentity(state: SessionState): string {
  */
 export class RealtimeClient {
   readonly vessels = new VesselLiveStore();
+  private readonly registryLookup: RegistryLookup;
+  private readonly registryInFlight = new Set<number>();
+  private registryTimer: ReturnType<typeof setTimeout> | undefined;
+  private registryPausedUntil = 0;
+  private unsubscribeRegistry: (() => void) | undefined;
+
+  constructor(options: { registryLookup?: RegistryLookup } = {}) {
+    this.registryLookup = options.registryLookup ?? lookupRegistry;
+  }
   private socket: AppSocket | null = null;
   private viewport: { bbox: BBox; zoom: number } | null = null;
   private readonly vesselRefs = new Map<number, number>();
@@ -83,13 +115,54 @@ export class RealtimeClient {
       this.unsubscribeSession = sessionStore.subscribe((state) => this.sync(state));
       this.sync(sessionStore.getState());
       this.pruneTimer = setInterval(() => this.vessels.prune(), PRUNE_INTERVAL_MS);
+      this.unsubscribeRegistry = this.vessels.subscribe(() => this.scheduleRegistryLookup());
     }
     return () => this.stop();
+  }
+
+  /**
+   * Names and colours vessels outside the fleet from the ship registry: the MMSIs of new
+   * vessels are collected for {@link REGISTRY_LOOKUP_DELAY_MS} and looked up in batches of
+   * {@link REGISTRY_LOOKUP_BATCH} (`vessel:read`), each MMSI once per tab; a failed lookup
+   * pauses for {@link REGISTRY_LOOKUP_BACKOFF_MS}.
+   */
+  private scheduleRegistryLookup(): void {
+    if (this.registryTimer !== undefined) return;
+    this.registryTimer = setTimeout(() => {
+      this.registryTimer = undefined;
+      void this.lookupRegistryIdentities();
+    }, REGISTRY_LOOKUP_DELAY_MS);
+  }
+
+  private async lookupRegistryIdentities(): Promise<void> {
+    const state = sessionStore.getState();
+    if (state.status !== 'authenticated') return;
+    if (!permissionsOfRoles(state.claims?.roles).has('vessel:read')) return;
+    if (Date.now() < this.registryPausedUntil) return;
+    const needed = this.vessels
+      .registryLookupsNeeded()
+      .filter((mmsi) => !this.registryInFlight.has(mmsi));
+    for (let start = 0; start < needed.length; start += REGISTRY_LOOKUP_BATCH) {
+      const batch = needed.slice(start, start + REGISTRY_LOOKUP_BATCH);
+      for (const mmsi of batch) this.registryInFlight.add(mmsi);
+      try {
+        this.vessels.applyRegistryIdentities(batch, await this.registryLookup(batch));
+      } catch {
+        this.registryPausedUntil = Date.now() + REGISTRY_LOOKUP_BACKOFF_MS;
+        return;
+      } finally {
+        for (const mmsi of batch) this.registryInFlight.delete(mmsi);
+      }
+    }
   }
 
   stop(): void {
     this.unsubscribeSession?.();
     this.unsubscribeSession = undefined;
+    this.unsubscribeRegistry?.();
+    this.unsubscribeRegistry = undefined;
+    if (this.registryTimer !== undefined) clearTimeout(this.registryTimer);
+    this.registryTimer = undefined;
     if (this.pruneTimer !== undefined) clearInterval(this.pruneTimer);
     if (this.releaseTimer !== undefined) clearTimeout(this.releaseTimer);
     this.pruneTimer = undefined;

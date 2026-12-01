@@ -160,7 +160,20 @@
     "links": "Vessel links",
     "openVessel": "Vessel page",
     "openCii": "Emissions & CII",
-    "openAlerts": "All vessel alerts"
+    "openAlerts": "All vessel alerts",
+    "registry": {
+      "badge": "Registry data",
+      "title": "Registry data",
+      "type": "Ship type",
+      "flag": "Flag",
+      "built": "Year built",
+      "length": "Length (LOA)",
+      "beam": "Beam",
+      "draught": "Draught",
+      "class": "Classification",
+      "open": "Open in the registry",
+      "photoAlt": "Photo of {{name}}"
+    }
   },
   "track": {
     "title": "Track history",

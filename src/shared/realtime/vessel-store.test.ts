@@ -141,6 +141,58 @@ describe('VesselLiveStore', () => {
   });
 });
 
+describe('VesselLiveStore registry identities', () => {
+  const ARMONIA = { mmsi: 373172000, id: 'reg-1', name: 'ARMONIA', typeName: 'General Cargo Ship' };
+
+  it('names and types vessels outside the fleet from the registry, once looked up', () => {
+    const store = new VesselLiveStore();
+    store.upsertPositions([position(373172000, 0), position(525005223, 0)]);
+    store.upsertPositions([
+      { ...position(111111111, 0), vessel: { id: 'fleet-1', name: 'OWN', typeCode: 'tug' } },
+    ]);
+    expect(store.registryLookupsNeeded().sort()).toEqual([373172000, 525005223]);
+
+    expect(store.applyRegistryIdentities([373172000, 525005223], [ARMONIA])).toBe(1);
+    expect(store.get(373172000)?.vessel).toEqual({
+      id: null,
+      name: 'ARMONIA',
+      typeCode: 'General Cargo Ship',
+      registryId: 'reg-1',
+    });
+    // Known not to be in the registry: never asked again.
+    expect(store.get(525005223)?.vessel).toBeNull();
+    expect(store.registryLookupsNeeded()).toEqual([]);
+  });
+
+  it('keeps the identity across positions and gives it to vessels that arrive later', () => {
+    const store = new VesselLiveStore();
+    store.applyRegistryIdentities([373172000], [ARMONIA]);
+    store.upsertPositions([position(373172000, 0)]);
+    expect(store.get(373172000)?.vessel?.name).toBe('ARMONIA');
+    store.upsertPositions([position(373172000, 10)]);
+    store.upsertSafetyStates([safety(373172000, 20)]);
+    expect(store.get(373172000)?.vessel?.registryId).toBe('reg-1');
+    // The registry is public data: a cleared store (sign-out) still knows it.
+    store.clear();
+    store.upsertPositions([position(373172000, 30)]);
+    expect(store.get(373172000)?.vessel?.name).toBe('ARMONIA');
+  });
+
+  it('never replaces the identity of a fleet vessel', () => {
+    const store = new VesselLiveStore();
+    store.upsertPositions([
+      { ...position(373172000, 0), vessel: { id: 'fleet-1', name: 'OWN NAME', typeCode: 'tug' } },
+    ]);
+    expect(store.registryLookupsNeeded()).toEqual([]);
+    expect(store.applyRegistryIdentities([373172000], [ARMONIA])).toBe(0);
+    expect(store.get(373172000)?.vessel).toEqual({
+      id: 'fleet-1',
+      name: 'OWN NAME',
+      typeCode: 'tug',
+    });
+  });
+});
+
 describe('realtime payload guards', () => {
   it('keeps only valid items of a batch', () => {
     const items = batchItems(
