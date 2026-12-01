@@ -479,10 +479,11 @@ export const routes = [
     },
   },
   {
-    // Martin vector tiles (/tiles, spec §12): no tile server in the mock. The live map then
-    // falls back to GET /zones/geojson for the global zones too.
+    // Martin vector tiles (/tiles, spec §12): no tile server in the mock, so the TileJSON and
+    // every tile answer 404 (MapLibre draws a 404 tile as an empty one). The live map asks the
+    // TileJSON first and then reads the global zones from GET /zones/geojson too.
     method: 'GET',
-    path: /^\/tiles\/[\w.-]+\/\d+\/\d+\/\d+(\.pbf|\.mvt)?$/,
+    path: /^\/tiles\/[\w.-]+(\/\d+\/\d+\/\d+(\.pbf|\.mvt)?)?$/,
     public: true,
     handler: () => {
       throw new MockHttpError(404, 'NOT_FOUND', 'No tile server in the mock gateway');

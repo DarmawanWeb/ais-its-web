@@ -41,28 +41,37 @@ const zone = (id: string, name: string, kind: string, geometry: unknown) => ({
 
 /** Data of services owned by other features, fixed for these tests. */
 async function routeMapData(page: Page) {
+  // As the geo service: `orgId` narrows the answer to that organization's zones (both zones
+  // here are global), without it the global and own zones are answered.
   await page.route('**/api/v2/zones/geojson**', (route) =>
     route.fulfill({
       json: {
         type: 'FeatureCollection',
-        features: [
-          zone('0192f0c8-7d3a-7c2e-9a1d-000000000001', 'Pipa Gas Batam', 'pipeline', {
-            type: 'LineString',
-            coordinates: PIPELINE,
-          }),
-          zone('0192f0c8-7d3a-7c2e-9a1d-000000000002', 'Zona Terbatas Pulau Nipa', 'restricted', {
-            type: 'Polygon',
-            coordinates: [
-              [
-                [104.045, 1.125],
-                [104.095, 1.125],
-                [104.095, 1.175],
-                [104.045, 1.175],
-                [104.045, 1.125],
-              ],
+        features: new URL(route.request().url()).searchParams.has('orgId')
+          ? []
+          : [
+              zone('0192f0c8-7d3a-7c2e-9a1d-000000000001', 'Pipa Gas Batam', 'pipeline', {
+                type: 'LineString',
+                coordinates: PIPELINE,
+              }),
+              zone(
+                '0192f0c8-7d3a-7c2e-9a1d-000000000002',
+                'Zona Terbatas Pulau Nipa',
+                'restricted',
+                {
+                  type: 'Polygon',
+                  coordinates: [
+                    [
+                      [104.045, 1.125],
+                      [104.095, 1.125],
+                      [104.095, 1.175],
+                      [104.045, 1.175],
+                      [104.045, 1.125],
+                    ],
+                  ],
+                },
+              ),
             ],
-          }),
-        ],
         truncated: true,
         truncatedBy: 'features',
         limit: 2,

@@ -60,13 +60,63 @@ const IS_PIPELINE: ExpressionSpecification = ['==', ['get', 'kind'], 'pipeline']
 const NOT_PIPELINE: ExpressionSpecification = ['!', IS_PIPELINE];
 const all = (...parts: ExpressionSpecification[]): FilterSpecification => ['all', ...parts];
 
-/** Tile URL template of the Martin zones source behind the gateway (`/tiles`, spec §12). */
-export function zonesTileUrl(origin = window.location.origin): string {
+/** URL of the Martin zones source behind the gateway (`/tiles/zones_tiles_mvt`, its TileJSON). */
+export function zonesTileSourceUrl(origin = window.location.origin): string {
   const base = appConfig.tilesBaseUrl.replace(/\/$/, '');
   const absolute = /^https?:\/\//.test(base)
     ? base
     : `${origin}${base.startsWith('/') ? '' : '/'}${base}`;
-  return `${absolute}/${ZONES_TILE_SOURCE}/{z}/{x}/{y}`;
+  return `${absolute}/${ZONES_TILE_SOURCE}`;
+}
+
+/** Tile URL template of the Martin zones source behind the gateway (`/tiles`, spec §12). */
+export function zonesTileUrl(origin = window.location.origin): string {
+  return `${zonesTileSourceUrl(origin)}/{z}/{x}/{y}`;
+}
+
+/**
+ * Whether the gateway serves the zones vector tiles: their TileJSON answers 200 with a
+ * `tiles` template. MapLibre draws a tile answered with 404 as an empty tile without any
+ * `error` event, so a missing source (no tile server behind `/tiles`, a Martin release that
+ * publishes the function under another path) would hide every global zone — the pipeline
+ * included — with nothing to fall back on. The live map asks first and reads the global
+ * zones from `GET /zones/geojson` when the answer is anything else (or the request fails).
+ */
+export async function probeZoneTiles(options: {
+  token: string | null;
+  signal?: AbortSignal;
+  fetch?: typeof fetch;
+}): Promise<boolean> {
+  const doFetch = options.fetch ?? fetch;
+  try {
+    const response = await doFetch(zonesTileSourceUrl(), {
+      headers: {
+        Accept: 'application/json',
+        ...(options.token ? { Authorization: `Bearer ${options.token}` } : {}),
+      },
+      ...(options.signal ? { signal: options.signal } : {}),
+    });
+    if (!response.ok) return false;
+    const body = (await response.json()) as { tiles?: unknown };
+    return Array.isArray(body.tiles) && body.tiles.length > 0;
+  } catch (error) {
+    if (options.signal?.aborted) throw error;
+    return false;
+  }
+}
+
+/**
+ * Parameters of the live map's `GET /zones/geojson` request (null = no request): with the
+ * tiles, only the active organization's zones (the tiles hold the global ones); without them,
+ * every visible zone (global + own organization: the geo service applies the tenancy).
+ */
+export function zonesGeojsonScope(
+  tiles: 'pending' | 'available' | 'unavailable',
+  orgId: string | null | undefined,
+): { orgId?: string } | null {
+  if (tiles === 'pending') return null;
+  if (tiles === 'unavailable') return {};
+  return orgId ? { orgId } : null;
 }
 
 export interface ZoneLayerOptions {

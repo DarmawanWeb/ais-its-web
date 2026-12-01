@@ -1,4 +1,4 @@
-import { keepPreviousData } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import type {
   GeoJSONSourceSpecification,
   MapMouseEvent,
@@ -8,11 +8,19 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { useZonesControllerGeojson } from '@/shared/api/generated/geo/zones/zones';
 import { usePermission, useSession } from '@/shared/auth/hooks';
+import { getAccessToken } from '@/shared/auth/session';
 import { useMapContext, useMapEvent, useMapLibreLayers, useMapViewport } from '@/shared/map';
 
 import { useLiveMapStore } from '../hooks/use-live-map-store';
 import { useReportFailure } from '../hooks/use-map-data';
-import { zoneLayers, zonesQueryArea, zonesTileUrl, ZONES_TILE_SOURCE } from '../lib/zones-style';
+import {
+  probeZoneTiles,
+  zoneLayers,
+  zonesGeojsonScope,
+  zonesQueryArea,
+  zonesTileUrl,
+  ZONES_TILE_SOURCE,
+} from '../lib/zones-style';
 
 const GLOBAL_SOURCE = 'live-zones-global';
 const ORG_SOURCE = 'live-zones-org';
@@ -24,8 +32,12 @@ const ORG_SOURCE = 'live-zones-org';
  *  - the active organization's own zones from `GET /zones/geojson?orgId` (tenant-private,
  *    never in the tiles) with the map zoom for server-side simplification; a truncated answer
  *    raises the notice of the layer panel;
- *  - when the tile server fails (not deployed, 404/5xx), every visible zone comes from the
- *    GeoJSON endpoint instead (global + own organization, same simplification and budgets).
+ *  - when the tile server is missing or fails, every visible zone comes from the GeoJSON
+ *    endpoint instead (global + own organization, same simplification and budgets). The
+ *    TileJSON is asked first (`probeZoneTiles`): MapLibre draws 404 tiles as empty tiles
+ *    without an error event, which hid every global zone (the `mvp-pipeline` corridor
+ *    included) when the gateway had no zones tile source; 5xx tiles still switch over
+ *    through the map's `error` event.
  * Pipelines (kind `pipeline`) are an emphasised layer of their own.
  */
 export function ZonesLayer() {
@@ -43,6 +55,21 @@ export function ZonesLayer() {
     if ((event as { sourceId?: string }).sourceId === GLOBAL_SOURCE) setTilesFailed(true);
   });
 
+  const probe = useQuery({
+    queryKey: ['map', 'zones-tiles-available'],
+    queryFn: ({ signal }) => probeZoneTiles({ token: getAccessToken(), signal }),
+    enabled: any,
+    staleTime: Infinity,
+    gcTime: Infinity,
+    retry: false,
+  });
+  const tiles =
+    tilesFailed || probe.data === false
+      ? 'unavailable'
+      : probe.data === true
+        ? 'available'
+        : 'pending';
+
   const vectorSource = useMemo<VectorSourceSpecification>(
     () => ({ type: 'vector', tiles: [zonesTileUrl()], minzoom: 0, maxzoom: 14 }),
     [],
@@ -57,17 +84,22 @@ export function ZonesLayer() {
       }),
     [showZones, showPipelines],
   );
-  useMapLibreLayers(GLOBAL_SOURCE, any && !tilesFailed ? vectorSource : null, globalLayers);
+  useMapLibreLayers(
+    GLOBAL_SOURCE,
+    any && tiles === 'available' ? vectorSource : null,
+    globalLayers,
+  );
 
   const area = useMemo(
     () => zonesQueryArea(viewport.bbox, viewport.zoom),
     [viewport.bbox, viewport.zoom],
   );
+  const scope = zonesGeojsonScope(tiles, orgId);
   const org = useZonesControllerGeojson(
-    { ...(orgId && !tilesFailed ? { orgId } : {}), bbox: area.bbox, zoom: area.zoom },
+    { ...scope, bbox: area.bbox, zoom: area.zoom },
     {
       query: {
-        enabled: any && (tilesFailed || !!orgId),
+        enabled: any && scope !== null,
         staleTime: 60_000,
         placeholderData: keepPreviousData,
       },
