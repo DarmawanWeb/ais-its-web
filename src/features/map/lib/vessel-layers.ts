@@ -6,8 +6,10 @@ import {
   DASHED_RING_ICON,
   RING_CELL,
   RING_RADIUS,
+  shipIconName,
+  type ShipIconName,
   type VesselIconAtlas,
-  type VesselIconName,
+  vesselTypeGroup,
 } from '@/shared/map/vessel-icons';
 import { safetyRingKind, vesselHeading } from '@/shared/map/vessel-layer';
 import type { VesselLiveRecord } from '@/shared/realtime/vessel-store';
@@ -16,14 +18,16 @@ import {
   SAFETY_COLORS,
   SAFETY_RING_STYLES,
   type SafetyRingKind,
+  VESSEL_TYPE_COLORS,
 } from '@/shared/theme/tokens';
 
-import { vesselCategory, type SafetyClass } from './vessel-filters';
+import type { SafetyClass } from './vessel-filters';
 import { MAP_FONT } from '@/shared/map/constants';
 
 /**
  * Live vessel rendering for up to ~10 000 vessels:
- *  - level of detail by zoom: grid clusters → dots → rotated ship-type icons (+ names);
+ *  - level of detail by zoom: grid clusters → dots → rotated slim ship markers (+ names), both
+ *    coloured by vessel type group (safety colours win on dots; rings stay on top of the type);
  *  - binary attributes: positions, angles, colours and radii are typed arrays built in one pass
  *    per (throttled) snapshot, so deck.gl uploads buffers instead of calling accessors per vessel;
  *  - safety rings (solid / dashed) as separate subsets, the selection halo on top.
@@ -50,8 +54,30 @@ export function vesselLod(zoom: number, vesselsInView = 0): VesselLod {
   return 'icon';
 }
 
-/** Normal vessels as dots: light slate with a dark outline (reads on dark and light basemaps). */
-export const NORMAL_DOT_COLOR: Rgba = [226, 232, 240, 255];
+/** Ship marker length (px) by zoom, interpolated linearly between the stops. */
+export const VESSEL_ICON_SIZE_STOPS: readonly (readonly [zoom: number, px: number])[] = [
+  [ICON_MIN_ZOOM, 12],
+  [12, 16],
+  [15, 22],
+  [17, 26],
+];
+
+export function vesselIconSize(zoom: number): number {
+  const stops = VESSEL_ICON_SIZE_STOPS;
+  const first = stops[0] as readonly [number, number];
+  const last = stops[stops.length - 1] as readonly [number, number];
+  if (zoom <= first[0]) return first[1];
+  if (zoom >= last[0]) return last[1];
+  for (let i = 1; i < stops.length; i++) {
+    const [z1, s1] = stops[i] as readonly [number, number];
+    const [z0, s0] = stops[i - 1] as readonly [number, number];
+    if (zoom <= z1) return Math.round((s0 + ((zoom - z0) / (z1 - z0)) * (s1 - s0)) * 10) / 10;
+  }
+  return last[1];
+}
+
+/** Vessels without a known type as dots: light slate with a dark outline (both basemaps). */
+export const NORMAL_DOT_COLOR: Rgba = VESSEL_TYPE_COLORS.unknown;
 const OUTLINE: Rgba = [7, 13, 23, 235];
 
 /** Precedence of the safety classes (same order as the ring: EWS before collision). */
@@ -85,7 +111,7 @@ export interface VesselBuffers {
   records: readonly VesselLiveRecord[];
   positions: Float64Array;
   angles: Float32Array;
-  icons: VesselIconName[];
+  icons: ShipIconName[];
   fillColors: Uint8Array;
   radii: Float32Array;
   solidRings: RingSubset;
@@ -120,7 +146,7 @@ export function buildVesselBuffers(records: readonly VesselLiveRecord[]): Vessel
   const angles = new Float32Array(n);
   const fillColors = new Uint8Array(n * 4);
   const radii = new Float32Array(n);
-  const icons: VesselIconName[] = new Array<VesselIconName>(n);
+  const icons: ShipIconName[] = new Array<ShipIconName>(n);
   const solid: number[] = [];
   const solidKinds: SafetyRingKind[] = [];
   const dashed: number[] = [];
@@ -130,9 +156,11 @@ export function buildVesselBuffers(records: readonly VesselLiveRecord[]): Vessel
     positions[i * 2] = record.lon;
     positions[i * 2 + 1] = record.lat;
     angles[i] = -vesselHeading(record);
-    icons[i] = vesselCategory(record);
+    const group = vesselTypeGroup(record.vessel?.typeCode);
+    icons[i] = shipIconName(group);
     const kind = safetyRingKind(record);
-    fillColors.set(kind ? SAFETY_COLORS[kind] : NORMAL_DOT_COLOR, i * 4);
+    // A dot shows the safety state when there is one (its ring as well), else the type.
+    fillColors.set(kind ? SAFETY_COLORS[kind] : VESSEL_TYPE_COLORS[group], i * 4);
     radii[i] = kind ? 4.5 : 3;
     if (kind) {
       if (SAFETY_RING_STYLES[kind].line === 'dashed') {
@@ -244,7 +272,7 @@ export function createVesselLayers(
     onHover,
     onClusterClick,
   } = options;
-  const iconSize = options.iconSize ?? (zoom >= 12 ? 26 : 22);
+  const iconSize = options.iconSize ?? vesselIconSize(zoom);
   const records = buffers.records;
   const pick = (info: PickingInfo) => (info.index >= 0 ? (records[info.index] ?? null) : null);
   const hover = (info: PickingInfo) => onHover?.(pick(info), info.x, info.y);
@@ -294,7 +322,7 @@ export function createVesselLayers(
     ];
   }
 
-  const ringRadius = lod === 'icon' ? iconSize * 0.7 : 9;
+  const ringRadius = lod === 'icon' ? Math.max(9, iconSize * 0.72) : 9;
   const layers: Layer[] = [];
   const solid = buffers.solidRings;
   if (solid.length > 0) {
@@ -341,7 +369,8 @@ export function createVesselLayers(
         }),
         iconAtlas: atlas.url,
         iconMapping: atlas.mapping,
-        getIcon: (_: unknown, { index }: { index: number }) => buffers.icons[index] ?? 'unknown',
+        getIcon: (_: unknown, { index }: { index: number }) =>
+          buffers.icons[index] ?? shipIconName('unknown'),
         updateTriggers: { getIcon: buffers.icons },
         getSize: iconSize,
         sizeUnits: 'pixels',
@@ -360,7 +389,7 @@ export function createVesselLayers(
           getPosition: (record) => [record.lon, record.lat],
           getText: (record) => record.vessel?.name ?? String(record.mmsi),
           getSize: 11,
-          getPixelOffset: [0, iconSize * 0.75 + 4],
+          getPixelOffset: [0, iconSize * 0.5 + 8],
           getColor: [241, 245, 249, 255],
           outlineWidth: 3,
           outlineColor: [7, 13, 23, 220],
@@ -404,7 +433,7 @@ export function createVesselLayers(
         data: [selected],
         getPosition: (record) => [record.lon, record.lat],
         radiusUnits: 'pixels',
-        getRadius: lod === 'icon' ? iconSize * 0.95 : 12,
+        getRadius: lod === 'icon' ? ringRadius + 4 : 12,
         stroked: true,
         filled: false,
         lineWidthUnits: 'pixels',

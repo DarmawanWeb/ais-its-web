@@ -75,27 +75,28 @@ describe('dashboard helpers', () => {
           samples: 5,
           messages: 640,
           activeVessels: 14,
-          bySource: { primary: feed(420), batam: feed(220), pusher: feed(0) },
+          bySource: { primary: feed(420), pusher: feed(220) },
         },
         {
           at: '2026-11-22T10:05:00.000Z',
           samples: 0,
           messages: 0,
           activeVessels: 0,
-          bySource: { primary: feed(0), batam: feed(0), pusher: feed(0) },
+          bySource: { primary: feed(0), pusher: feed(0) },
         },
         {
           at: '2026-11-22T10:10:00.000Z',
           samples: 2,
           messages: 257,
           activeVessels: 14,
-          bySource: { primary: feed(170), batam: feed(87), pusher: feed(0) },
+          bySource: { primary: feed(170), pusher: feed(80) },
         },
       ],
     });
     expect(samples).toEqual([
-      { at: Date.parse('2026-11-22T10:00:00Z'), primary: 84, batam: 44, pusher: 0, total: 128 },
-      { at: Date.parse('2026-11-22T10:10:00Z'), primary: 85, batam: 43.5, pusher: 0, total: 128.5 },
+      { at: Date.parse('2026-11-22T10:00:00Z'), primary: 84, pusher: 44, total: 128 },
+      // The total also counts older positions of the removed Batam feed (not in bySource).
+      { at: Date.parse('2026-11-22T10:10:00Z'), primary: 85, pusher: 40, total: 128.5 },
     ]);
   });
 });

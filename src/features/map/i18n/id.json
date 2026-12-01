@@ -60,7 +60,6 @@
   },
   "sources": {
     "primary": "Utama",
-    "batam": "Batam",
     "pusher": "Pusher"
   },
   "filters": {
@@ -91,9 +90,17 @@
     "tanker": "Tanker",
     "unknown": "Tidak diketahui"
   },
+  "vesselTypes": {
+    "cargo": "Kargo",
+    "tanker": "Tanker",
+    "passenger": "Penumpang",
+    "fishing": "Penangkap ikan",
+    "service": "Tunda & layanan",
+    "other": "Wisata & lainnya",
+    "unknown": "Jenis tidak diketahui"
+  },
   "legend": {
     "title": "Legenda",
-    "normal": "Kapal (arah haluan)",
     "selected": "Kapal terpilih",
     "pipeline": "Pipa bawah laut",
     "restricted": "Zona terbatas",

@@ -6,7 +6,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { MethodInfo } from '@/shared/domain-ui/method-info';
 import { formatNumber } from '@/shared/lib/format';
 import { cn } from '@/shared/lib/utils';
-import type { LegendItem } from '@/shared/map';
+import { type LegendItem, ShipSwatch } from '@/shared/map';
 import { useRealtimeConnection } from '@/shared/realtime/hooks';
 import {
   type Rgba,
@@ -14,6 +14,8 @@ import {
   SAFETY_COLORS,
   SAFETY_RING_STYLES,
   type SafetyRingKind,
+  VESSEL_TYPE_COLORS,
+  VESSEL_TYPE_GROUPS,
 } from '@/shared/theme/tokens';
 import { Button } from '@/shared/ui/button';
 
@@ -206,6 +208,8 @@ function Swatch({ item }: { item: LegendItem }) {
       return (
         <span className="size-3 shrink-0 rounded-[3px]" style={{ backgroundColor: item.color }} />
       );
+    case 'ship':
+      return <ShipSwatch color={item.color} className="shrink-0" />;
     case 'arrow':
       return (
         <svg viewBox="0 0 12 12" className="size-3.5 shrink-0" aria-hidden>
@@ -234,7 +238,12 @@ export function MapLegendPanel() {
       SAFETY_RING_STYLES[kind].line === 'dashed' ? ('ring-dashed' as const) : ('ring' as const),
   }));
   const items: LegendItem[] = [
-    { label: t('legend.normal'), color: '#f5b301', shape: 'arrow' },
+    // Ship markers by type group (the safety rings are drawn around them).
+    ...VESSEL_TYPE_GROUPS.map((group) => ({
+      label: t(`vesselTypes.${group}`),
+      color: rgbaToCss(VESSEL_TYPE_COLORS[group]),
+      shape: 'ship' as const,
+    })),
     ...rings,
     { label: t('legend.selected'), color: rgbaToCss(SAFETY_COLORS.selected), shape: 'ring' },
   ];

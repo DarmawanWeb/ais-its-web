@@ -1,6 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 
-import { SAFETY_COLORS } from '@/shared/theme/tokens';
+import {
+  SAFETY_COLORS,
+  VESSEL_TYPE_COLORS,
+  VESSEL_TYPE_GROUPS,
+  type VesselTypeGroup,
+} from '@/shared/theme/tokens';
 
 /**
  * Vessel icon atlas built at runtime from the legacy ship-type icons in public/ships
@@ -59,6 +64,21 @@ const ICON_ALIASES: Readonly<Record<string, VesselIconName>> = {
   tanker: 'tanker',
   oil_tanker: 'tanker',
   chemical_tanker: 'tanker',
+  // Type codes of the fleet registry (IMO CII ship types with their size bands).
+  bulk_carrier_279k_plus: 'bulkca',
+  gas_carrier_65k_plus: 'gascar',
+  general_cargo_20k_plus: 'genera',
+  refrigerated_cargo: 'refrig',
+  lng_carrier_100k_plus: 'lngcar',
+  lng_carrier_65k_100k: 'lngcar',
+  lng_carrier_below_65k: 'lngcar',
+  roro_vehicle_57700_plus: 'ro-rov',
+  roro_vehicle_30k_57700: 'ro-rov',
+  roro_vehicle_below_30k: 'ro-rov',
+  roro_cargo: 'ro-roc',
+  roro_passenger: 'ro-rop',
+  high_speed_craft: 'ro-rop',
+  cruise_passenger: 'cruise',
 };
 
 const NAMES = new Set<string>(VESSEL_ICON_NAMES);
@@ -71,6 +91,68 @@ export function vesselIconName(code: string | null | undefined): VesselIconName 
   const normalized = lower.replace(/[\s-]+/g, '_');
   return ICON_ALIASES[normalized] ?? 'unknown';
 }
+
+/** Type group of each legacy icon (the IMO CII ship types). */
+const ICON_GROUPS: Readonly<Record<VesselIconName, VesselTypeGroup>> = {
+  bulkca: 'cargo',
+  combin: 'cargo',
+  contai: 'cargo',
+  genera: 'cargo',
+  refrig: 'cargo',
+  'ro-roc': 'cargo',
+  'ro-rov': 'cargo',
+  tanker: 'tanker',
+  gascar: 'tanker',
+  lngcar: 'tanker',
+  cruise: 'passenger',
+  'ro-rop': 'passenger',
+  unknown: 'unknown',
+};
+
+/** Other type codes (types added to the registry) by keyword, first match wins. */
+const GROUP_PATTERNS: readonly (readonly [VesselTypeGroup, RegExp])[] = [
+  ['tanker', /tanker|(^|_)(oil|chemical|gas|lng|lpg)(_|$)/],
+  ['passenger', /passenger|cruise|ferry|high_speed|hydrofoil|(^|_)(ro_?pax|pax|hsc)(_|$)/],
+  ['fishing', /fish|trawl|seiner|longliner/],
+  [
+    'service',
+    /tug|towing|pilot|dredg|supply|rescue|(^|_)sar(_|$)|salvage|offshore|tender|patrol|icebreak|buoy|research|survey/,
+  ],
+  ['cargo', /cargo|bulk|container|reefer|refrig|vehicle|ro_?ro|barge|freight|carrier/],
+];
+
+/**
+ * Colour group of a vessel type code (fleet registry `typeCode` or legacy icon code): cargo,
+ * tanker, passenger, fishing, service (tugs, pilots, SAR, offshore…), other (a known type
+ * outside those: pleasure craft, sailing, military…) or unknown (no type).
+ */
+export function vesselTypeGroup(code: string | null | undefined): VesselTypeGroup {
+  if (!code) return 'unknown';
+  const icon = vesselIconName(code);
+  if (icon !== 'unknown') return ICON_GROUPS[icon];
+  const normalized = code
+    .trim()
+    .toLowerCase()
+    .replace(/[\s-]+/g, '_');
+  if (normalized === '' || normalized === 'unknown') return 'unknown';
+  for (const [group, pattern] of GROUP_PATTERNS) if (pattern.test(normalized)) return group;
+  return 'other';
+}
+
+/** Slim ship marker of a type group (pre-coloured, in the same atlas). */
+export type ShipIconName = `ship-${VesselTypeGroup}`;
+export function shipIconName(group: VesselTypeGroup): ShipIconName {
+  return `ship-${group}`;
+}
+
+/**
+ * The ship marker: a hull pointing north, SHIP_WIDTH × SHIP_LENGTH px (about 2.5 : 1) with a
+ * dark outline, drawn about three times its largest map size so it stays crisp scaled down.
+ * Its icon size is the hull length (the mapping is cropped to the hull).
+ */
+export const SHIP_LENGTH = 64;
+export const SHIP_WIDTH = 26;
+const SHIP_PAD = 4;
 
 export interface IconMappingEntry {
   x: number;
@@ -85,7 +167,7 @@ export interface IconMappingEntry {
 export interface VesselIconAtlas {
   /** PNG data URL of the packed atlas. */
   url: string;
-  mapping: Record<VesselIconName | typeof DASHED_RING_ICON, IconMappingEntry>;
+  mapping: Record<VesselIconName | typeof DASHED_RING_ICON | ShipIconName, IconMappingEntry>;
 }
 
 const ICON_SIZE = 50;
@@ -140,10 +222,41 @@ function drawDashedRing(
   context.restore();
 }
 
+/** Hull with a pointed bow (top), straight sides and a rounded stern, filled and outlined. */
+function drawShip(
+  context: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  [r, g, b]: readonly number[],
+): void {
+  const w = SHIP_WIDTH;
+  const h = SHIP_LENGTH;
+  const c = x + w / 2;
+  context.save();
+  context.beginPath();
+  context.moveTo(c, y + 2);
+  context.quadraticCurveTo(x + w - 2, y + 14, x + w - 2, y + 26);
+  context.lineTo(x + w - 2, y + h - 8);
+  context.quadraticCurveTo(x + w - 2, y + h - 2, x + w - 8, y + h - 2);
+  context.lineTo(x + 8, y + h - 2);
+  context.quadraticCurveTo(x + 2, y + h - 2, x + 2, y + h - 8);
+  context.lineTo(x + 2, y + 26);
+  context.quadraticCurveTo(x + 2, y + 14, c, y + 2);
+  context.closePath();
+  context.fillStyle = `rgb(${r}, ${g}, ${b})`;
+  context.fill();
+  context.lineJoin = 'round';
+  context.lineWidth = 4;
+  context.strokeStyle = 'rgba(7, 13, 23, 0.88)';
+  context.stroke();
+  context.restore();
+}
+
 export async function buildVesselIconAtlas(baseUrl = '/ships'): Promise<VesselIconAtlas> {
   const canvas = document.createElement('canvas');
-  canvas.width = CELL * VESSEL_ICON_NAMES.length + RING_CELL;
-  canvas.height = Math.max(CELL, RING_CELL);
+  const shipCell = SHIP_WIDTH + 2 * SHIP_PAD;
+  canvas.width = CELL * VESSEL_ICON_NAMES.length + RING_CELL + shipCell * VESSEL_TYPE_GROUPS.length;
+  canvas.height = Math.max(CELL, RING_CELL, SHIP_LENGTH + 2 * SHIP_PAD);
   const context = canvas.getContext('2d');
   if (!context) throw new Error('2D canvas is not available');
   const mapping = {} as VesselIconAtlas['mapping'];
@@ -177,6 +290,19 @@ export async function buildVesselIconAtlas(baseUrl = '/ships'): Promise<VesselIc
     anchorY: RING_CELL / 2,
     mask: false,
   };
+  VESSEL_TYPE_GROUPS.forEach((group, index) => {
+    const x = ringX + RING_CELL + index * shipCell + SHIP_PAD;
+    drawShip(context, x, SHIP_PAD, VESSEL_TYPE_COLORS[group]);
+    mapping[shipIconName(group)] = {
+      x,
+      y: SHIP_PAD,
+      width: SHIP_WIDTH,
+      height: SHIP_LENGTH,
+      anchorX: SHIP_WIDTH / 2,
+      anchorY: SHIP_LENGTH / 2,
+      mask: false,
+    };
+  });
   return { url: canvas.toDataURL('image/png'), mapping };
 }
 

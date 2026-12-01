@@ -6,6 +6,40 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Changed (live map vessels)
+
+- **Vessels coloured by type.** Ship markers and dots take the colour of their type group from
+  the fleet registry type (`vessel.typeCode` of `GET /ais/latest`; AIS positions carry no ship
+  type): cargo green, tanker ochre, passenger blue, fishing chartreuse, tug & service teal,
+  pleasure & other violet, unknown (no registry type) neutral slate. The colours
+  (`VESSEL_TYPE_COLORS`, `@/shared/theme/tokens`) avoid the safety colours, stay apart for all
+  pairs under protanopia/deuteranopia (OKLab ΔE ≥ 9.5) and have a dark outline for light
+  basemaps. Safety stays on top: a flagged dot keeps its safety colour, rings are unchanged.
+  The legend lists the groups and the hover card shows the group's colour. The registry's own
+  codes (`bulk_carrier_279k_plus`, `roro_passenger`, …) now reach their type category instead of
+  "unknown" (also in the type filter).
+- **Slimmer, smaller ship marker.** The legacy 50 × 50 arrows gave way to a slim hull (about
+  2.5 : 1) drawn into the icon atlas at three times its largest size, rotated by heading/COG.
+  Its length follows the zoom (12 px at zoom 8.5 → 16 px at 12 → 22 px at 15 → 26 px from 17),
+  rings and the selection halo follow it. The dashboard and vessel maps use the same marker.
+
+### Removed
+
+- **Batam AIS feed.** The pipeline no longer runs the Batam upstream (ais-pipeline 0.2.2): the
+  live map's source filter offers the running feeds only (old `src=batam` links show all), the
+  dashboard's rate card, chart and message hint drop the Batam feed, the ais-processor and
+  ais-ingestor clients are regenerated (`bySource` without `batam`), the mock gateway's stats
+  follow. Historical positions keep their `batam` source label. The Batam transhipment zone and
+  the Batam map area are unchanged.
+
+### Fixed
+
+- **Global zones without the tile server.** The live map asks the zones TileJSON first and reads
+  the global zones (the `mvp-pipeline` corridor included) from `GET /zones/geojson` when the
+  gateway does not serve the Martin source: a 404 tile is an empty tile for MapLibre (no `error`
+  event), so the fallback never started and the GeoJSON request asked for the organization's
+  zones only.
+
 ### Changed (E2E suite on hosted runners)
 
 - **One test per page.** The page sweeps (`a11y.spec.ts`: every sidebar page in both themes and

@@ -254,10 +254,6 @@ export function DashboardPage() {
                       stats.data.bySource.primary.messagesLastMinute,
                       i18n.language,
                     ),
-                    batam: formatNumber(
-                      stats.data.bySource.batam.messagesLastMinute,
-                      i18n.language,
-                    ),
                     pusher: formatNumber(
                       stats.data.bySource.pusher.messagesLastMinute,
                       i18n.language,

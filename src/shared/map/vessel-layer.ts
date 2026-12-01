@@ -9,6 +9,7 @@ import {
   SAFETY_COLORS,
   SAFETY_RING_STYLES,
   type SafetyRingKind,
+  VESSEL_TYPE_COLORS,
 } from '@/shared/theme/tokens';
 
 import { useDeckLayers } from './hooks';
@@ -17,9 +18,10 @@ import {
   DASHED_RING_ICON,
   RING_CELL,
   RING_RADIUS,
+  shipIconName,
   useVesselIconAtlas,
-  vesselIconName,
   type VesselIconAtlas,
+  vesselTypeGroup,
 } from './vessel-icons';
 
 /** Heading for the icon rotation: true heading, else course over ground, else north. */
@@ -62,20 +64,21 @@ export interface VesselLayerOptions {
   atlas?: VesselIconAtlas | null;
   selectedMmsi?: number | null;
   onClick?: (record: VesselLiveRecord) => void;
-  /** Icon size in pixels. */
+  /** Ship marker length in pixels. */
   iconSize?: number;
 }
 
 /**
  * deck.gl layers of live vessels, bottom to top: solid safety rings, dashed rings (medium
- * collision risk, from the icon atlas), the selection halo and the rotated ship-type icons
- * (dots until the atlas loads). The selected vessel keeps its safety ring.
+ * collision risk, from the icon atlas), the selection halo and the rotated slim ship markers
+ * coloured by vessel type group (dots until the atlas loads). The selected vessel keeps its
+ * safety ring.
  */
 export function createVesselLayers(
   records: readonly VesselLiveRecord[],
   options: VesselLayerOptions = {},
 ): Layer[] {
-  const { id = 'vessels', atlas, selectedMmsi = null, onClick, iconSize = 22 } = options;
+  const { id = 'vessels', atlas, selectedMmsi = null, onClick, iconSize = 18 } = options;
   const data = records as VesselLiveRecord[];
   const dashedIcon = atlas?.mapping[DASHED_RING_ICON] ? DASHED_RING_ICON : null;
   const solid: VesselLiveRecord[] = [];
@@ -87,7 +90,7 @@ export function createVesselLayers(
     else solid.push(record);
   }
   const selected = selectedMmsi === null ? [] : data.filter((r) => r.mmsi === selectedMmsi);
-  const ringRadius = iconSize * 0.7;
+  const ringRadius = Math.max(9, iconSize * 0.72);
   const handleClick = (info: PickingInfo<VesselLiveRecord>) => {
     if (info.object) onClick?.(info.object);
     return !!info.object;
@@ -137,7 +140,7 @@ export function createVesselLayers(
       data: selected,
       getPosition: position,
       radiusUnits: 'pixels',
-      getRadius: iconSize * 0.95,
+      getRadius: ringRadius + 4,
       stroked: true,
       filled: false,
       lineWidthUnits: 'pixels',
@@ -153,7 +156,7 @@ export function createVesselLayers(
           data,
           iconAtlas: atlas.url,
           iconMapping: atlas.mapping,
-          getIcon: (record) => vesselIconName(record.vessel?.typeCode),
+          getIcon: (record) => shipIconName(vesselTypeGroup(record.vessel?.typeCode)),
           getPosition: position,
           getAngle: (record) => -vesselHeading(record),
           getSize: iconSize,
@@ -168,7 +171,7 @@ export function createVesselLayers(
           getPosition: position,
           radiusUnits: 'pixels',
           getRadius: 4,
-          getFillColor: [56, 189, 248, 230],
+          getFillColor: (record) => VESSEL_TYPE_COLORS[vesselTypeGroup(record.vessel?.typeCode)],
           stroked: true,
           getLineColor: [7, 13, 23, 255],
           lineWidthUnits: 'pixels',

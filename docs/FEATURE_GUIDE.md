@@ -282,8 +282,10 @@ export function EwsPage() {
 - Components that need the map (`useMapViewport`, `useDeckLayers`, `useMapEvent`) must be
   children of `<MapView>`; floating panels outside it use `MapPageLayout` slots (`topLeft`,
   `topCenter`, `bottomLeft`, `sidePanel`) or `<MapPanel>`.
-- Vessel icons: `vesselIconName(typeCode)` maps fleet type codes to the legacy icons
-  (`public/ships/*.png`); rotation uses heading, else COG. **Safety rings** use colour and line
+- Vessel markers: `vesselTypeGroup(typeCode)` gives the type group (cargo, tanker, passenger,
+  fishing, service, other, unknown) and `shipIconName(group)` its slim ship marker in the atlas,
+  coloured with `VESSEL_TYPE_COLORS` (`@/shared/theme/tokens`); `vesselIconName(typeCode)` keeps
+  the finer ship-type category (type filter, hover card). Rotation uses heading, else COG. **Safety rings** use colour and line
   style (`SAFETY_COLORS`, `SAFETY_RING_STYLES` in `@/shared/theme/tokens`): EWS danger red and
   collision high magenta (solid, 3 px), EWS warning amber (solid, 2 px), collision medium pink
   (dashed); the selected vessel gets a separate cyan halo and keeps its ring. Reuse

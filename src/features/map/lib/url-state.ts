@@ -1,4 +1,10 @@
-import { AIS_SOURCES, type AisSource } from '@darmawanweb/ais-its-contracts/domain';
+import type { AisSource } from '@darmawanweb/ais-its-contracts/domain';
+
+/**
+ * AIS feeds the pipeline runs, i.e. the source filter of the live map. The Batam upstream was
+ * removed (ais-pipeline 0.2.2): the contracts keep `batam` only for historical records.
+ */
+export const LIVE_AIS_SOURCES = ['primary', 'pusher'] as const satisfies readonly AisSource[];
 
 /** Toggleable layers of the live map (the `layers` URL parameter). */
 export const MAP_LAYER_KEYS = [
@@ -20,7 +26,7 @@ export const DEFAULT_LAYERS: readonly MapLayerKey[] = [
 
 /**
  * Shareable state of the live map: `/map?lat=1.14324&lon=103.85641&z=9.5&vessel=525005223&
- * layers=vessels,zones&src=primary,batam` (defaults are omitted).
+ * layers=vessels,zones&src=primary` (defaults are omitted).
  */
 export interface MapUrlState {
   /** [lon, lat] */
@@ -53,6 +59,12 @@ function listOf<T extends string>(
   return allowed.filter((item) => items.includes(item));
 }
 
+/** Feeds of `src`; a link naming only feeds that no longer run (e.g. `src=batam`) shows all. */
+function sourcesOf(value: string | null): AisSource[] {
+  const sources = listOf(value, LIVE_AIS_SOURCES, LIVE_AIS_SOURCES);
+  return sources.length === 0 && value ? [...LIVE_AIS_SOURCES] : sources;
+}
+
 export function parseMapUrl(params: URLSearchParams): MapUrlState {
   const lat = finiteIn(params.get('lat'), -85, 85);
   const lon = finiteIn(params.get('lon'), -180, 180);
@@ -62,7 +74,7 @@ export function parseMapUrl(params: URLSearchParams): MapUrlState {
     zoom: finiteIn(params.get('z'), 0, 22),
     vessel: vessel && /^\d{9}$/.test(vessel) ? Number(vessel) : null,
     layers: listOf(params.get('layers'), MAP_LAYER_KEYS, DEFAULT_LAYERS),
-    sources: listOf(params.get('src'), AIS_SOURCES, AIS_SOURCES),
+    sources: sourcesOf(params.get('src')),
     track: params.get('track') === '1' && vessel !== null && /^\d{9}$/.test(vessel),
   };
 }
@@ -96,8 +108,12 @@ export function writeMapUrl(state: Partial<MapUrlState>, base: URLSearchParams):
     else next.set('layers', MAP_LAYER_KEYS.filter((key) => state.layers?.includes(key)).join(','));
   }
   if (state.sources) {
-    if (sameSet(state.sources, AIS_SOURCES)) next.delete('src');
-    else next.set('src', AIS_SOURCES.filter((source) => state.sources?.includes(source)).join(','));
+    if (sameSet(state.sources, LIVE_AIS_SOURCES)) next.delete('src');
+    else
+      next.set(
+        'src',
+        LIVE_AIS_SOURCES.filter((source) => state.sources?.includes(source)).join(','),
+      );
   }
   if ('track' in state) {
     if (state.track) next.set('track', '1');

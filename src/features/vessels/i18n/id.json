@@ -208,7 +208,7 @@
     "source": "Sumber AIS",
     "sources": {
       "primary": "Penerima utama",
-      "batam": "Stasiun Batam",
+      "batam": "Stasiun Batam (tidak aktif)",
       "pusher": "Mitra (API)"
     },
     "map": "Peta",

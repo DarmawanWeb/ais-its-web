@@ -16,7 +16,7 @@
     "unavailable": "Data not available yet",
     "messages": "AIS messages",
     "perMinute": "/min",
-    "bySource": "Primary {{primary}} · Batam {{batam}} · Partners {{pusher}}",
+    "bySource": "Primary {{primary}} · Partners {{pusher}}",
     "openAlerts": "Open alerts",
     "openAlertsHint_one": "{{count}} critical",
     "openAlertsHint_other": "{{count}} critical",
@@ -86,7 +86,6 @@
   },
   "sources": {
     "primary": "Primary receiver",
-    "batam": "Batam station",
     "pusher": "Partners (API)"
   },
   "quickLinks": {

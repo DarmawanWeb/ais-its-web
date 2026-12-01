@@ -1,10 +1,15 @@
-import { AIS_SOURCES, type AisSource } from '@darmawanweb/ais-its-contracts/domain';
+import type { AisSource } from '@darmawanweb/ais-its-contracts/domain';
 import { create } from 'zustand';
 
 import type { VesselIconName } from '@/shared/map/vessel-icons';
 
 import type { TrackRange } from '../lib/track';
-import { DEFAULT_LAYERS, type MapLayerKey, type MapUrlState } from '../lib/url-state';
+import {
+  DEFAULT_LAYERS,
+  LIVE_AIS_SOURCES,
+  type MapLayerKey,
+  type MapUrlState,
+} from '../lib/url-state';
 import { EMPTY_STATS, sameStats, type SafetyClass, type VesselStats } from '../lib/vessel-filters';
 
 export type MapHover =
@@ -107,7 +112,7 @@ let flyToId = 0;
 /** UI state of the live map page (filters, layers, selection, hover, track playback). */
 export const useLiveMapStore = create<LiveMapState>()((set, get) => ({
   layers: new Set(DEFAULT_LAYERS),
-  sources: new Set(AIS_SOURCES),
+  sources: new Set(LIVE_AIS_SOURCES),
   categories: null,
   navstatus: null,
   safety: null,
@@ -163,7 +168,7 @@ export const useLiveMapStore = create<LiveMapState>()((set, get) => ({
     set({ eventTypes });
   },
   resetFilters: () =>
-    set({ categories: null, navstatus: null, safety: null, sources: new Set(AIS_SOURCES) }),
+    set({ categories: null, navstatus: null, safety: null, sources: new Set(LIVE_AIS_SOURCES) }),
   select: (selectedMmsi) =>
     set((state) =>
       state.selectedMmsi === selectedMmsi

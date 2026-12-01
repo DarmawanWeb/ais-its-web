@@ -5,7 +5,9 @@ import type {
 import { describe, expect, it } from 'vitest';
 
 import type { EncounterDto } from '@/shared/api/generated/safety/model';
+import { vesselTypeGroup } from '@/shared/map/vessel-icons';
 import type { VesselLiveRecord } from '@/shared/realtime/vessel-store';
+import { SAFETY_COLORS, VESSEL_TYPE_COLORS } from '@/shared/theme/tokens';
 
 import { deadReckon, encounterOverlays, riskRgba } from './encounters';
 import { eventMarkers, heatmapCellKm, snappedBbox } from './surveillance';
@@ -13,7 +15,15 @@ import { playedCount, positionAt, trackLengthNm, trackParams, trackSamples } fro
 import { overlayFitPadding, trackBounds } from './track';
 import { DEFAULT_LAYERS, parseMapUrl, writeMapUrl } from './url-state';
 import { filterVessels, NO_FILTERS, searchLiveVessels, vesselStats } from './vessel-filters';
-import { buildVesselBuffers, clusterVessels, createVesselLayers, vesselLod } from './vessel-layers';
+import {
+  buildVesselBuffers,
+  clusterVessels,
+  createVesselLayers,
+  ICON_MIN_ZOOM,
+  NORMAL_DOT_COLOR,
+  vesselIconSize,
+  vesselLod,
+} from './vessel-layers';
 import { zoneLayers, zonesQueryArea, zonesTileUrl } from './zones-style';
 
 function record(
@@ -78,7 +88,7 @@ describe('map URL state', () => {
       zoom: null,
       vessel: null,
       layers: [...DEFAULT_LAYERS],
-      sources: ['primary', 'batam', 'pusher'],
+      sources: ['primary', 'pusher'],
       track: false,
     });
     expect(parseMapUrl(new URLSearchParams('vessel=525005223&track=1')).track).toBe(true);
@@ -90,14 +100,17 @@ describe('map URL state', () => {
     expect(writeMapUrl({ track: false }, new URLSearchParams('track=1')).has('track')).toBe(false);
     const state = parseMapUrl(
       new URLSearchParams(
-        'lat=1.2&lon=103.9&z=11.5&vessel=525005223&layers=heatmap,vessels,bogus&src=batam',
+        'lat=1.2&lon=103.9&z=11.5&vessel=525005223&layers=heatmap,vessels,bogus&src=pusher',
       ),
     );
     expect(state.center).toEqual([103.9, 1.2]);
     expect(state.zoom).toBe(11.5);
     expect(state.vessel).toBe(525005223);
     expect(state.layers).toEqual(['vessels', 'heatmap']);
-    expect(state.sources).toEqual(['batam']);
+    expect(state.sources).toEqual(['pusher']);
+    // The Batam feed was removed: an old link with only that feed shows every live feed.
+    expect(parseMapUrl(new URLSearchParams('src=batam')).sources).toEqual(['primary', 'pusher']);
+    expect(parseMapUrl(new URLSearchParams('src=batam,primary')).sources).toEqual(['primary']);
     expect(parseMapUrl(new URLSearchParams('lat=200&lon=1&vessel=12')).center).toBeNull();
     expect(parseMapUrl(new URLSearchParams('layers=')).layers).toEqual([]);
   });
@@ -127,7 +140,7 @@ describe('map URL state', () => {
 
 describe('vessel filters and search', () => {
   const records = [
-    record(1, { safety: { ewsStatus: 0 }, typeCode: 'tanker', source: 'batam' }),
+    record(1, { safety: { ewsStatus: 0 }, typeCode: 'tanker', source: 'pusher' }),
     record(2, { safety: { collisionRisk: 'medium' }, typeCode: 'container_ship', navstatus: 1 }),
     record(3, { name: 'KM Bahari Nusantara', typeCode: 'general_cargo_ship' }),
     record(525005223, { name: 'MT Selat Jaya' }),
@@ -187,12 +200,60 @@ describe('vessel layers', () => {
     expect(buffers.length).toBe(3);
     expect(Array.from(buffers.positions.slice(0, 2))).toEqual([103.5, 1.5]);
     expect(buffers.angles[0]).toBe(-90);
-    expect(buffers.icons).toEqual(['tanker', 'tanker', 'tanker']);
+    expect(buffers.icons).toEqual(['ship-tanker', 'ship-tanker', 'ship-tanker']);
     expect(buffers.solidRings.length).toBe(1);
     expect(Array.from(buffers.solidRings.indices)).toEqual([0]);
     expect(buffers.dashedRings.length).toBe(1);
     expect(Array.from(buffers.fillColors.slice(0, 4))).toEqual([239, 68, 68, 255]);
     expect(buffers.radii[0]).toBeGreaterThan(buffers.radii[2] ?? 0);
+    // Without a safety state the dot (and the ship marker) shows the type group's colour.
+    expect(Array.from(buffers.fillColors.slice(8, 12))).toEqual(VESSEL_TYPE_COLORS.tanker);
+  });
+
+  it('colours vessels by type group, unknown types stay neutral', () => {
+    const records = [
+      record(1, { typeCode: 'bulk_carrier_279k_plus' }),
+      record(2, { typeCode: 'lng_carrier_65k_100k' }),
+      record(3, { typeCode: 'roro_passenger' }),
+      record(4, { typeCode: 'fishing_vessel' }),
+      record(5, { typeCode: 'tug' }),
+      record(6, { typeCode: 'yacht' }),
+      { ...record(7), vessel: null },
+    ];
+    expect(records.map((r) => vesselTypeGroup(r.vessel?.typeCode))).toEqual([
+      'cargo',
+      'tanker',
+      'passenger',
+      'fishing',
+      'service',
+      'other',
+      'unknown',
+    ]);
+    const buffers = buildVesselBuffers(records);
+    expect(buffers.icons).toEqual([
+      'ship-cargo',
+      'ship-tanker',
+      'ship-passenger',
+      'ship-fishing',
+      'ship-service',
+      'ship-other',
+      'ship-unknown',
+    ]);
+    expect(Array.from(buffers.fillColors.slice(24, 28))).toEqual(NORMAL_DOT_COLOR);
+    // Every group has its own colour, none of them a safety ring colour.
+    const colours = Object.values(VESSEL_TYPE_COLORS).map((c) => c.join());
+    expect(new Set(colours).size).toBe(colours.length);
+    for (const safety of Object.values(SAFETY_COLORS)) expect(colours).not.toContain(safety.join());
+  });
+
+  it('scales the ship marker with the zoom', () => {
+    expect(vesselIconSize(5)).toBe(12);
+    expect(vesselIconSize(ICON_MIN_ZOOM)).toBe(12);
+    expect(vesselIconSize(12)).toBe(16);
+    expect(vesselIconSize(13.5)).toBe(19);
+    expect(vesselIconSize(20)).toBe(26);
+    for (let zoom = 8; zoom < 18; zoom += 0.5)
+      expect(vesselIconSize(zoom + 0.5)).toBeGreaterThanOrEqual(vesselIconSize(zoom));
   });
 
   it('clusters on a grid, keeping the worst safety class', () => {

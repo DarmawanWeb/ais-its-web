@@ -91,11 +91,14 @@ export function gradeShares(grades: GradeCountsDto) {
   };
 }
 
+/** AIS feeds of the pipeline's statistics (`bySource`; the Batam upstream was removed). */
+export const FEED_SOURCES = ['primary', 'pusher'] as const;
+
 export interface RateSample {
   at: number;
   primary: number;
-  batam: number;
   pusher: number;
+  /** All messages of the bucket (older buckets also count the removed Batam feed). */
   total: number;
 }
 
@@ -111,7 +114,6 @@ export function rateSeries(series: Pick<TrafficSeriesDto, 'points'>): RateSample
       return {
         at: Date.parse(point.at),
         primary: perMinute(point.bySource.primary.messages),
-        batam: perMinute(point.bySource.batam.messages),
         pusher: perMinute(point.bySource.pusher.messages),
         total: perMinute(point.messages),
       };

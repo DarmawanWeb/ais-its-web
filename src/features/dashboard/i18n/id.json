@@ -16,7 +16,7 @@
     "unavailable": "Data belum tersedia",
     "messages": "Pesan AIS",
     "perMinute": "/menit",
-    "bySource": "Utama {{primary}} · Batam {{batam}} · Mitra {{pusher}}",
+    "bySource": "Utama {{primary}} · Mitra {{pusher}}",
     "openAlerts": "Alert terbuka",
     "openAlertsHint_one": "{{count}} kritis",
     "openAlertsHint_other": "{{count}} kritis",
@@ -85,7 +85,6 @@
   },
   "sources": {
     "primary": "Penerima utama",
-    "batam": "Stasiun Batam",
     "pusher": "Mitra (API)"
   },
   "quickLinks": {

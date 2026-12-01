@@ -22,15 +22,18 @@ export {
   type MapLibreLayerRegistration,
   type MapTooltip,
 } from './layer-registry';
-export { MapLegend, VesselSafetyLegend, type LegendItem } from './legend';
+export { MapLegend, ShipSwatch, VesselSafetyLegend, type LegendItem } from './legend';
 export { MapPageLayout, MapPanel, type MapPageLayoutProps } from './map-page-layout';
 export { MapView, type MapViewProps } from './map-view';
 export {
   buildVesselIconAtlas,
   DASHED_RING_ICON,
+  shipIconName,
   useVesselIconAtlas,
   VESSEL_ICON_NAMES,
   vesselIconName,
+  vesselTypeGroup,
+  type ShipIconName,
   type VesselIconAtlas,
   type VesselIconName,
 } from './vessel-icons';

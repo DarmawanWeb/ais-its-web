@@ -208,7 +208,7 @@
     "source": "AIS source",
     "sources": {
       "primary": "Primary receiver",
-      "batam": "Batam station",
+      "batam": "Batam station (retired)",
       "pusher": "Partner (API)"
     },
     "map": "Map",

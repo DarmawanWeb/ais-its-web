@@ -28,6 +28,35 @@ export const SAFETY_COLORS = {
 
 export type SafetyRingKind = 'ewsDanger' | 'ewsWarning' | 'collisionHigh' | 'collisionMedium';
 
+/** Vessel type groups of the maps (`unknown`: no type, e.g. a vessel outside the registry). */
+export const VESSEL_TYPE_GROUPS = [
+  'cargo',
+  'tanker',
+  'passenger',
+  'fishing',
+  'service',
+  'other',
+  'unknown',
+] as const;
+export type VesselTypeGroup = (typeof VESSEL_TYPE_GROUPS)[number];
+
+/**
+ * Marker fill per vessel type group (both themes: every marker has a dark outline, which keeps
+ * the light fills readable on light basemaps). The hues keep clear of SAFETY_COLORS (red,
+ * amber, magenta, pink, sky blue), which are drawn on top as rings; checked for all pairs
+ * under protanopia/deuteranopia (OKLab ΔE ≥ 9.5) and normal vision (ΔE ≥ 17.9).
+ * `unknown` is the neutral light slate of the map dots.
+ */
+export const VESSEL_TYPE_COLORS: Readonly<Record<VesselTypeGroup, Rgba>> = {
+  cargo: [55, 188, 64, 255],
+  tanker: [156, 124, 11, 255],
+  passenger: [50, 102, 228, 255],
+  fishing: [205, 218, 45, 255],
+  service: [14, 145, 156, 255],
+  other: [164, 140, 236, 255],
+  unknown: [226, 232, 240, 255],
+};
+
 /** Second visual channel of the safety rings (besides colour): line style and width (px). */
 export const SAFETY_RING_STYLES: Readonly<
   Record<SafetyRingKind, { line: 'solid' | 'dashed'; width: number }>

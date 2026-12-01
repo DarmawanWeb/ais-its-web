@@ -24,7 +24,7 @@ export function latestPositions() {
     hdg,
     navstatus: sog < 1 ? 1 : 0,
     predictedNavstatus: 0,
-    source: index % 3 === 0 ? 'batam' : 'primary',
+    source: index % 3 === 0 ? 'pusher' : 'primary',
     vessel: { id: vesselId(mmsi), name, typeCode },
   }));
 }
@@ -113,8 +113,7 @@ export const routes = [
         messagesLastMinute: 128,
         bySource: {
           primary: { activeVessels: 9, messagesLastMinute: 84 },
-          batam: { activeVessels: 5, messagesLastMinute: 44 },
-          pusher: { activeVessels: 0, messagesLastMinute: 0 },
+          pusher: { activeVessels: 5, messagesLastMinute: 44 },
         },
         activeWindowMinutes: 30,
         at: nowIso(),
@@ -124,7 +123,7 @@ export const routes = [
 
 const BUCKET_MINUTES = { '1m': 1, '5m': 5, '1h': 60 };
 
-/** `GET /ais/stats/series`: deterministic traffic around the current rates (84 + 44 per minute). */
+/** `GET /ais/stats/series`: deterministic traffic around the current rates (84 + 44 per minute, primary + partners). */
 function trafficSeries(url) {
   const q = url.searchParams;
   const bucket = q.get('bucket') ?? '5m';
@@ -143,16 +142,15 @@ function trafficSeries(url) {
     const wave = 1 + 0.18 * Math.sin(at / 3_600_000) + 0.06 * Math.sin(at / 420_000);
     const samples = Math.max(1, Math.min(minutes, Math.ceil((to - at) / 60_000)));
     const primary = Math.round(84 * wave * samples);
-    const batam = Math.round(44 * (2 - wave) * samples);
+    const pusher = Math.round(44 * (2 - wave) * samples);
     points.push({
       at: new Date(at).toISOString(),
       samples,
-      messages: primary + batam,
+      messages: primary + pusher,
       activeVessels: VESSELS.length,
       bySource: {
         primary: { messages: primary, activeVessels: 9 },
-        batam: { messages: batam, activeVessels: 5 },
-        pusher: { messages: 0, activeVessels: 0 },
+        pusher: { messages: pusher, activeVessels: 5 },
       },
     });
   }

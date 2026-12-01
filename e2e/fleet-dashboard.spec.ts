@@ -53,7 +53,7 @@ test.describe('fleet: dashboard', () => {
     for (const label of ['Kapal aktif', 'Pesan AIS', 'Alert terbuka', 'EWS pipa']) {
       await expect(main.getByText(label, { exact: true })).toBeVisible();
     }
-    await expect(main.getByText(/^Utama \d+ · Batam \d+ · Mitra \d+$/)).toBeVisible();
+    await expect(main.getByText(/^Utama \d+ · Mitra \d+$/)).toBeVisible();
     for (const heading of [
       'Alert 7 hari terakhir',
       'Pengawasan 24 jam',

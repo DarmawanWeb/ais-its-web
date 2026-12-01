@@ -3,7 +3,7 @@
  * Do not edit manually.
  * AIS Maritime Intelligence — AIS ITS Pipeline: processor
  * AIS processing and query API (spec §13.2): latest positions, tracks (raw / 1-minute), pair tracks and live statistics. AIS data is shared across tenants (`ais:read`; API keys with `ais:read`).
- * OpenAPI spec version: 0.2.1
+ * OpenAPI spec version: 0.2.2
  */
 import type { BySourceDto } from './bySourceDto';
 
@@ -12,6 +12,7 @@ export interface AisStatsDto {
   activeVessels: number;
   /** Positions recorded in the last minute (by position time) */
   messagesLastMinute: number;
+  /** Per feed the pipeline runs (`primary`, `pusher`). The totals also count positions of the Batam upstream removed in 0.2.2 (`source: batam`), so they can exceed the sum of `bySource` for older data */
   bySource: BySourceDto;
   activeWindowMinutes: number;
   at: string;

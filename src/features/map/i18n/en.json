@@ -64,7 +64,6 @@
   },
   "sources": {
     "primary": "Primary",
-    "batam": "Batam",
     "pusher": "Pusher"
   },
   "filters": {
@@ -95,9 +94,17 @@
     "tanker": "Tanker",
     "unknown": "Unknown"
   },
+  "vesselTypes": {
+    "cargo": "Cargo",
+    "tanker": "Tanker",
+    "passenger": "Passenger",
+    "fishing": "Fishing",
+    "service": "Tug & service",
+    "other": "Pleasure & other",
+    "unknown": "Type unknown"
+  },
   "legend": {
     "title": "Legend",
-    "normal": "Vessel (heading)",
     "selected": "Selected vessel",
     "pipeline": "Subsea pipeline",
     "restricted": "Restricted zone",

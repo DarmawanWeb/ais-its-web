@@ -1,5 +1,4 @@
 import {
-  AIS_SOURCES,
   alertTypeLabel,
   NAV_STATUS_CODES,
   NAV_STATUS_LABELS,
@@ -23,7 +22,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/ui/tabs';
 
 import { SURVEILLANCE_EVENT_TYPES, useLiveMapStore } from '../hooks/use-live-map-store';
 import { EVENT_TYPE_STYLE } from '../lib/surveillance';
-import type { MapLayerKey } from '../lib/url-state';
+import { LIVE_AIS_SOURCES, type MapLayerKey } from '../lib/url-state';
 import { SAFETY_CLASSES, type SafetyClass } from '../lib/vessel-filters';
 import { rgbaToCss } from '@/shared/theme/tokens';
 
@@ -171,7 +170,7 @@ export function MapControls() {
     (state.categories ? 1 : 0) +
     (state.navstatus ? 1 : 0) +
     (state.safety ? 1 : 0) +
-    (state.sources.size < AIS_SOURCES.length ? 1 : 0);
+    (state.sources.size < LIVE_AIS_SOURCES.length ? 1 : 0);
 
   return (
     <Collapsible
@@ -220,7 +219,7 @@ export function MapControls() {
               onChange={(on) => actions.toggleLayer('vessels', on)}
             >
               <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('layers.sources')}>
-                {AIS_SOURCES.map((source) => {
+                {LIVE_AIS_SOURCES.map((source) => {
                   const active = state.sources.has(source);
                   return (
                     <button

@@ -1,4 +1,3 @@
-import { AIS_SOURCES } from '@darmawanweb/ais-its-contracts/domain';
 import { useCallback, useEffect, useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 
@@ -10,6 +9,7 @@ import type { VesselLiveRecord } from '@/shared/realtime/vessel-store';
 
 import { useLiveMapStore } from '../hooks/use-live-map-store';
 import { useViewportSeed } from '../hooks/use-map-data';
+import { LIVE_AIS_SOURCES } from '../lib/url-state';
 import { filterVessels, vesselStats } from '../lib/vessel-filters';
 import {
   buildVesselBuffers,
@@ -52,7 +52,7 @@ export function LiveVesselLayer() {
         categories,
         navstatus,
         safety,
-        sources: sources.size === AIS_SOURCES.length ? null : sources,
+        sources: sources.size === LIVE_AIS_SOURCES.length ? null : sources,
       }),
     [vessels, categories, navstatus, safety, sources],
   );

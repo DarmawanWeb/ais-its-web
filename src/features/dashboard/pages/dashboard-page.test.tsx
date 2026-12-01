@@ -26,8 +26,7 @@ const STATS: AisStatsDto = {
   messagesLastMinute: 128,
   bySource: {
     primary: { activeVessels: 9, messagesLastMinute: 84 },
-    batam: { activeVessels: 5, messagesLastMinute: 44 },
-    pusher: { activeVessels: 0, messagesLastMinute: 0 },
+    pusher: { activeVessels: 5, messagesLastMinute: 44 },
   },
   activeWindowMinutes: 30,
   at: new Date().toISOString(),
@@ -130,8 +129,7 @@ const TRAFFIC = {
     activeVessels: 14,
     bySource: {
       primary: { messages: 420, activeVessels: 9 },
-      batam: { messages: 220, activeVessels: 5 },
-      pusher: { messages: 0, activeVessels: 0 },
+      pusher: { messages: 220, activeVessels: 5 },
     },
   })),
 } satisfies TrafficSeriesDto;

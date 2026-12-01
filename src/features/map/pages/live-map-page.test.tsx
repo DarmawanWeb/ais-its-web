@@ -37,7 +37,7 @@ function seedLiveVessel() {
       hdg: 248,
       navstatus: 0,
       predictedNavstatus: 0,
-      source: 'batam',
+      source: 'pusher',
       vessel: { id: 'v1', name: 'KM Bahari Nusantara', typeCode: 'tanker' },
     },
   ]);
@@ -199,7 +199,7 @@ describe('MapControls', () => {
       zoom: null,
       vessel: null,
       layers: ['vessels'],
-      sources: ['primary', 'batam', 'pusher'],
+      sources: ['primary', 'pusher'],
       track: false,
     });
     renderWithProviders(<MapControls />);
@@ -207,8 +207,10 @@ describe('MapControls', () => {
     await user.click(screen.getByTestId('map-controls-toggle'));
     await user.click(screen.getByTestId('layer-heatmap'));
     expect(useLiveMapStore.getState().layers.has('heatmap')).toBe(true);
-    await user.click(screen.getByRole('button', { name: 'Batam' }));
-    expect(useLiveMapStore.getState().sources.has('batam')).toBe(false);
+    // The feeds the pipeline runs (no Batam feed any more).
+    expect(screen.queryByRole('button', { name: 'Batam' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Pusher' }));
+    expect(useLiveMapStore.getState().sources.has('pusher')).toBe(false);
 
     await user.click(screen.getByRole('tab', { name: 'Filter' }));
     await user.click(screen.getByRole('checkbox', { name: 'Normal' }));

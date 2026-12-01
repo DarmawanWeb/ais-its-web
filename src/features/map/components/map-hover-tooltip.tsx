@@ -6,11 +6,12 @@ import {
 } from '@darmawanweb/ais-its-contracts/domain';
 import { useTranslation } from 'react-i18next';
 
-import { useMapContext } from '@/shared/map';
+import { ShipSwatch, useMapContext } from '@/shared/map';
 import { formatNumber, formatRelativeTime } from '@/shared/lib/format';
+import { vesselTypeGroup } from '@/shared/map/vessel-icons';
 import { safetyRingKind } from '@/shared/map/vessel-layer';
 import { realtime } from '@/shared/realtime/client';
-import { rgbaToCss, SAFETY_COLORS } from '@/shared/theme/tokens';
+import { rgbaToCss, SAFETY_COLORS, VESSEL_TYPE_COLORS } from '@/shared/theme/tokens';
 
 import { useLiveMapStore } from '../hooks/use-live-map-store';
 import { vesselCategory } from '../lib/vessel-filters';
@@ -78,8 +79,14 @@ export function MapHoverTooltip() {
           </p>
           <p className="font-mono text-muted-foreground tabular-nums">MMSI {record.mmsi}</p>
         </div>
-        <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
-          {t(`categories.${vesselCategory(record)}`)}
+        <span className="inline-flex shrink-0 items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
+          <ShipSwatch
+            color={rgbaToCss(VESSEL_TYPE_COLORS[vesselTypeGroup(record.vessel?.typeCode)])}
+            className="h-3 w-1.5"
+          />
+          {vesselCategory(record) === 'unknown'
+            ? t(`vesselTypes.${vesselTypeGroup(record.vessel?.typeCode)}`)
+            : t(`categories.${vesselCategory(record)}`)}
         </span>
       </div>
       <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1">

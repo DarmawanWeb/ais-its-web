@@ -1,4 +1,3 @@
-import { AIS_SOURCES } from '@darmawanweb/ais-its-contracts/domain';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -15,11 +14,10 @@ import type { AisStatsDto } from '@/shared/api/generated/ais-processor/model';
 import { formatDateTime, formatNumber } from '@/shared/lib/format';
 import { Skeleton } from '@/shared/ui/skeleton';
 
-import type { RateSample } from '../lib/dashboard';
+import { FEED_SOURCES, type RateSample } from '../lib/dashboard';
 
 const COLORS = {
   primary: 'var(--chart-1)',
-  batam: 'var(--chart-2)',
   pusher: 'var(--chart-4)',
 } as const;
 
@@ -39,7 +37,7 @@ export function RateChart({
   return (
     <div className="flex min-w-0 flex-col gap-4">
       <ul className="grid gap-2.5">
-        {AIS_SOURCES.map((source) => {
+        {FEED_SOURCES.map((source) => {
           const feed = stats.bySource[source];
           const share = feed.messagesLastMinute / total;
           return (
@@ -110,7 +108,7 @@ export function RateChart({
                   t(`sources.${String(name)}`),
                 ]}
               />
-              {AIS_SOURCES.map((source) => (
+              {FEED_SOURCES.map((source) => (
                 <Area
                   key={source}
                   type="monotone"
