@@ -15,3 +15,7 @@ overrides:
   # image-size ICNS loop (< 2.0.3, via texture-compressor). `pnpm audit --prod` stays clean.
   fflate@<0.7.5: 0.7.5
   image-size@<2.0.3: 2.0.4
+  # Security fix of a transitive dependency of socket.io-client → engine.io-client: ws memory
+  # exhaustion via unbounded automatic pong responses (GHSA-37g9-w4hg-h9qr, ws < 8.23.0). The
+  # browser bundle uses the native WebSocket; `pnpm audit --prod` stays clean.
+  ws@<8.23.0: 8.23.0
