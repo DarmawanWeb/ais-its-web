@@ -136,7 +136,7 @@ const PORTS = [
   updatedAt: AT,
 }));
 
-const REGISTRY = [
+const INITIAL_REGISTRY = [
   [
     525019100,
     '9123456',
@@ -227,6 +227,38 @@ const REGISTRY = [
     25.0,
     9.5,
   ],
+  // Incomplete entries of the registry browser: IMO-only ships and missing particulars.
+  [
+    null,
+    '8814275',
+    'KM LAWIT',
+    1986,
+    'ID',
+    'Indonesia',
+    'PRR',
+    'Ro-Ro Passenger Ship',
+    5684,
+    null,
+    99.8,
+    18.0,
+    null,
+  ],
+  [
+    525022777,
+    null,
+    'KM NUSA PERSADA',
+    2019,
+    'ID',
+    'Indonesia',
+    'GCG',
+    'General Cargo',
+    1250,
+    null,
+    null,
+    null,
+    null,
+  ],
+  [null, '7389704', 'TONGKANG MAKMUR', null, null, null, null, null, null, null, null, null, null],
 ].map(
   (
     [mmsi, imo, name, built, flag, flagName, type, typeName, gt, dwt, loaM, beamM, draughtM],
@@ -246,11 +278,108 @@ const REGISTRY = [
     loaM,
     beamM,
     draughtM,
-    class: 'Biro Klasifikasi Indonesia',
-    classCode: 'BKI',
+    class: flag === 'ID' ? 'Biro Klasifikasi Indonesia' : null,
+    classCode: flag === 'ID' ? 'BKI' : null,
     updatedAt: AT,
+    photoUrl: null,
+    editedFields: [],
+    editedAt: null,
   }),
 );
+
+/** Registry entries (mutable: the registry browser edits them; reset() restores them). */
+let registry = structuredClone(INITIAL_REGISTRY);
+
+/** `RegistryParticularsDto` of an entry (search, lookup by IMO/MMSI). */
+const PARTICULARS = [
+  'id',
+  'imo',
+  'mmsi',
+  'name',
+  'built',
+  'flag',
+  'flagName',
+  'type',
+  'typeName',
+  'gt',
+  'dwt',
+  'loaM',
+  'beamM',
+  'draughtM',
+  'class',
+  'classCode',
+  'updatedAt',
+];
+const particularsOf = (entry) => Object.fromEntries(PARTICULARS.map((key) => [key, entry[key]]));
+
+/** Particulars the registry browser reports as missing, in the service's order. */
+const MISSING_CHECKS = [
+  ['mmsi', (entry) => entry.mmsi === null],
+  ['imo', (entry) => !entry.imo],
+  ['typeName', (entry) => !entry.typeName],
+  ['flagName', (entry) => !entry.flagName],
+  ['built', (entry) => entry.built === null],
+  ['gt', (entry) => entry.gt === null],
+  ['dwt', (entry) => entry.dwt === null],
+  ['loa', (entry) => entry.loaM === null],
+  ['beam', (entry) => entry.beamM === null],
+];
+const missingOf = (entry) => MISSING_CHECKS.filter(([, lacks]) => lacks(entry)).map(([f]) => f);
+
+/** `RegistryEntryDto`: the particulars plus the browser fields (fleet vessel of the caller's org). */
+function registryEntryOf(entry, claims) {
+  const fleet = claims?.org
+    ? vessels.find(
+        (vessel) =>
+          vessel.orgId === claims.org &&
+          ((entry.mmsi !== null && vessel.mmsi === entry.mmsi) ||
+            (Boolean(entry.imo) && vessel.imo === entry.imo)),
+      )
+    : undefined;
+  return {
+    ...particularsOf(entry),
+    missingFields: missingOf(entry),
+    photoUrl: entry.photoUrl,
+    editedFields: [...entry.editedFields],
+    editedAt: entry.editedAt,
+    fleetVesselMmsi: fleet?.mmsi ?? null,
+  };
+}
+
+function registryEntry(id) {
+  const entry = registry.find((item) => item.id === id);
+  if (!entry)
+    throw new MockHttpError(404, 'REGISTRY_ENTRY_NOT_FOUND', 'Registry entry not found', {
+      detail: `No registry entry ${id}`,
+    });
+  return entry;
+}
+
+/** Facet counts of a field (count desc, then name). */
+function facetOf(field) {
+  const counts = new Map();
+  for (const entry of registry) {
+    if (entry[field]) counts.set(entry[field], (counts.get(entry[field]) ?? 0) + 1);
+  }
+  return [...counts]
+    .map(([name, count]) => ({ name, count }))
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+}
+
+const REGISTRY_SORTS = ['name', 'built', 'gt', 'dwt', 'updatedAt'];
+const REGISTRY_TEXT = ['flagName', 'type', 'typeName', 'class', 'classCode'];
+const REGISTRY_POSITIVE = ['gt', 'dwt', 'loa', 'beam', 'draught'];
+const REGISTRY_COLUMN = { loa: 'loaM', beam: 'beamM', draught: 'draughtM' };
+const REGISTRY_MAX = { gt: 1_000_000, dwt: 1_000_000, loa: 600, beam: 100, draught: 50 };
+const REGISTRY_PATCH_FIELDS = [
+  'name',
+  'imo',
+  'mmsi',
+  'built',
+  'flag',
+  ...REGISTRY_TEXT,
+  ...REGISTRY_POSITIVE,
+];
 
 // --- photos ---------------------------------------------------------------------------------
 
@@ -341,6 +470,7 @@ let formulas = structuredClone(INITIAL_FORMULAS);
 export function reset() {
   vessels = initialVessels();
   formulas = structuredClone(INITIAL_FORMULAS);
+  registry = structuredClone(INITIAL_REGISTRY);
 }
 
 /** Vessels of an organization (other mock modules: telemetry vessels, devices). */
@@ -613,15 +743,21 @@ function registrySearch(q) {
     .toLowerCase()
     .replace(/^imo\s*/, '');
   if (/^\d+$/.test(term)) {
-    return REGISTRY.filter(
-      (entry) => String(entry.mmsi).startsWith(term) || (entry.imo ?? '').startsWith(term),
+    return registry.filter(
+      (entry) => String(entry.mmsi ?? '').startsWith(term) || (entry.imo ?? '').startsWith(term),
     );
   }
-  return REGISTRY.filter(
-    (entry) =>
-      entry.name.toLowerCase().startsWith(term) ||
-      (term.length >= 3 && entry.name.toLowerCase().includes(term)),
-  );
+  const rank = (entry) => {
+    const name = entry.name.toLowerCase();
+    return name === term ? 0 : name.startsWith(term) ? 1 : 2;
+  };
+  return registry
+    .filter(
+      (entry) =>
+        entry.name.toLowerCase().startsWith(term) ||
+        (term.length >= 3 && entry.name.toLowerCase().includes(term)),
+    )
+    .sort((a, b) => rank(a) - rank(b));
 }
 
 const list =
@@ -850,7 +986,196 @@ export const routes = [
       const q = url.searchParams.get('q') ?? '';
       if (!q.trim() || q.length > 100)
         throw invalid([{ field: 'q', message: 'q must be 1–100 characters' }]);
-      send(200, pageOf(registrySearch(q), url));
+      send(200, pageOf(registrySearch(q).map(particularsOf), url));
+    },
+  },
+  {
+    method: 'GET',
+    path: '/api/v2/registry',
+    permission: 'vessel:read',
+    handler: ({ url, claims, send }) => {
+      const query = url.searchParams;
+      const errors = [];
+      const q = query.get('q');
+      if (q !== null && (!q.trim() || q.length > 100))
+        errors.push({ field: 'q', message: 'q must be 1–100 characters' });
+      const sort = query.get('sort');
+      if (sort !== null && !REGISTRY_SORTS.includes(sort))
+        errors.push({ field: 'sort', message: `sort must be one of ${REGISTRY_SORTS.join(', ')}` });
+      const order = query.get('order') ?? 'asc';
+      if (order !== 'asc' && order !== 'desc')
+        errors.push({ field: 'order', message: 'order must be asc or desc' });
+      for (const key of ['hasMmsi', 'incomplete']) {
+        const value = query.get(key);
+        if (value !== null && value !== 'true' && value !== 'false')
+          errors.push({ field: key, message: `${key} must be true or false` });
+      }
+      for (const key of ['builtFrom', 'builtTo']) {
+        const value = query.get(key);
+        if (value !== null && !/^\d{4}$/.test(value))
+          errors.push({ field: key, message: `${key} must be a year` });
+      }
+      if (errors.length > 0) throw invalid(errors);
+
+      const same = (a, b) => (a ?? '').toLowerCase() === b.toLowerCase();
+      const typeName = query.get('typeName');
+      const flagName = query.get('flagName');
+      const hasMmsi = query.get('hasMmsi');
+      const incomplete = query.get('incomplete');
+      const builtFrom = query.get('builtFrom');
+      const builtTo = query.get('builtTo');
+      let items = (q ? registrySearch(q) : [...registry]).filter(
+        (entry) =>
+          (!typeName || same(entry.typeName, typeName)) &&
+          (!flagName || same(entry.flagName, flagName)) &&
+          (hasMmsi === null || (entry.mmsi !== null) === (hasMmsi === 'true')) &&
+          (incomplete === null || missingOf(entry).length > 0 === (incomplete === 'true')) &&
+          (builtFrom === null || (entry.built !== null && entry.built >= Number(builtFrom))) &&
+          (builtTo === null || (entry.built !== null && entry.built <= Number(builtTo))),
+      );
+      // With a search and no sort the best match comes first; otherwise by `sort` (nulls last).
+      if (sort !== null || !q) {
+        const key = sort ?? 'name';
+        const direction = order === 'desc' ? -1 : 1;
+        items = items.sort((a, b) => {
+          if (a[key] === null || b[key] === null) return (a[key] === null) - (b[key] === null);
+          const compare =
+            typeof a[key] === 'number' ? a[key] - b[key] : String(a[key]).localeCompare(b[key]);
+          return compare * direction || a.name.localeCompare(b.name);
+        });
+      }
+      send(
+        200,
+        pageOf(
+          items.map((entry) => registryEntryOf(entry, claims)),
+          url,
+        ),
+      );
+    },
+  },
+  {
+    method: 'GET',
+    path: '/api/v2/registry/facets',
+    permission: 'vessel:read',
+    handler: ({ send }) => send(200, { types: facetOf('typeName'), flags: facetOf('flagName') }),
+  },
+  {
+    method: 'GET',
+    path: '/api/v2/registry/entries/:id',
+    permission: 'vessel:read',
+    handler: ({ params, claims, send }) =>
+      send(200, registryEntryOf(registryEntry(params.id), claims)),
+  },
+  {
+    method: 'PATCH',
+    path: '/api/v2/registry/entries/:id',
+    permission: 'reference:write',
+    handler: async ({ params, claims, body, send }) => {
+      const entry = registryEntry(params.id);
+      const input = await body();
+      if (!input || typeof input !== 'object' || Array.isArray(input))
+        throw invalid([{ field: '(body)', message: 'a JSON object is required' }]);
+      const errors = [];
+      const present = (key) => Object.hasOwn(input, key) && input[key] !== null;
+      for (const key of Object.keys(input)) {
+        if (!REGISTRY_PATCH_FIELDS.includes(key))
+          errors.push({ field: key, message: 'property should not exist' });
+      }
+      if (
+        Object.hasOwn(input, 'name') &&
+        (typeof input.name !== 'string' || !input.name.trim() || input.name.length > 200)
+      )
+        errors.push({ field: 'name', message: 'name must be 1–200 characters' });
+      const imo = present('imo')
+        ? String(input.imo)
+            .trim()
+            .replace(/^IMO\s*/i, '')
+        : null;
+      if (imo !== null && !/^\d{7}$/.test(imo))
+        errors.push({ field: 'imo', message: 'imo must be 7 digits' });
+      if (
+        present('mmsi') &&
+        !(Number.isInteger(input.mmsi) && input.mmsi >= 100_000_000 && input.mmsi <= 999_999_999)
+      )
+        errors.push({ field: 'mmsi', message: 'mmsi must be 9 digits' });
+      if (
+        present('built') &&
+        !(Number.isInteger(input.built) && input.built >= 1800 && input.built <= 2200)
+      )
+        errors.push({ field: 'built', message: 'built must be a year 1800–2200' });
+      if (present('flag') && (typeof input.flag !== 'string' || input.flag.length > 8))
+        errors.push({ field: 'flag', message: 'flag must be at most 8 characters' });
+      for (const key of REGISTRY_POSITIVE) {
+        const max = REGISTRY_MAX[key];
+        if (
+          present(key) &&
+          !(typeof input[key] === 'number' && input[key] >= 0 && input[key] <= max)
+        )
+          errors.push({ field: key, message: `${key} must be between 0 and ${max}` });
+      }
+      for (const key of REGISTRY_TEXT) {
+        const max = key === 'classCode' ? 64 : 120;
+        if (present(key) && (typeof input[key] !== 'string' || input[key].length > max))
+          errors.push({ field: key, message: `${key} must be at most ${max} characters` });
+      }
+      if (errors.length > 0) throw invalid(errors);
+      if (present('mmsi')) {
+        const other = registry.find((item) => item.id !== entry.id && item.mmsi === input.mmsi);
+        if (other)
+          throw new MockHttpError(409, 'MMSI_ALREADY_EXISTS', 'MMSI already exists', {
+            detail: `MMSI ${input.mmsi} belongs to registry entry ${other.id}`,
+          });
+      }
+      if (imo !== null) {
+        const other = registry.find((item) => item.id !== entry.id && item.imo === imo);
+        if (other)
+          throw new MockHttpError(409, 'IMO_ALREADY_EXISTS', 'IMO number already exists', {
+            detail: `IMO ${imo} belongs to registry entry ${other.id}`,
+          });
+      }
+      for (const [key, value] of Object.entries(input)) {
+        entry[REGISTRY_COLUMN[key] ?? key] =
+          key === 'imo'
+            ? imo
+            : key === 'flag' && value !== null
+              ? value.trim().toUpperCase() || null
+              : typeof value === 'string'
+                ? value.trim() || null
+                : value;
+        if (!entry.editedFields.includes(key)) entry.editedFields.push(key);
+      }
+      entry.editedAt = nowIso();
+      entry.updatedAt = entry.editedAt;
+      send(200, registryEntryOf(entry, claims));
+    },
+  },
+  {
+    method: 'POST',
+    path: '/api/v2/registry/entries/:id/photo',
+    permission: 'reference:write',
+    handler: async ({ req, params, claims, send }) => {
+      const entry = registryEntry(params.id);
+      const bytes = await readMultipartFile(req);
+      const type = sniff(bytes);
+      if (!type)
+        throw new MockHttpError(415, 'UNSUPPORTED_MEDIA_TYPE', 'Unsupported media type', {
+          detail: 'JPEG, PNG or WebP only',
+        });
+      entry.photoUrl = `data:${type};base64,${bytes.toString('base64')}`;
+      entry.updatedAt = nowIso();
+      send(201, registryEntryOf(entry, claims));
+    },
+  },
+  {
+    method: 'DELETE',
+    path: '/api/v2/registry/entries/:id/photo',
+    permission: 'reference:write',
+    handler: ({ params, claims, send }) => {
+      const entry = registryEntry(params.id);
+      if (!entry.photoUrl) throw new MockHttpError(404, 'PHOTO_NOT_FOUND', 'Photo not found');
+      entry.photoUrl = null;
+      entry.updatedAt = nowIso();
+      send(200, registryEntryOf(entry, claims));
     },
   },
   {
@@ -861,12 +1186,12 @@ export const routes = [
       const key = params.key.replace(/^IMO/i, '');
       if (!/^\d{7}$|^\d{9}$/.test(key))
         throw invalid([{ field: 'imoOrMmsi', message: '7-digit IMO or 9-digit MMSI' }]);
-      const entry = REGISTRY.find((item) =>
+      const entry = registry.find((item) =>
         key.length === 9 ? String(item.mmsi) === key : item.imo === key,
       );
       if (!entry)
         throw new MockHttpError(404, 'REGISTRY_ENTRY_NOT_FOUND', 'Registry entry not found');
-      send(200, entry);
+      send(200, particularsOf(entry));
     },
   },
   // Reference data (fallbacks; see the header comment).

@@ -1,4 +1,4 @@
-import { Plus, Ship } from 'lucide-react';
+import { BookOpen, Plus, Ship } from 'lucide-react';
 
 import { defineFeature, lazyPage } from '@/shared/feature';
 
@@ -7,7 +7,8 @@ import id from './i18n/id.json';
 
 /**
  * Vessel master data (fleet service, spec §13.3). Detail route contract: /vessels/:mmsi
- * (used by the command palette and the live map).
+ * (used by the command palette and the live map). Tabs: the fleet (/vessels) and the global
+ * ship registry (/vessels/registry, /vessels/registry/:id).
  */
 export const feature = defineFeature({
   id: 'vessels',
@@ -22,6 +23,17 @@ export const feature = defineFeature({
       path: 'vessels/new',
       handle: { titleKey: 'vessels:form.createTitle', permission: 'vessel:write' },
       lazy: lazyPage(() => import('./pages/form-page'), 'VesselCreatePage'),
+    },
+    // Static segments rank before `:mmsi`: /vessels/registry is never read as an MMSI.
+    {
+      path: 'vessels/registry',
+      handle: { titleKey: 'vessels:registryPage.title', permission: 'vessel:read' },
+      lazy: lazyPage(() => import('./pages/registry-list-page'), 'RegistryListPage'),
+    },
+    {
+      path: 'vessels/registry/:id',
+      handle: { titleKey: 'vessels:registryPage.detailTitle', permission: 'vessel:read' },
+      lazy: lazyPage(() => import('./pages/registry-detail-page'), 'RegistryDetailPage'),
     },
     {
       path: 'vessels/:mmsi',
@@ -47,6 +59,14 @@ export const feature = defineFeature({
     },
   ],
   commands: [
+    {
+      id: 'vessels.registry',
+      labelKey: 'vessels:commands.registry',
+      icon: BookOpen,
+      permission: 'vessel:read',
+      keywords: ['registri', 'registry', 'imo', 'kapal', 'vessel'],
+      perform: ({ navigate }) => void navigate('/vessels/registry'),
+    },
     {
       id: 'vessels.create',
       labelKey: 'vessels:commands.create',

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { type FieldPath, useFormContext } from 'react-hook-form';
+import { type FieldPath, type FieldValues, useFormContext } from 'react-hook-form';
 
 import { cn } from '@/shared/lib/utils';
 import {
@@ -15,10 +15,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 
 import type { VesselFormValues } from '../lib/vessel-form';
 
-type Name = FieldPath<VesselFormValues>;
-
-/** Numeric input bound to a `number | null` form value, with an optional unit suffix. */
-export function NumberField({
+/**
+ * Numeric input bound to a `number | null` form value, with an optional unit suffix. The form
+ * values default to the vessel form's (`<NumberField<OtherValues> …>` for another form).
+ */
+export function NumberField<T extends FieldValues = VesselFormValues>({
   name,
   label,
   unit,
@@ -27,7 +28,7 @@ export function NumberField({
   hint,
   className,
 }: {
-  name: Name;
+  name: FieldPath<T>;
   label: ReactNode;
   unit?: string;
   description?: ReactNode;
@@ -35,7 +36,7 @@ export function NumberField({
   hint?: ReactNode;
   className?: string;
 }) {
-  const { control } = useFormContext<VesselFormValues>();
+  const { control } = useFormContext<T>();
   return (
     <FormField
       control={control}
@@ -78,8 +79,8 @@ export function NumberField({
   );
 }
 
-/** Text input bound to a string form value. */
-export function TextField({
+/** Text input bound to a string form value (`list`: id of a `<datalist>` of suggestions). */
+export function TextField<T extends FieldValues = VesselFormValues>({
   name,
   label,
   description,
@@ -87,18 +88,20 @@ export function TextField({
   mono = false,
   maxLength,
   autoCapitalize,
+  list,
   className,
 }: {
-  name: Name;
+  name: FieldPath<T>;
   label: ReactNode;
   description?: ReactNode;
   placeholder?: string;
   mono?: boolean;
   maxLength?: number;
   autoCapitalize?: 'characters' | 'none' | 'words';
+  list?: string;
   className?: string;
 }) {
-  const { control } = useFormContext<VesselFormValues>();
+  const { control } = useFormContext<T>();
   return (
     <FormField
       control={control}
@@ -116,6 +119,7 @@ export function TextField({
               placeholder={placeholder}
               maxLength={maxLength}
               autoCapitalize={autoCapitalize}
+              list={list}
               className={cn(mono && 'font-mono tabular-nums')}
             />
           </FormControl>
@@ -134,7 +138,7 @@ export interface SelectOption {
 }
 
 /** Select bound to a string form value ('' = nothing chosen; `noneLabel` offers an explicit none). */
-export function SelectField({
+export function SelectField<T extends FieldValues = VesselFormValues>({
   name,
   label,
   options,
@@ -144,7 +148,7 @@ export function SelectField({
   hint,
   className,
 }: {
-  name: Name;
+  name: FieldPath<T>;
   label: ReactNode;
   options: readonly SelectOption[];
   placeholder?: string;
@@ -153,7 +157,7 @@ export function SelectField({
   hint?: ReactNode;
   className?: string;
 }) {
-  const { control } = useFormContext<VesselFormValues>();
+  const { control } = useFormContext<T>();
   const NONE = '__none__';
   return (
     <FormField

@@ -26,6 +26,7 @@ import { useAppLanguage } from '@/shared/i18n';
 import { useVesselColumns } from '../hooks/use-vessel-columns';
 import { useVesselListState } from '../hooks/use-vessel-list-state';
 import { VesselTableContext } from '../hooks/vessel-table-context';
+import { VesselsNav } from '../components/vessels-nav';
 import { localizeProblem } from '@/shared/api/problem-copy';
 import { fleetProblemCopies } from '../lib/problems';
 
@@ -173,7 +174,9 @@ export function ListPage() {
             </Button>
           </Can>
         }
-      />
+      >
+        <VesselsNav />
+      </PageHeader>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard

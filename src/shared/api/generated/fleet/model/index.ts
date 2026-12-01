@@ -3,7 +3,7 @@
  * Do not edit manually.
  * AIS Maritime Intelligence — AIS ITS Fleet Service
  * Vessel master data and reference data (vessel types, fuels, engines, fuel formulas, ports, registry); publishes VesselSnapshotV1 to the FLEET stream
- * OpenAPI spec version: 0.2.1
+ * OpenAPI spec version: 0.3.0
  */
 
 export * from './createEngineDto';
@@ -55,9 +55,22 @@ export * from './portsControllerList200';
 export * from './portsControllerListParams';
 export * from './problemDetails';
 export * from './problemDetailsErrorsItem';
+export * from './registryControllerList200';
+export * from './registryControllerListHasMmsi';
+export * from './registryControllerListIncomplete';
+export * from './registryControllerListMatch';
+export * from './registryControllerListOrder';
+export * from './registryControllerListParams';
+export * from './registryControllerListSort';
 export * from './registryControllerSearch200';
 export * from './registryControllerSearchMatch';
 export * from './registryControllerSearchParams';
+export * from './registryControllerUploadEntryPhotoBody';
+export * from './registryEntryDto';
+export * from './registryEntryDtoEditedFieldsItem';
+export * from './registryEntryDtoMissingFieldsItem';
+export * from './registryFacetDto';
+export * from './registryFacetsDto';
 export * from './registryParticularsDto';
 export * from './republishResultDto';
 export * from './updateEngineDto';
@@ -73,6 +86,7 @@ export * from './updatePortDto';
 export * from './updatePortDtoAdministrativeLocation';
 export * from './updatePortDtoRadiusM';
 export * from './updatePortDtoSource';
+export * from './updateRegistryEntryDto';
 export * from './updateVesselDto';
 export * from './updateVesselDtoStatus';
 export * from './updateVesselTypeDto';

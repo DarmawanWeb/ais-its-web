@@ -33,7 +33,7 @@ import { useAppLanguage } from '@/shared/i18n';
 import { usePendingPhoto } from '../hooks/use-pending-photo';
 import { localizeProblem, problemSummary } from '@/shared/api/problem-copy';
 import { FIELD_OF_CONFLICT, fleetProblemCopies, photoProblemCopies } from '../lib/problems';
-import { registryPrefill } from '../lib/registry';
+import { applyPrefill, registryPrefill } from '../lib/registry';
 import { flagName } from '../lib/vessel';
 import {
   changedSections,
@@ -119,9 +119,12 @@ function FlagHint() {
 export function VesselEditor({
   vessel,
   reference,
+  registryEntry,
 }: {
   vessel?: VesselDetailDto;
   reference: ReferenceData;
+  /** Create only: a registry entry whose particulars prefill the form ("make it a fleet vessel"). */
+  registryEntry?: RegistryParticularsDto;
 }) {
   const { t } = useTranslation('vessels');
   const locale = useAppLanguage();
@@ -132,7 +135,10 @@ export function VesselEditor({
   const schema = useMemo(() => createVesselFormSchema(t), [t]);
   const form = useForm<VesselFormValues>({
     resolver: zodResolver(schema) as unknown as Resolver<VesselFormValues>,
-    defaultValues: vesselFormDefaults(vessel),
+    defaultValues:
+      !vessel && registryEntry
+        ? applyPrefill(vesselFormDefaults(), registryPrefill(registryEntry, reference.types))
+        : vesselFormDefaults(vessel),
     mode: 'onTouched',
   });
   const [submitError, setSubmitError] = useState<ApiProblem | null>(null);

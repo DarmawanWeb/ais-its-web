@@ -6,6 +6,25 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Added (vessels: ship registry tab)
+
+- **“Registri” tab on the Vessels page** (`/vessels/registry`, `vessel:read`; tabs “Armada” and
+  “Registri”, palette entry “Buka registri kapal”): the platform's global ship registry
+  (fleet `GET /registry`, 161 000 legacy entries) paged by the server, with a debounced search
+  (name, IMO, MMSI; best match first), type and flag filters from `GET /registry/facets`, MMSI
+  present/absent and “data belum lengkap”, sort by name, built, GT and DWT, the live map's type
+  colour, a completeness badge from `missingFields` and a link to the caller's fleet vessel
+  (`fleetVesselMmsi`). Filters, sort and page live in the URL.
+- **Registry entry page** (`/vessels/registry/:id`): particulars with the missing ones marked,
+  photo, hand-edit history; “Lengkapi data” (`PATCH /registry/entries/:id`, `reference:write`)
+  sends only changed fields, clears emptied ones, checks the IMO check digit and names and links
+  the entry that already holds an MMSI or IMO number (`409`); photo upload, replace and delete
+  (`reference:write`). “Jadikan armada” (`vessel:write`) opens the vessel form prefilled from
+  the entry (`/vessels/new?registry=<id>`, MMSI asked for when the entry has none), or links to
+  the fleet vessel the ship already is. Vessel writes refresh the registry's fleet links.
+- Fleet client regenerated (registry list, facets, entries, photo); mock gateway routes for the
+  registry browser and `e2e/fleet-registry.spec.ts`.
+
 ### Changed (live map vessels)
 
 - **Vessels coloured by type.** Ship markers and dots take the colour of their type group from

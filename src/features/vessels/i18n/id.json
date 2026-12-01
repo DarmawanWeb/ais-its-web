@@ -3,7 +3,8 @@
     "list": "Kapal"
   },
   "commands": {
-    "create": "Tambah kapal baru"
+    "create": "Tambah kapal baru",
+    "registry": "Buka registri kapal"
   },
   "actions": {
     "create": "Tambah kapal",
@@ -417,6 +418,125 @@
     "built": "Dibangun {{year}}",
     "applied_one": "{{count}} kolom diisi dari registri ({{name}})",
     "applied_other": "{{count}} kolom diisi dari registri ({{name}})"
+  },
+  "sectionTabs": {
+    "label": "Bagian menu kapal",
+    "fleet": "Armada",
+    "registry": "Registri"
+  },
+  "registryPage": {
+    "title": "Registri kapal",
+    "detailTitle": "Entri registri",
+    "description": "Daftar rujukan kapal untuk seluruh platform. Cari kapal, lengkapi datanya, lalu jadikan armada bila ingin memantau CII-nya.",
+    "tableLabel": "Daftar registri kapal",
+    "rowAction": "Enter membuka detail entri",
+    "searchPlaceholder": "Nama, nomor IMO atau MMSI…",
+    "searchLabel": "Cari di registri berdasarkan nama, IMO atau MMSI",
+    "noMatch": "Tidak ada kapal yang cocok",
+    "noMatchDescription": "Ubah kata kunci atau longgarkan filternya.",
+    "empty": "Registri masih kosong",
+    "emptyDescription": "Data registri muncul setelah impor registri kapal dijalankan.",
+    "total_one": "{{total}} kapal di registri",
+    "total_other": "{{total}} kapal di registri",
+    "totalFiltered_one": "{{total}} kapal cocok",
+    "totalFiltered_other": "{{total}} kapal cocok",
+    "filters": {
+      "type": "Jenis kapal",
+      "allTypes": "Semua jenis",
+      "flag": "Bendera",
+      "allFlags": "Semua bendera",
+      "mmsi": "MMSI",
+      "mmsiAny": "MMSI: semua",
+      "mmsiWith": "Punya MMSI",
+      "mmsiWithout": "Tanpa MMSI",
+      "incomplete": "Data belum lengkap"
+    },
+    "columns": {
+      "name": "Nama kapal",
+      "imo": "IMO",
+      "mmsi": "MMSI",
+      "type": "Jenis",
+      "flag": "Bendera",
+      "built": "Dibangun",
+      "gt": "GT",
+      "dwt": "DWT"
+    },
+    "completeness": {
+      "complete": "Lengkap",
+      "missing_one": "Kurang {{count}} data",
+      "missing_other": "Kurang {{count}} data",
+      "missingList": "Belum ada: {{fields}}"
+    },
+    "fields": {
+      "name": "Nama kapal",
+      "imo": "Nomor IMO",
+      "mmsi": "MMSI",
+      "built": "Tahun dibangun",
+      "flag": "Kode bendera",
+      "flagName": "Bendera",
+      "type": "Kode jenis",
+      "typeName": "Jenis kapal",
+      "gt": "Tonase kotor (GT)",
+      "dwt": "Bobot mati (DWT)",
+      "loa": "Panjang keseluruhan (LOA)",
+      "beam": "Lebar",
+      "draught": "Sarat",
+      "class": "Biro klasifikasi",
+      "classCode": "Kode klasifikasi",
+      "photo": "Foto"
+    },
+    "inFleet": "Di armada",
+    "inFleetDescription": "Sudah menjadi kapal armada Anda:",
+    "notInFleet": "Belum ada di armada Anda.",
+    "back": "Kembali ke registri",
+    "invalidId": "Alamat entri registri tidak valid",
+    "invalidIdHint": "Buka entri dari daftar registri.",
+    "noIdentifiers": "Belum ada nomor IMO maupun MMSI",
+    "missingValue": "Belum ada",
+    "missingTitle_one": "{{count}} data belum lengkap",
+    "missingTitle_other": "{{count}} data belum lengkap",
+    "missingHint": "Pengelola registri dapat melengkapinya.",
+    "missingHintEdit": "Pilih “Lengkapi data” untuk mengisinya.",
+    "particulars": "Partikular kapal",
+    "status": "Status",
+    "editedAt": "Diubah manual {{at}}: {{fields}}",
+    "updatedAt": "Diperbarui {{at}}",
+    "edit": {
+      "open": "Lengkapi data",
+      "title": "Lengkapi data registri",
+      "description": "Perbarui partikular kapal ini. Perubahan manual tetap dipertahankan saat impor registri dijalankan ulang.",
+      "descriptionMissing_one": "{{count}} data belum ada dan ditandai. Kosongkan kolom untuk menghapus nilainya.",
+      "descriptionMissing_other": "{{count}} data belum ada dan ditandai. Kosongkan kolom untuk menghapus nilainya.",
+      "label": "Lengkapi data {{name}}",
+      "missingHint": "Belum ada di registri",
+      "sections": {
+        "identity": "Identitas",
+        "type": "Jenis & klasifikasi",
+        "dimensions": "Ukuran utama"
+      },
+      "save": "Simpan perubahan",
+      "cancel": "Batal",
+      "saved": "Data {{name}} tersimpan",
+      "unchanged": "Tidak ada perubahan",
+      "conflict": {
+        "mmsi": "MMSI sudah dipakai entri registri lain",
+        "imo": "Nomor IMO sudah dipakai entri registri lain",
+        "detail": "Satu MMSI atau nomor IMO hanya boleh dimiliki satu entri registri. Periksa entri tersebut terlebih dahulu.",
+        "open": "Buka entri yang memakainya"
+      },
+      "imoCheck": "Digit pemeriksa nomor IMO tidak cocok"
+    },
+    "promote": {
+      "action": "Jadikan armada",
+      "open": "Lihat di armada",
+      "back": "Kembali ke entri registri",
+      "prefilled": "Diisi dari registri: {{name}}",
+      "checkValues": "Periksa datanya, lalu lengkapi bahan bakar, ukuran lambung dan mesin agar CII dapat dihitung.",
+      "needMmsi": "Entri ini belum punya MMSI. Isi MMSI kapal karena pemantauan posisi dan CII membutuhkannya.",
+      "alreadyTitle": "{{name}} sudah ada di armada Anda",
+      "alreadyDescription": "Kapal ini sudah terdaftar sebagai armada organisasi Anda.",
+      "loadFailed": "Entri registri tidak dapat dimuat. Isi data kapal secara manual."
+    }
   },
   "problems": {
     "VALIDATION_FAILED": {

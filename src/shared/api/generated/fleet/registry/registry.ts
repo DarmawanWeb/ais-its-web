@@ -3,30 +3,39 @@
  * Do not edit manually.
  * AIS Maritime Intelligence — AIS ITS Fleet Service
  * Vessel master data and reference data (vessel types, fuels, engines, fuel formulas, ports, registry); publishes VesselSnapshotV1 to the FLEET stream
- * OpenAPI spec version: 0.2.1
+ * OpenAPI spec version: 0.3.0
  */
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import type {
   DataTag,
   DefinedInitialDataOptions,
   DefinedUseQueryResult,
+  MutationFunction,
   QueryClient,
   QueryFunction,
   QueryKey,
   UndefinedInitialDataOptions,
+  UseMutationOptions,
+  UseMutationResult,
   UseQueryOptions,
   UseQueryResult,
 } from '@tanstack/react-query';
 
 import type {
   ProblemDetails,
+  RegistryControllerList200,
+  RegistryControllerListParams,
   RegistryControllerSearch200,
   RegistryControllerSearchParams,
+  RegistryControllerUploadEntryPhotoBody,
+  RegistryEntryDto,
+  RegistryFacetsDto,
   RegistryParticularsDto,
+  UpdateRegistryEntryDto,
 } from '../model';
 
 import { apiClient } from '../../../mutator';
-import type { ErrorType } from '../../../mutator';
+import type { ErrorType, BodyType } from '../../../mutator';
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
@@ -45,6 +54,700 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   return result;
 };
 
+/**
+ * Filters combine with AND; `q` matches as `GET /registry/search`. Default order: name; with `q` and no `sort`, best match first. `fleetVesselMmsi` names the vessel of your organization that is the same ship.
+ * @summary Browse the registry
+ */
+export const registryControllerList = (
+  params?: RegistryControllerListParams,
+  options?: SecondParameter<typeof apiClient>,
+  signal?: AbortSignal,
+) => {
+  return apiClient<RegistryControllerList200>(
+    { url: `/api/v2/registry`, method: 'GET', params, signal },
+    options,
+  );
+};
+
+export const getRegistryControllerListQueryKey = (params?: RegistryControllerListParams) => {
+  return [`/api/v2/registry`, ...(params ? [params] : [])] as const;
+};
+
+export const getRegistryControllerListQueryOptions = <
+  TData = Awaited<ReturnType<typeof registryControllerList>>,
+  TError = ErrorType<ProblemDetails>,
+>(
+  params?: RegistryControllerListParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof registryControllerList>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getRegistryControllerListQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof registryControllerList>>> = ({ signal }) =>
+    registryControllerList(params, requestOptions, signal);
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof registryControllerList>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type RegistryControllerListQueryResult = NonNullable<
+  Awaited<ReturnType<typeof registryControllerList>>
+>;
+export type RegistryControllerListQueryError = ErrorType<ProblemDetails>;
+
+/**
+ * Filters combine with AND; `q` matches as `GET /registry/search`. Default order: name; with `q` and no `sort`, best match first. `fleetVesselMmsi` names the vessel of your organization that is the same ship.
+ * @summary Browse the registry
+ */
+export function useRegistryControllerList<
+  TData = Awaited<ReturnType<typeof registryControllerList>>,
+  TError = ErrorType<ProblemDetails>,
+>(
+  params: undefined | RegistryControllerListParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof registryControllerList>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof registryControllerList>>,
+          TError,
+          Awaited<ReturnType<typeof registryControllerList>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Filters combine with AND; `q` matches as `GET /registry/search`. Default order: name; with `q` and no `sort`, best match first. `fleetVesselMmsi` names the vessel of your organization that is the same ship.
+ * @summary Browse the registry
+ */
+export function useRegistryControllerList<
+  TData = Awaited<ReturnType<typeof registryControllerList>>,
+  TError = ErrorType<ProblemDetails>,
+>(
+  params?: RegistryControllerListParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof registryControllerList>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof registryControllerList>>,
+          TError,
+          Awaited<ReturnType<typeof registryControllerList>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Filters combine with AND; `q` matches as `GET /registry/search`. Default order: name; with `q` and no `sort`, best match first. `fleetVesselMmsi` names the vessel of your organization that is the same ship.
+ * @summary Browse the registry
+ */
+export function useRegistryControllerList<
+  TData = Awaited<ReturnType<typeof registryControllerList>>,
+  TError = ErrorType<ProblemDetails>,
+>(
+  params?: RegistryControllerListParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof registryControllerList>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Filters combine with AND; `q` matches as `GET /registry/search`. Default order: name; with `q` and no `sort`, best match first. `fleetVesselMmsi` names the vessel of your organization that is the same ship.
+ * @summary Browse the registry
+ */
+export function useRegistryControllerList<
+  TData = Awaited<ReturnType<typeof registryControllerList>>,
+  TError = ErrorType<ProblemDetails>,
+>(
+  params?: RegistryControllerListParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof registryControllerList>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getRegistryControllerListQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+/**
+ * Most frequent first (at most 1000 each), case variants counted together; cached for 60 s.
+ * @summary Type and flag names of the registry with their entry counts
+ */
+export const registryControllerFacets = (
+  options?: SecondParameter<typeof apiClient>,
+  signal?: AbortSignal,
+) => {
+  return apiClient<RegistryFacetsDto>(
+    { url: `/api/v2/registry/facets`, method: 'GET', signal },
+    options,
+  );
+};
+
+export const getRegistryControllerFacetsQueryKey = () => {
+  return [`/api/v2/registry/facets`] as const;
+};
+
+export const getRegistryControllerFacetsQueryOptions = <
+  TData = Awaited<ReturnType<typeof registryControllerFacets>>,
+  TError = ErrorType<ProblemDetails>,
+>(options?: {
+  query?: Partial<
+    UseQueryOptions<Awaited<ReturnType<typeof registryControllerFacets>>, TError, TData>
+  >;
+  request?: SecondParameter<typeof apiClient>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getRegistryControllerFacetsQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof registryControllerFacets>>> = ({
+    signal,
+  }) => registryControllerFacets(requestOptions, signal);
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof registryControllerFacets>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type RegistryControllerFacetsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof registryControllerFacets>>
+>;
+export type RegistryControllerFacetsQueryError = ErrorType<ProblemDetails>;
+
+/**
+ * Most frequent first (at most 1000 each), case variants counted together; cached for 60 s.
+ * @summary Type and flag names of the registry with their entry counts
+ */
+export function useRegistryControllerFacets<
+  TData = Awaited<ReturnType<typeof registryControllerFacets>>,
+  TError = ErrorType<ProblemDetails>,
+>(
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof registryControllerFacets>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof registryControllerFacets>>,
+          TError,
+          Awaited<ReturnType<typeof registryControllerFacets>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Most frequent first (at most 1000 each), case variants counted together; cached for 60 s.
+ * @summary Type and flag names of the registry with their entry counts
+ */
+export function useRegistryControllerFacets<
+  TData = Awaited<ReturnType<typeof registryControllerFacets>>,
+  TError = ErrorType<ProblemDetails>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof registryControllerFacets>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof registryControllerFacets>>,
+          TError,
+          Awaited<ReturnType<typeof registryControllerFacets>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Most frequent first (at most 1000 each), case variants counted together; cached for 60 s.
+ * @summary Type and flag names of the registry with their entry counts
+ */
+export function useRegistryControllerFacets<
+  TData = Awaited<ReturnType<typeof registryControllerFacets>>,
+  TError = ErrorType<ProblemDetails>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof registryControllerFacets>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Most frequent first (at most 1000 each), case variants counted together; cached for 60 s.
+ * @summary Type and flag names of the registry with their entry counts
+ */
+export function useRegistryControllerFacets<
+  TData = Awaited<ReturnType<typeof registryControllerFacets>>,
+  TError = ErrorType<ProblemDetails>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof registryControllerFacets>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getRegistryControllerFacetsQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+/**
+ * @summary A registry entry
+ */
+export const registryControllerGetEntry = (
+  id: string,
+  options?: SecondParameter<typeof apiClient>,
+  signal?: AbortSignal,
+) => {
+  return apiClient<RegistryEntryDto>(
+    { url: `/api/v2/registry/entries/${id}`, method: 'GET', signal },
+    options,
+  );
+};
+
+export const getRegistryControllerGetEntryQueryKey = (id: string) => {
+  return [`/api/v2/registry/entries/${id}`] as const;
+};
+
+export const getRegistryControllerGetEntryQueryOptions = <
+  TData = Awaited<ReturnType<typeof registryControllerGetEntry>>,
+  TError = ErrorType<ProblemDetails>,
+>(
+  id: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof registryControllerGetEntry>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getRegistryControllerGetEntryQueryKey(id);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof registryControllerGetEntry>>> = ({
+    signal,
+  }) => registryControllerGetEntry(id, requestOptions, signal);
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: id !== null && id !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof registryControllerGetEntry>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+};
+
+export type RegistryControllerGetEntryQueryResult = NonNullable<
+  Awaited<ReturnType<typeof registryControllerGetEntry>>
+>;
+export type RegistryControllerGetEntryQueryError = ErrorType<ProblemDetails>;
+
+/** @summary A registry entry */
+export function useRegistryControllerGetEntry<
+  TData = Awaited<ReturnType<typeof registryControllerGetEntry>>,
+  TError = ErrorType<ProblemDetails>,
+>(
+  id: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof registryControllerGetEntry>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof registryControllerGetEntry>>,
+          TError,
+          Awaited<ReturnType<typeof registryControllerGetEntry>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary A registry entry */
+export function useRegistryControllerGetEntry<
+  TData = Awaited<ReturnType<typeof registryControllerGetEntry>>,
+  TError = ErrorType<ProblemDetails>,
+>(
+  id: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof registryControllerGetEntry>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof registryControllerGetEntry>>,
+          TError,
+          Awaited<ReturnType<typeof registryControllerGetEntry>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary A registry entry */
+export function useRegistryControllerGetEntry<
+  TData = Awaited<ReturnType<typeof registryControllerGetEntry>>,
+  TError = ErrorType<ProblemDetails>,
+>(
+  id: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof registryControllerGetEntry>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary A registry entry */
+export function useRegistryControllerGetEntry<
+  TData = Awaited<ReturnType<typeof registryControllerGetEntry>>,
+  TError = ErrorType<ProblemDetails>,
+>(
+  id: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof registryControllerGetEntry>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getRegistryControllerGetEntryQueryOptions(id, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+/**
+ * Members: name, imo, mmsi, built, flag, flagName, type, typeName, gt, dwt, loa, beam, draught, class, classCode (`null` clears, except `name`). Members that change the stored value are applied and listed in `editedFields`; registry imports keep them. 409 MMSI_ALREADY_EXISTS / IMO_ALREADY_EXISTS when another entry has the MMSI or IMO number (`entryId`).
+ * @summary Complete or correct a registry entry by hand
+ */
+export const registryControllerUpdateEntry = (
+  id: string,
+  updateRegistryEntryDto: BodyType<UpdateRegistryEntryDto>,
+  options?: SecondParameter<typeof apiClient>,
+  signal?: AbortSignal,
+) => {
+  return apiClient<RegistryEntryDto>(
+    {
+      url: `/api/v2/registry/entries/${id}`,
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      data: updateRegistryEntryDto,
+      signal,
+    },
+    options,
+  );
+};
+
+export const getRegistryControllerUpdateEntryMutationKey = () =>
+  ['registryControllerUpdateEntry'] as const;
+
+export const getRegistryControllerUpdateEntryMutationOptions = <
+  TError = ErrorType<ProblemDetails>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof registryControllerUpdateEntry>>,
+    TError,
+    RegistryControllerUpdateEntryMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiClient>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof registryControllerUpdateEntry>>,
+  TError,
+  RegistryControllerUpdateEntryMutationVariables,
+  TContext
+> => {
+  const mutationKey = getRegistryControllerUpdateEntryMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof registryControllerUpdateEntry>>,
+    RegistryControllerUpdateEntryMutationVariables
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return registryControllerUpdateEntry(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RegistryControllerUpdateEntryMutationResult = NonNullable<
+  Awaited<ReturnType<typeof registryControllerUpdateEntry>>
+>;
+export type RegistryControllerUpdateEntryMutationBody = BodyType<UpdateRegistryEntryDto>;
+export type RegistryControllerUpdateEntryMutationError = ErrorType<ProblemDetails>;
+export type RegistryControllerUpdateEntryMutationVariables = {
+  id: string;
+  data: BodyType<UpdateRegistryEntryDto>;
+};
+
+/**
+ * Members: name, imo, mmsi, built, flag, flagName, type, typeName, gt, dwt, loa, beam, draught, class, classCode (`null` clears, except `name`). Members that change the stored value are applied and listed in `editedFields`; registry imports keep them. 409 MMSI_ALREADY_EXISTS / IMO_ALREADY_EXISTS when another entry has the MMSI or IMO number (`entryId`).
+ * @summary Complete or correct a registry entry by hand
+ */
+export const useRegistryControllerUpdateEntry = <
+  TError = ErrorType<ProblemDetails>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof registryControllerUpdateEntry>>,
+      TError,
+      RegistryControllerUpdateEntryMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof registryControllerUpdateEntry>>,
+  TError,
+  RegistryControllerUpdateEntryMutationVariables,
+  TContext
+> => {
+  return useMutation(getRegistryControllerUpdateEntryMutationOptions(options), queryClient);
+};
+/**
+ * JPEG, PNG or WebP (recognized by content), at most 5242880 bytes; replaces the previous photo. Registry imports keep it.
+ * @summary Upload the photo of a registry entry
+ */
+export const registryControllerUploadEntryPhoto = (
+  id: string,
+  registryControllerUploadEntryPhotoBody: BodyType<RegistryControllerUploadEntryPhotoBody>,
+  options?: SecondParameter<typeof apiClient>,
+  signal?: AbortSignal,
+) => {
+  const formData = new FormData();
+  formData.append(`file`, registryControllerUploadEntryPhotoBody.file);
+
+  return apiClient<RegistryEntryDto>(
+    {
+      url: `/api/v2/registry/entries/${id}/photo`,
+      method: 'POST',
+      headers: { 'Content-Type': 'multipart/form-data' },
+      data: formData,
+      signal,
+    },
+    options,
+  );
+};
+
+export const getRegistryControllerUploadEntryPhotoMutationKey = () =>
+  ['registryControllerUploadEntryPhoto'] as const;
+
+export const getRegistryControllerUploadEntryPhotoMutationOptions = <
+  TError = ErrorType<ProblemDetails>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof registryControllerUploadEntryPhoto>>,
+    TError,
+    RegistryControllerUploadEntryPhotoMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiClient>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof registryControllerUploadEntryPhoto>>,
+  TError,
+  RegistryControllerUploadEntryPhotoMutationVariables,
+  TContext
+> => {
+  const mutationKey = getRegistryControllerUploadEntryPhotoMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof registryControllerUploadEntryPhoto>>,
+    RegistryControllerUploadEntryPhotoMutationVariables
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return registryControllerUploadEntryPhoto(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RegistryControllerUploadEntryPhotoMutationResult = NonNullable<
+  Awaited<ReturnType<typeof registryControllerUploadEntryPhoto>>
+>;
+export type RegistryControllerUploadEntryPhotoMutationBody =
+  BodyType<RegistryControllerUploadEntryPhotoBody>;
+export type RegistryControllerUploadEntryPhotoMutationError = ErrorType<ProblemDetails>;
+export type RegistryControllerUploadEntryPhotoMutationVariables = {
+  id: string;
+  data: BodyType<RegistryControllerUploadEntryPhotoBody>;
+};
+
+/**
+ * JPEG, PNG or WebP (recognized by content), at most 5242880 bytes; replaces the previous photo. Registry imports keep it.
+ * @summary Upload the photo of a registry entry
+ */
+export const useRegistryControllerUploadEntryPhoto = <
+  TError = ErrorType<ProblemDetails>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof registryControllerUploadEntryPhoto>>,
+      TError,
+      RegistryControllerUploadEntryPhotoMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof registryControllerUploadEntryPhoto>>,
+  TError,
+  RegistryControllerUploadEntryPhotoMutationVariables,
+  TContext
+> => {
+  return useMutation(getRegistryControllerUploadEntryPhotoMutationOptions(options), queryClient);
+};
+/**
+ * @summary Delete the photo of a registry entry (removes the stored object)
+ */
+export const registryControllerRemoveEntryPhoto = (
+  id: string,
+  options?: SecondParameter<typeof apiClient>,
+  signal?: AbortSignal,
+) => {
+  return apiClient<RegistryEntryDto>(
+    { url: `/api/v2/registry/entries/${id}/photo`, method: 'DELETE', signal },
+    options,
+  );
+};
+
+export const getRegistryControllerRemoveEntryPhotoMutationKey = () =>
+  ['registryControllerRemoveEntryPhoto'] as const;
+
+export const getRegistryControllerRemoveEntryPhotoMutationOptions = <
+  TError = ErrorType<ProblemDetails>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof registryControllerRemoveEntryPhoto>>,
+    TError,
+    RegistryControllerRemoveEntryPhotoMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiClient>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof registryControllerRemoveEntryPhoto>>,
+  TError,
+  RegistryControllerRemoveEntryPhotoMutationVariables,
+  TContext
+> => {
+  const mutationKey = getRegistryControllerRemoveEntryPhotoMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof registryControllerRemoveEntryPhoto>>,
+    RegistryControllerRemoveEntryPhotoMutationVariables
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return registryControllerRemoveEntryPhoto(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RegistryControllerRemoveEntryPhotoMutationResult = NonNullable<
+  Awaited<ReturnType<typeof registryControllerRemoveEntryPhoto>>
+>;
+
+export type RegistryControllerRemoveEntryPhotoMutationError = ErrorType<ProblemDetails>;
+export type RegistryControllerRemoveEntryPhotoMutationVariables = { id: string };
+
+/** @summary Delete the photo of a registry entry (removes the stored object) */
+export const useRegistryControllerRemoveEntryPhoto = <
+  TError = ErrorType<ProblemDetails>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof registryControllerRemoveEntryPhoto>>,
+      TError,
+      RegistryControllerRemoveEntryPhotoMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof registryControllerRemoveEntryPhoto>>,
+  TError,
+  RegistryControllerRemoveEntryPhotoMutationVariables,
+  TContext
+> => {
+  return useMutation(getRegistryControllerRemoveEntryPhotoMutationOptions(options), queryClient);
+};
 /**
  * @summary Search registry particulars by name, IMO number or MMSI
  */

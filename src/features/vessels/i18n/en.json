@@ -3,7 +3,8 @@
     "list": "Vessels"
   },
   "commands": {
-    "create": "Add a new vessel"
+    "create": "Add a new vessel",
+    "registry": "Open the ship registry"
   },
   "actions": {
     "create": "Add vessel",
@@ -417,6 +418,125 @@
     "built": "Built {{year}}",
     "applied_one": "{{count}} field filled from the registry ({{name}})",
     "applied_other": "{{count}} fields filled from the registry ({{name}})"
+  },
+  "sectionTabs": {
+    "label": "Vessel sections",
+    "fleet": "Fleet",
+    "registry": "Registry"
+  },
+  "registryPage": {
+    "title": "Ship registry",
+    "detailTitle": "Registry entry",
+    "description": "The platform-wide reference list of ships. Find a ship, complete its data, then add it to the fleet to monitor its CII.",
+    "tableLabel": "Ship registry",
+    "rowAction": "Enter opens the entry",
+    "searchPlaceholder": "Name, IMO number or MMSI…",
+    "searchLabel": "Search the registry by name, IMO or MMSI",
+    "noMatch": "No ships match",
+    "noMatchDescription": "Change the search or loosen the filters.",
+    "empty": "The registry is empty",
+    "emptyDescription": "Registry data appears once the ship registry import has run.",
+    "total_one": "{{total}} ship in the registry",
+    "total_other": "{{total}} ships in the registry",
+    "totalFiltered_one": "{{total}} ship matches",
+    "totalFiltered_other": "{{total}} ships match",
+    "filters": {
+      "type": "Ship type",
+      "allTypes": "All types",
+      "flag": "Flag",
+      "allFlags": "All flags",
+      "mmsi": "MMSI",
+      "mmsiAny": "MMSI: any",
+      "mmsiWith": "With MMSI",
+      "mmsiWithout": "Without MMSI",
+      "incomplete": "Incomplete data"
+    },
+    "columns": {
+      "name": "Ship name",
+      "imo": "IMO",
+      "mmsi": "MMSI",
+      "type": "Type",
+      "flag": "Flag",
+      "built": "Built",
+      "gt": "GT",
+      "dwt": "DWT"
+    },
+    "completeness": {
+      "complete": "Complete",
+      "missing_one": "{{count}} missing",
+      "missing_other": "{{count}} missing",
+      "missingList": "Missing: {{fields}}"
+    },
+    "fields": {
+      "name": "Ship name",
+      "imo": "IMO number",
+      "mmsi": "MMSI",
+      "built": "Year built",
+      "flag": "Flag code",
+      "flagName": "Flag",
+      "type": "Type code",
+      "typeName": "Ship type",
+      "gt": "Gross tonnage (GT)",
+      "dwt": "Deadweight (DWT)",
+      "loa": "Length overall (LOA)",
+      "beam": "Beam",
+      "draught": "Draught",
+      "class": "Classification society",
+      "classCode": "Class code",
+      "photo": "Photo"
+    },
+    "inFleet": "In fleet",
+    "inFleetDescription": "Already a vessel of your fleet:",
+    "notInFleet": "Not in your fleet yet.",
+    "back": "Back to the registry",
+    "invalidId": "Invalid registry entry address",
+    "invalidIdHint": "Open the entry from the registry list.",
+    "noIdentifiers": "No IMO number or MMSI yet",
+    "missingValue": "Missing",
+    "missingTitle_one": "{{count}} particular missing",
+    "missingTitle_other": "{{count}} particulars missing",
+    "missingHint": "A registry administrator can complete it.",
+    "missingHintEdit": "Choose “Complete data” to fill it in.",
+    "particulars": "Particulars",
+    "status": "Status",
+    "editedAt": "Edited by hand {{at}}: {{fields}}",
+    "updatedAt": "Updated {{at}}",
+    "edit": {
+      "open": "Complete data",
+      "title": "Complete the registry data",
+      "description": "Update this ship's particulars. Manual changes are kept when the registry import runs again.",
+      "descriptionMissing_one": "{{count}} particular is missing and marked. Empty a field to clear its value.",
+      "descriptionMissing_other": "{{count}} particulars are missing and marked. Empty a field to clear its value.",
+      "label": "Complete the data of {{name}}",
+      "missingHint": "Not in the registry yet",
+      "sections": {
+        "identity": "Identity",
+        "type": "Type & class",
+        "dimensions": "Main dimensions"
+      },
+      "save": "Save changes",
+      "cancel": "Cancel",
+      "saved": "{{name}} saved",
+      "unchanged": "Nothing changed",
+      "conflict": {
+        "mmsi": "MMSI already used by another registry entry",
+        "imo": "IMO number already used by another registry entry",
+        "detail": "An MMSI or IMO number belongs to one registry entry only. Check that entry first.",
+        "open": "Open the entry that uses it"
+      },
+      "imoCheck": "The IMO check digit does not match"
+    },
+    "promote": {
+      "action": "Add to fleet",
+      "open": "View in fleet",
+      "back": "Back to the registry entry",
+      "prefilled": "Prefilled from the registry: {{name}}",
+      "checkValues": "Check the values, then add the fuel, hull dimensions and engines so the CII can be calculated.",
+      "needMmsi": "This entry has no MMSI. Enter the vessel's MMSI: position tracking and the CII need it.",
+      "alreadyTitle": "{{name}} is already in your fleet",
+      "alreadyDescription": "This ship is already registered as a vessel of your organization.",
+      "loadFailed": "The registry entry could not be loaded. Enter the vessel data by hand."
+    }
   },
   "problems": {
     "VALIDATION_FAILED": {

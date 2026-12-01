@@ -23,6 +23,8 @@ import { serviceKeys } from '@/shared/api/query-keys';
 
 import { currentYear } from '@/shared/lib/clock';
 
+import { invalidateRegistry } from './registry';
+
 /** One page of the fleet list (`GET /vessels`, page-based); keeps the previous page while loading. */
 export function useVesselList(params: VesselsControllerListParams, enabled = true) {
   return useVesselsControllerList(params, {
@@ -59,6 +61,8 @@ export function useVesselCache() {
       }
       void queryClient.invalidateQueries({ queryKey: getVesselsControllerListQueryKey() });
       void queryClient.invalidateQueries({ queryKey: ['fleet', 'vessels'] });
+      // The registry shows which entries are already in the fleet (`fleetVesselMmsi`).
+      void invalidateRegistry(queryClient);
     },
     [queryClient],
   );
@@ -70,6 +74,7 @@ export function useVesselCache() {
       queryClient.removeQueries({ queryKey: getVesselsControllerGetQueryKey(vessel.id) });
       void queryClient.invalidateQueries({ queryKey: getVesselsControllerListQueryKey() });
       void queryClient.invalidateQueries({ queryKey: ['fleet', 'vessels'] });
+      void invalidateRegistry(queryClient);
     },
     [queryClient],
   );
